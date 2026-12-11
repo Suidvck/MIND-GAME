@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da978d3811ba08c4f95d535db232af3a, type: 3}
+  m_Name: CombatConfig
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.CombatConfigSO
+  arenaMinX: 8
+  arenaMaxX: 18
+  arenaMinZ: -4
+  arenaMaxZ: 4
+  playerMaxHp: 100
+  playerMoveSpeed: 5.5
+  playerAttackRange: 2.35
+  lightDamage: 16
+  lightStartup: 0.12
+  lightActive: 0.15
+  lightRecovery: 0.22
+  heavyDamage: 32
+  heavyStartup: 0.34
+  heavyActive: 0.2
+  heavyRecovery: 0.42
+  parryWindow: 0.28
+  blockDamageMultiplier: 0.25
+  staggerDuration: 1.6
+  staggerDamageMultiplier: 1.5
+  enemyMoveSpeed: 3.2
+  enemyAttackRange: 2.2
+  enemyBaseTelegraphDuration: 0.55
+  enemyActiveDuration: 0.18
+  enemyRecoveryDuration: 0.7
+  enemyHeavyChance: 0.35
+  tier3BonusTelegraphDuration: 0.45
+  tier3FirstHitDamageMultiplier: 2

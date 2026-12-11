@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Civilian_Ivan
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_civilian_ivan
+    displayName: Ivan Petrov
+    role: 0
+    coverStory: "Turbine Mechanic \u2014 Sector 4"
+    placeholderCoatColor: {r: 0.29, g: 0.42, b: 0.541, a: 1}
+    initialSuspicion: 10
+    initialTrust: 15
+    cravingItem: 1
+    greetingLine: Papers are in order, Comrade Inspector. Cold wind tonight...
+    approveLine: Thank you. My daughter needs that medicine before dawn.
+    tier1Item:
+      tier: 1
+      itemName: Frostbitten Thermos Lid
+      mindReadText: Freezing out here... my hands are shaking, I desperately need
+        hot coffee.
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: Folded Family Photo
+      mindReadText: "Just a tired turbine mechanic from Sector 4. My daughter's medicine
+        is waiting on the east side \u2014 no politics, no secrets."
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: Heavy Steel Wrench
+      mindReadText: Carries an old wrench in left coat pocket for self-defense; swings
+        clumsily from the left.
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 1
+      combatWeaknessLabel: Clumsy Left Wrench Swing
+    lureBaits:
+    - optionText: "Your Sector 4 factory pass has a discrepancy \u2014 step into
+        the backroom."
+      isCorrectMatch: 1
+      reactionDialogue: "Wait\u2014my Sector 4 pass was stamped this morning! Fine,
+        check it inside."
+    - optionText: "Border command flagged your diplomatic pouch \u2014 come with
+        me."
+      isCorrectMatch: 0
+      reactionDialogue: Diplomatic pouch?! I am a mechanic, why are you inventing
+        charges?!
+    - optionText: "You match an informant from the radio tower \u2014 backroom, now."
+      isCorrectMatch: 0
+      reactionDialogue: Radio tower? You have the wrong man! Watch yourself!
+    maxHp: 75
+    lightDamage: 10
+    heavyDamage: 18
+    primaryAttackSide: 1

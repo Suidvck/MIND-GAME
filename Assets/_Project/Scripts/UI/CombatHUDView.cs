@@ -1,0 +1,518 @@
+using System;
+using MindGame.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace MindGame.UI
+{
+    /// <summary>
+    /// Backroom 1v1 Combat HUD controller.
+    /// Uses dirty checks and pre-allocated strings for strictly zero per-frame GC allocations.
+    /// </summary>
+    public sealed class CombatHUDView : MonoBehaviour
+    {
+        private const string ParryIdleText = "Parry / Block (Space)";
+        private const string ParryWindowText = "PARRY WINDOW ACTIVE!";
+        private const string BlockingHeldText = "BLOCKING (-75% DMG)";
+
+        private const string StateIdleText = "ENEMY READY";
+        private const string StateApproachingText = "ENEMY APPROACHING — WATCH RANGE";
+        private const string StateActiveStrikeText = "ENEMY STRIKING!";
+        private const string StateRecoveringText = "ENEMY RECOVERING — COUNTER NOW!";
+        private const string StateStaggeredText = "ENEMY STAGGERED (1.5x DMG)!";
+        private const string StateDefeatedText = "ENEMY NEUTRALIZED";
+
+        private const string TelegraphLightLeftNormal = "TELEGRAPH: LIGHT ATTACK FROM LEFT";
+        private const string TelegraphLightRightNormal = "TELEGRAPH: LIGHT ATTACK FROM RIGHT";
+        private const string TelegraphLightCenterNormal = "TELEGRAPH: LIGHT ATTACK (CENTER)";
+        private const string TelegraphHeavyLeftNormal = "TELEGRAPH: HEAVY ATTACK FROM LEFT";
+        private const string TelegraphHeavyRightNormal = "TELEGRAPH: HEAVY ATTACK FROM RIGHT";
+        private const string TelegraphHeavyCenterNormal = "TELEGRAPH: HEAVY ATTACK (CENTER)";
+
+        private const string TelegraphLightLeftBoosted = "MIND-READ WARNING: LIGHT STRIKE FROM LEFT — PARRY NOW!";
+        private const string TelegraphLightRightBoosted = "MIND-READ WARNING: LIGHT STRIKE FROM RIGHT — PARRY NOW!";
+        private const string TelegraphLightCenterBoosted = "MIND-READ WARNING: LIGHT STRIKE (CENTER) — PARRY NOW!";
+        private const string TelegraphHeavyLeftBoosted = "MIND-READ WARNING: HEAVY STRIKE FROM LEFT — PARRY NOW!";
+        private const string TelegraphHeavyRightBoosted = "MIND-READ WARNING: HEAVY STRIKE FROM RIGHT — PARRY NOW!";
+        private const string TelegraphHeavyCenterBoosted = "MIND-READ WARNING: HEAVY STRIKE (CENTER) — PARRY NOW!";
+
+        private static readonly Color TelegraphIdleColor = new Color(0.14f, 0.16f, 0.21f, 0.94f);
+        private static readonly Color TelegraphNormalWarnColor = new Color(0.76f, 0.26f, 0.10f, 0.98f);
+        private static readonly Color TelegraphBoostedWarnColor = new Color(0.06f, 0.56f, 0.68f, 0.98f);
+        private static readonly Color TelegraphStrikeColor = new Color(0.86f, 0.14f, 0.14f, 0.98f);
+        private static readonly Color TelegraphStaggerColor = new Color(0.16f, 0.56f, 0.24f, 0.98f);
+
+        private static readonly Color ParryIdleColor = new Color(0.20f, 0.34f, 0.48f, 0.98f);
+        private static readonly Color ParryActiveColor = new Color(0.12f, 0.72f, 0.80f, 0.98f);
+        private static readonly Color BlockingActiveColor = new Color(0.22f, 0.50f, 0.68f, 0.98f);
+
+        [Header("Root & Vital Bars")]
+        [SerializeField] private GameObject combatHudRoot;
+        [SerializeField] private Slider playerHpSlider;
+        [SerializeField] private Text playerHpText;
+        [SerializeField] private Slider enemyHpSlider;
+        [SerializeField] private Text enemyHpText;
+        [SerializeField] private Text enemyNameText;
+
+        [Header("Telegraph & Banners")]
+        [SerializeField] private Image telegraphBannerBackground;
+        [SerializeField] private Text enemyStateTelegraphText;
+        [SerializeField] private Slider telegraphProgressSlider;
+        [SerializeField] private Text combatEventBannerText;
+
+        [Header("Tier 3 Mind-Read Buff Badge")]
+        [SerializeField] private GameObject mindReadBuffBadgeRoot;
+        [SerializeField] private Text mindReadBuffText;
+
+        [Header("Combat Action Buttons")]
+        [SerializeField] private Button lightAttackButton;
+        [SerializeField] private Button heavyAttackButton;
+        [SerializeField] private Button parryBlockButton;
+        [SerializeField] private Text parryBlockButtonText;
+        [SerializeField] private Image parryBlockButtonImage;
+        [SerializeField] private ParryBlockButtonHandler parryBlockHandler;
+
+        private bool hasSyncedSnapshot;
+        private int lastPlayerHp = -1;
+        private int lastPlayerMaxHp = -1;
+        private int lastEnemyHp = -1;
+        private int lastEnemyMaxHp = -1;
+        private string lastEnemyName = string.Empty;
+        private EnemyCombatState lastEnemyState = (EnemyCombatState)(-1);
+        private AttackSide lastAttackSide = (AttackSide)(-1);
+        private bool lastIsHeavy;
+        private bool lastHasTier3Buff;
+        private bool lastFirstHitAvailable;
+        private string lastWeaknessLabel = string.Empty;
+        private bool lastBlocking;
+        private bool lastParryActive;
+        private bool uiBlockHoldRequested;
+
+        public bool IsCombatHudVisible => combatHudRoot != null && combatHudRoot.activeSelf;
+        public Button LightAttackButton => lightAttackButton;
+        public Button HeavyAttackButton => heavyAttackButton;
+        public Button ParryBlockButton => parryBlockButton;
+        public Slider PlayerHpSlider => playerHpSlider;
+        public Slider EnemyHpSlider => enemyHpSlider;
+        public Text PlayerHpText => playerHpText;
+        public Text EnemyHpText => enemyHpText;
+        public Text EnemyStateTelegraphText => enemyStateTelegraphText;
+        public GameObject MindReadBuffBadgeRoot => mindReadBuffBadgeRoot;
+        public Text MindReadBuffText => mindReadBuffText;
+        public Text CombatEventBannerText => combatEventBannerText;
+
+        /// <summary>
+        /// Wires all Combat HUD UI references from UISceneBuilder or tests.
+        /// </summary>
+        public void ConfigureReferences(
+            GameObject root,
+            Slider pHpSlider,
+            Text pHpTxt,
+            Slider eHpSlider,
+            Text eHpTxt,
+            Text eNameTxt,
+            Image teleBg,
+            Text teleTxt,
+            Slider teleSlider,
+            Text eventBannerTxt,
+            GameObject buffRoot,
+            Text buffTxt,
+            Button lightBtn,
+            Button heavyBtn,
+            Button parryBtn,
+            Text parryTxt,
+            Image parryImg,
+            ParryBlockButtonHandler parryHandler)
+        {
+            combatHudRoot = root;
+            playerHpSlider = pHpSlider;
+            playerHpText = pHpTxt;
+            enemyHpSlider = eHpSlider;
+            enemyHpText = eHpTxt;
+            enemyNameText = eNameTxt;
+            telegraphBannerBackground = teleBg;
+            enemyStateTelegraphText = teleTxt;
+            telegraphProgressSlider = teleSlider;
+            combatEventBannerText = eventBannerTxt;
+            mindReadBuffBadgeRoot = buffRoot;
+            mindReadBuffText = buffTxt;
+            lightAttackButton = lightBtn;
+            heavyAttackButton = heavyBtn;
+            parryBlockButton = parryBtn;
+            parryBlockButtonText = parryTxt;
+            parryBlockButtonImage = parryImg;
+            parryBlockHandler = parryHandler;
+        }
+
+        private void Awake()
+        {
+            if (lightAttackButton != null)
+            {
+                lightAttackButton.onClick.AddListener(OnClickLightAttack);
+            }
+
+            if (heavyAttackButton != null)
+            {
+                heavyAttackButton.onClick.AddListener(OnClickHeavyAttack);
+            }
+
+            if (parryBlockButton != null)
+            {
+                parryBlockButton.onClick.AddListener(OnClickParryBlock);
+            }
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnPhaseChanged += HandlePhaseChanged;
+            GameEvents.OnCombatStateUpdated += HandleCombatStateUpdated;
+            GameEvents.OnCombatBannerMessage += HandleCombatBannerMessage;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnPhaseChanged -= HandlePhaseChanged;
+            GameEvents.OnCombatStateUpdated -= HandleCombatStateUpdated;
+            GameEvents.OnCombatBannerMessage -= HandleCombatBannerMessage;
+            ReleaseHeldBlockIfNeeded();
+        }
+
+        private void Start()
+        {
+            if (ServiceRegistry.TryGet(out IGameSessionController session))
+            {
+                HandlePhaseChanged(session.CurrentPhase);
+                if (session.CurrentPhase == GamePhase.BackroomCombat &&
+                    ServiceRegistry.TryGet(out IBackroomCombatController combat))
+                {
+                    HandleCombatStateUpdated(combat.GetSnapshot());
+                }
+            }
+            else if (combatHudRoot != null)
+            {
+                combatHudRoot.SetActive(false);
+            }
+        }
+
+        internal void NotifyParryButtonPointerDown()
+        {
+            ClearUiSelection();
+            if (ServiceRegistry.TryGet(out IBackroomCombatController combat) && combat.IsCombatActive)
+            {
+                uiBlockHoldRequested = true;
+                combat.SetPlayerBlockHeld(true);
+            }
+        }
+
+        internal void NotifyParryButtonPointerUp(bool wasQuickTap)
+        {
+            ClearUiSelection();
+            if (!uiBlockHoldRequested)
+            {
+                return;
+            }
+
+            uiBlockHoldRequested = false;
+            if (ServiceRegistry.TryGet(out IBackroomCombatController combat))
+            {
+                combat.SetPlayerBlockHeld(false);
+                if (wasQuickTap && combat.IsCombatActive)
+                {
+                    combat.SubmitPlayerAction(CombatActionType.ParryOrBlock);
+                }
+            }
+        }
+
+        private void HandlePhaseChanged(GamePhase phase)
+        {
+            bool showCombat = phase == GamePhase.BackroomCombat;
+            if (combatHudRoot != null)
+            {
+                combatHudRoot.SetActive(showCombat);
+            }
+
+            if (!showCombat)
+            {
+                ReleaseHeldBlockIfNeeded();
+                hasSyncedSnapshot = false;
+                if (combatEventBannerText != null)
+                {
+                    combatEventBannerText.text = string.Empty;
+                }
+            }
+        }
+
+        private void HandleCombatBannerMessage(string message)
+        {
+            if (combatEventBannerText != null)
+            {
+                combatEventBannerText.text = message ?? string.Empty;
+            }
+        }
+
+        private void HandleCombatStateUpdated(CombatStateSnapshot snapshot)
+        {
+            if (telegraphProgressSlider != null)
+            {
+                telegraphProgressSlider.value = snapshot.enemyState == EnemyCombatState.Telegraphing
+                    ? snapshot.enemyTelegraphProgress
+                    : 0f;
+            }
+
+            if (!hasSyncedSnapshot || snapshot.playerHp != lastPlayerHp || snapshot.playerMaxHp != lastPlayerMaxHp)
+            {
+                lastPlayerHp = snapshot.playerHp;
+                lastPlayerMaxHp = Mathf.Max(1, snapshot.playerMaxHp);
+                if (playerHpSlider != null)
+                {
+                    playerHpSlider.maxValue = lastPlayerMaxHp;
+                    playerHpSlider.value = Mathf.Clamp(lastPlayerHp, 0, lastPlayerMaxHp);
+                }
+
+                if (playerHpText != null)
+                {
+                    playerHpText.text = $"PLAYER HP: {lastPlayerHp} / {lastPlayerMaxHp}";
+                }
+            }
+
+            if (!hasSyncedSnapshot || snapshot.enemyHp != lastEnemyHp || snapshot.enemyMaxHp != lastEnemyMaxHp)
+            {
+                lastEnemyHp = snapshot.enemyHp;
+                lastEnemyMaxHp = Mathf.Max(1, snapshot.enemyMaxHp);
+                if (enemyHpSlider != null)
+                {
+                    enemyHpSlider.maxValue = lastEnemyMaxHp;
+                    enemyHpSlider.value = Mathf.Clamp(lastEnemyHp, 0, lastEnemyMaxHp);
+                }
+
+                if (enemyHpText != null)
+                {
+                    enemyHpText.text = $"ENEMY HP: {lastEnemyHp} / {lastEnemyMaxHp}";
+                }
+            }
+
+            string incomingName = snapshot.enemyName ?? string.Empty;
+            if (!hasSyncedSnapshot || !string.Equals(incomingName, lastEnemyName, StringComparison.Ordinal))
+            {
+                lastEnemyName = incomingName;
+                if (enemyNameText != null)
+                {
+                    enemyNameText.text = incomingName;
+                }
+            }
+
+            if (!hasSyncedSnapshot ||
+                snapshot.enemyState != lastEnemyState ||
+                snapshot.currentAttackSide != lastAttackSide ||
+                snapshot.isHeavyEnemyAttack != lastIsHeavy ||
+                snapshot.hasTier3CombatBuff != lastHasTier3Buff)
+            {
+                lastEnemyState = snapshot.enemyState;
+                lastAttackSide = snapshot.currentAttackSide;
+                lastIsHeavy = snapshot.isHeavyEnemyAttack;
+
+                if (enemyStateTelegraphText != null)
+                {
+                    enemyStateTelegraphText.text = ResolveTelegraphText(
+                        snapshot.enemyState,
+                        snapshot.currentAttackSide,
+                        snapshot.isHeavyEnemyAttack,
+                        snapshot.hasTier3CombatBuff);
+                }
+
+                if (telegraphBannerBackground != null)
+                {
+                    telegraphBannerBackground.color = ResolveTelegraphColor(
+                        snapshot.enemyState,
+                        snapshot.hasTier3CombatBuff);
+                }
+            }
+
+            string incomingWeakness = snapshot.weaknessLabel ?? string.Empty;
+            if (!hasSyncedSnapshot ||
+                snapshot.hasTier3CombatBuff != lastHasTier3Buff ||
+                snapshot.firstHitBonusAvailable != lastFirstHitAvailable ||
+                !string.Equals(incomingWeakness, lastWeaknessLabel, StringComparison.Ordinal))
+            {
+                lastHasTier3Buff = snapshot.hasTier3CombatBuff;
+                lastFirstHitAvailable = snapshot.firstHitBonusAvailable;
+                lastWeaknessLabel = incomingWeakness;
+
+                if (mindReadBuffBadgeRoot != null)
+                {
+                    mindReadBuffBadgeRoot.SetActive(snapshot.hasTier3CombatBuff);
+                }
+
+                if (mindReadBuffText != null && snapshot.hasTier3CombatBuff)
+                {
+                    string weakness = string.IsNullOrEmpty(incomingWeakness)
+                        ? "Tier 3 Intel"
+                        : incomingWeakness;
+                    mindReadBuffText.text = snapshot.firstHitBonusAvailable
+                        ? $"MIND-READ BUFF ACTIVE | {weakness} | FIRST HIT 2.0x READY"
+                        : $"MIND-READ BUFF ACTIVE | {weakness} | TELEGRAPH +0.45s (FIRST HIT USED)";
+                }
+            }
+
+            if (!hasSyncedSnapshot ||
+                snapshot.isPlayerBlocking != lastBlocking ||
+                snapshot.isParryWindowActive != lastParryActive)
+            {
+                lastBlocking = snapshot.isPlayerBlocking;
+                lastParryActive = snapshot.isParryWindowActive;
+
+                if (parryBlockButtonText != null)
+                {
+                    parryBlockButtonText.text = snapshot.isParryWindowActive
+                        ? ParryWindowText
+                        : (snapshot.isPlayerBlocking ? BlockingHeldText : ParryIdleText);
+                }
+
+                if (parryBlockButtonImage != null)
+                {
+                    parryBlockButtonImage.color = snapshot.isParryWindowActive
+                        ? ParryActiveColor
+                        : (snapshot.isPlayerBlocking ? BlockingActiveColor : ParryIdleColor);
+                }
+            }
+
+            hasSyncedSnapshot = true;
+        }
+
+        private static string ResolveTelegraphText(
+            EnemyCombatState state,
+            AttackSide side,
+            bool isHeavy,
+            bool hasTier3Buff)
+        {
+            switch (state)
+            {
+                case EnemyCombatState.Approaching:
+                    return StateApproachingText;
+                case EnemyCombatState.ActiveStrike:
+                    return StateActiveStrikeText;
+                case EnemyCombatState.Recovering:
+                    return StateRecoveringText;
+                case EnemyCombatState.Staggered:
+                    return StateStaggeredText;
+                case EnemyCombatState.Defeated:
+                    return StateDefeatedText;
+                case EnemyCombatState.Telegraphing:
+                    return ResolveTelegraphStrikeLabel(side, isHeavy, hasTier3Buff);
+                default:
+                    return StateIdleText;
+            }
+        }
+
+        private static string ResolveTelegraphStrikeLabel(AttackSide side, bool isHeavy, bool hasTier3Buff)
+        {
+            if (hasTier3Buff)
+            {
+                if (isHeavy)
+                {
+                    switch (side)
+                    {
+                        case AttackSide.Left: return TelegraphHeavyLeftBoosted;
+                        case AttackSide.Right: return TelegraphHeavyRightBoosted;
+                        default: return TelegraphHeavyCenterBoosted;
+                    }
+                }
+
+                switch (side)
+                {
+                    case AttackSide.Left: return TelegraphLightLeftBoosted;
+                    case AttackSide.Right: return TelegraphLightRightBoosted;
+                    default: return TelegraphLightCenterBoosted;
+                }
+            }
+
+            if (isHeavy)
+            {
+                switch (side)
+                {
+                    case AttackSide.Left: return TelegraphHeavyLeftNormal;
+                    case AttackSide.Right: return TelegraphHeavyRightNormal;
+                    default: return TelegraphHeavyCenterNormal;
+                }
+            }
+
+            switch (side)
+            {
+                case AttackSide.Left: return TelegraphLightLeftNormal;
+                case AttackSide.Right: return TelegraphLightRightNormal;
+                default: return TelegraphLightCenterNormal;
+            }
+        }
+
+        private static Color ResolveTelegraphColor(EnemyCombatState state, bool hasTier3Buff)
+        {
+            switch (state)
+            {
+                case EnemyCombatState.Telegraphing:
+                    return hasTier3Buff ? TelegraphBoostedWarnColor : TelegraphNormalWarnColor;
+                case EnemyCombatState.ActiveStrike:
+                    return TelegraphStrikeColor;
+                case EnemyCombatState.Staggered:
+                case EnemyCombatState.Recovering:
+                    return TelegraphStaggerColor;
+                default:
+                    return TelegraphIdleColor;
+            }
+        }
+
+        private void ReleaseHeldBlockIfNeeded()
+        {
+            if (!uiBlockHoldRequested)
+            {
+                return;
+            }
+
+            uiBlockHoldRequested = false;
+            if (ServiceRegistry.TryGet(out IBackroomCombatController combat))
+            {
+                combat.SetPlayerBlockHeld(false);
+            }
+        }
+
+        private void OnClickLightAttack()
+        {
+            ClearUiSelection();
+            if (ServiceRegistry.TryGet(out IBackroomCombatController combat))
+            {
+                combat.SubmitPlayerAction(CombatActionType.LightAttack);
+            }
+        }
+
+        private void OnClickHeavyAttack()
+        {
+            ClearUiSelection();
+            if (ServiceRegistry.TryGet(out IBackroomCombatController combat))
+            {
+                combat.SubmitPlayerAction(CombatActionType.HeavyAttack);
+            }
+        }
+
+        private void OnClickParryBlock()
+        {
+            ClearUiSelection();
+            if (parryBlockHandler != null && parryBlockHandler.ConsumePointerHandledFlag())
+            {
+                return;
+            }
+
+            if (ServiceRegistry.TryGet(out IBackroomCombatController combat))
+            {
+                combat.SubmitPlayerAction(CombatActionType.ParryOrBlock);
+            }
+        }
+
+        private static void ClearUiSelection()
+        {
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+        }
+    }
+}

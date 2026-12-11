@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Spy_Viktor
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_spy_viktor
+    displayName: Viktor Volkov
+    role: 1
+    coverStory: "Envoy \u2014 Ministry of Timber"
+    placeholderCoatColor: {r: 0.353, g: 0.176, b: 0.196, a: 1}
+    initialSuspicion: 20
+    initialTrust: 10
+    cravingItem: 2
+    greetingLine: Evening, Inspector. Ministry of Timber priority clearance.
+    approveLine: Wise decision. You never saw me cross.
+    tier1Item:
+      tier: 1
+      itemName: Empty Matchbook
+      mindReadText: Nerves are frayed... I'm shaking, I desperately need a cigarette
+        to steady my hands.
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: Ciphered Microfilm Tin
+      mindReadText: "CONFIRMED SPY \u2014 Fake 'Ministry of Timber' envoy! Real mission:
+        smuggle encrypted rail blueprints to the safehouse behind the Old Foundry."
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: Hidden Boot Sheath
+      mindReadText: "Knife hidden in right boot \u2014 always lunges and strikes
+        from the RIGHT side after a brief shoulder drop."
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 2
+      combatWeaknessLabel: Right-Side Boot Knife
+    lureBaits:
+    - optionText: "Your Sector 4 factory quota is overdue \u2014 step inside."
+      isCorrectMatch: 0
+      reactionDialogue: I work for the Ministry of Timber, not a factory. Watch your
+        tone.
+    - optionText: Ministry of Timber? Your Old Foundry transit seal needs private
+        inspection in the backroom.
+      isCorrectMatch: 1
+      reactionDialogue: ...How do you know about the Old Foundry seal? Keep your
+        voice down. Lead the way.
+    - optionText: "We found unpaid train tickets under your name \u2014 follow me."
+      isCorrectMatch: 0
+      reactionDialogue: Cheap fabrication. Do you think you can trap a state envoy
+        with petty tickets?
+    maxHp: 100
+    lightDamage: 14
+    heavyDamage: 26
+    primaryAttackSide: 2

@@ -1,0 +1,16 @@
+{
+  "name": "MindGame.World",
+  "rootNamespace": "MindGame.World",
+  "references": [
+    "MindGame.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

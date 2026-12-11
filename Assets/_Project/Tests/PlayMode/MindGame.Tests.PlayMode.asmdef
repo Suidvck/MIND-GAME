@@ -1,0 +1,27 @@
+{
+  "name": "MindGame.Tests.PlayMode",
+  "rootNamespace": "MindGame.Tests.PlayMode",
+  "references": [
+    "MindGame.Core",
+    "MindGame.Gameplay",
+    "MindGame.World",
+    "MindGame.UI",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

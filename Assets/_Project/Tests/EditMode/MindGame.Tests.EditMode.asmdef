@@ -1,0 +1,30 @@
+{
+  "name": "MindGame.Tests.EditMode",
+  "rootNamespace": "MindGame.Tests.EditMode",
+  "references": [
+    "MindGame.Core",
+    "MindGame.Gameplay",
+    "MindGame.World",
+    "MindGame.UI",
+    "MindGame.Editor",
+    "UnityEngine.UI",
+    "Unity.InputSystem",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

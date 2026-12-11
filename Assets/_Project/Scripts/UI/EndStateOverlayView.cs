@@ -1,0 +1,177 @@
+using MindGame.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace MindGame.UI
+{
+    /// <summary>
+    /// End-of-session WIN / LOSE overlay showing exact GameEndReason, details,
+    /// Civilians Approved / Spies Neutralized counters, and Restart Prototype button.
+    /// Zero Update()/LateUpdate().
+    /// </summary>
+    public sealed class EndStateOverlayView : MonoBehaviour
+    {
+        private const string WinHeaderText = "WIN — MISSION ACCOMPLISHED";
+        private const string LoseHeaderText = "LOSE — MISSION FAILED";
+
+        private static readonly Color WinBannerColor = new Color(0.14f, 0.56f, 0.28f, 0.98f);
+        private static readonly Color LoseBannerColor = new Color(0.74f, 0.16f, 0.16f, 0.98f);
+
+        [SerializeField] private GameObject overlayRoot;
+        [SerializeField] private Image headerBannerBackground;
+        [SerializeField] private Text headerText;
+        [SerializeField] private Text reasonText;
+        [SerializeField] private Text detailText;
+        [SerializeField] private Text summaryCountersText;
+        [SerializeField] private Button restartButton;
+
+        public bool IsOverlayVisible => overlayRoot != null && overlayRoot.activeSelf;
+        public Text HeaderText => headerText;
+        public Text ReasonText => reasonText;
+        public Text DetailText => detailText;
+        public Text SummaryCountersText => summaryCountersText;
+        public Button RestartButton => restartButton;
+
+        /// <summary>
+        /// Wires overlay elements from UISceneBuilder or tests.
+        /// </summary>
+        public void ConfigureReferences(
+            GameObject root,
+            Image headerBanner,
+            Text header,
+            Text reason,
+            Text detail,
+            Text counters,
+            Button restart)
+        {
+            overlayRoot = root;
+            headerBannerBackground = headerBanner;
+            headerText = header;
+            reasonText = reason;
+            detailText = detail;
+            summaryCountersText = counters;
+            restartButton = restart;
+        }
+
+        private void Awake()
+        {
+            if (restartButton != null)
+            {
+                restartButton.onClick.AddListener(OnClickRestart);
+            }
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnGameEnded += HandleGameEnded;
+            GameEvents.OnPhaseChanged += HandlePhaseChanged;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnGameEnded -= HandleGameEnded;
+            GameEvents.OnPhaseChanged -= HandlePhaseChanged;
+        }
+
+        private void Start()
+        {
+            if (ServiceRegistry.TryGet(out IGameSessionController session))
+            {
+                HandlePhaseChanged(session.CurrentPhase);
+            }
+            else if (overlayRoot != null)
+            {
+                overlayRoot.SetActive(false);
+            }
+        }
+
+        private void HandleGameEnded(bool won, GameEndReason reason, string detail)
+        {
+            if (overlayRoot != null)
+            {
+                overlayRoot.SetActive(true);
+            }
+
+            if (headerText != null)
+            {
+                headerText.text = won ? WinHeaderText : LoseHeaderText;
+            }
+
+            if (headerBannerBackground != null)
+            {
+                headerBannerBackground.color = won ? WinBannerColor : LoseBannerColor;
+            }
+
+            if (reasonText != null)
+            {
+                reasonText.text = FormatReasonLabel(reason);
+            }
+
+            if (detailText != null)
+            {
+                detailText.text = detail ?? string.Empty;
+            }
+
+            int civilians = 0;
+            int spies = 0;
+            if (ServiceRegistry.TryGet(out IGameSessionController session))
+            {
+                civilians = session.CiviliansApprovedCount;
+                spies = session.SpiesEliminatedCount;
+            }
+
+            if (summaryCountersText != null)
+            {
+                summaryCountersText.text = $"Civilians Approved: {civilians}   |   Spies Neutralized: {spies}";
+            }
+        }
+
+        private void HandlePhaseChanged(GamePhase phase)
+        {
+            if (phase != GamePhase.GameOverWin && phase != GamePhase.GameOverLose && overlayRoot != null)
+            {
+                overlayRoot.SetActive(false);
+            }
+        }
+
+        private static string FormatReasonLabel(GameEndReason reason)
+        {
+            switch (reason)
+            {
+                case GameEndReason.AllThreatsNeutralized:
+                    return "Reason: AllThreatsNeutralized";
+                case GameEndReason.KilledCivilian:
+                    return "Reason: KilledCivilian";
+                case GameEndReason.PublicCombatViolation:
+                    return "Reason: PublicCombatViolation";
+                case GameEndReason.SpyAllowedToPass:
+                    return "Reason: SpyAllowedToPass";
+                case GameEndReason.SuspicionMaxed:
+                    return "Reason: SuspicionMaxed";
+                case GameEndReason.PlayerDefeated:
+                    return "Reason: PlayerDefeated";
+                default:
+                    return "Reason: None";
+            }
+        }
+
+        private static void OnClickRestart()
+        {
+            if (EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(null);
+            }
+
+            if (ServiceRegistry.TryGet(out IAudioService audio))
+            {
+                audio.PlayCue(AudioCueType.UiClick);
+            }
+
+            if (ServiceRegistry.TryGet(out IGameSessionController session))
+            {
+                session.RestartGame();
+            }
+        }
+    }
+}
