@@ -12,30 +12,30 @@ namespace MindGame.UI
     /// </summary>
     public sealed class CombatHUDView : MonoBehaviour
     {
-        private const string ParryIdleText = "Parry / Block (Space)";
-        private const string ParryWindowText = "PARRY WINDOW ACTIVE!";
-        private const string BlockingHeldText = "BLOCKING (-75% DMG)";
+        private const string ParryIdleText = "ปัดป้อง / ตั้งรับ (เว้นวรรค)";
+        private const string ParryWindowText = "จังหวะปัดป้องมาแล้ว!";
+        private const string BlockingHeldText = "กำลังตั้งรับ (ลดความเสียหาย 75%)";
 
-        private const string StateIdleText = "ENEMY READY";
-        private const string StateApproachingText = "ENEMY APPROACHING — WATCH RANGE";
-        private const string StateActiveStrikeText = "ENEMY STRIKING!";
-        private const string StateRecoveringText = "ENEMY RECOVERING — COUNTER NOW!";
-        private const string StateStaggeredText = "ENEMY STAGGERED (1.5x DMG)!";
-        private const string StateDefeatedText = "ENEMY NEUTRALIZED";
+        private const string StateIdleText = "ศัตรูพร้อมแล้ว";
+        private const string StateApproachingText = "ศัตรูกำลังเข้าประชิด — ระวังระยะ!";
+        private const string StateActiveStrikeText = "ศัตรูกำลังโจมตี!";
+        private const string StateRecoveringText = "ศัตรูกำลังฟื้นตัว — สวนกลับเลย!";
+        private const string StateStaggeredText = "ศัตรูเสียหลัก (ความเสียหาย x1.5)!";
+        private const string StateDefeatedText = "จัดการศัตรูแล้ว";
 
-        private const string TelegraphLightLeftNormal = "TELEGRAPH: LIGHT ATTACK FROM LEFT";
-        private const string TelegraphLightRightNormal = "TELEGRAPH: LIGHT ATTACK FROM RIGHT";
-        private const string TelegraphLightCenterNormal = "TELEGRAPH: LIGHT ATTACK (CENTER)";
-        private const string TelegraphHeavyLeftNormal = "TELEGRAPH: HEAVY ATTACK FROM LEFT";
-        private const string TelegraphHeavyRightNormal = "TELEGRAPH: HEAVY ATTACK FROM RIGHT";
-        private const string TelegraphHeavyCenterNormal = "TELEGRAPH: HEAVY ATTACK (CENTER)";
+        private const string TelegraphLightLeftNormal = "สัญญาณ: โจมตีเบาจากซ้าย";
+        private const string TelegraphLightRightNormal = "สัญญาณ: โจมตีเบาจากขวา";
+        private const string TelegraphLightCenterNormal = "สัญญาณ: โจมตีเบาตรงกลาง";
+        private const string TelegraphHeavyLeftNormal = "สัญญาณ: โจมตีหนักจากซ้าย";
+        private const string TelegraphHeavyRightNormal = "สัญญาณ: โจมตีหนักจากขวา";
+        private const string TelegraphHeavyCenterNormal = "สัญญาณ: โจมตีหนักตรงกลาง";
 
-        private const string TelegraphLightLeftBoosted = "MIND-READ WARNING: LIGHT STRIKE FROM LEFT — PARRY NOW!";
-        private const string TelegraphLightRightBoosted = "MIND-READ WARNING: LIGHT STRIKE FROM RIGHT — PARRY NOW!";
-        private const string TelegraphLightCenterBoosted = "MIND-READ WARNING: LIGHT STRIKE (CENTER) — PARRY NOW!";
-        private const string TelegraphHeavyLeftBoosted = "MIND-READ WARNING: HEAVY STRIKE FROM LEFT — PARRY NOW!";
-        private const string TelegraphHeavyRightBoosted = "MIND-READ WARNING: HEAVY STRIKE FROM RIGHT — PARRY NOW!";
-        private const string TelegraphHeavyCenterBoosted = "MIND-READ WARNING: HEAVY STRIKE (CENTER) — PARRY NOW!";
+        private const string TelegraphLightLeftBoosted = "อ่านใจเตือน: โจมตีเบาจากซ้าย — ปัดป้องเดี๋ยวนี้!";
+        private const string TelegraphLightRightBoosted = "อ่านใจเตือน: โจมตีเบาจากขวา — ปัดป้องเดี๋ยวนี้!";
+        private const string TelegraphLightCenterBoosted = "อ่านใจเตือน: โจมตีเบาตรงกลาง — ปัดป้องเดี๋ยวนี้!";
+        private const string TelegraphHeavyLeftBoosted = "อ่านใจเตือน: โจมตีหนักจากซ้าย — ปัดป้องเดี๋ยวนี้!";
+        private const string TelegraphHeavyRightBoosted = "อ่านใจเตือน: โจมตีหนักจากขวา — ปัดป้องเดี๋ยวนี้!";
+        private const string TelegraphHeavyCenterBoosted = "อ่านใจเตือน: โจมตีหนักตรงกลาง — ปัดป้องเดี๋ยวนี้!";
 
         private static readonly Color TelegraphIdleColor = new Color(0.14f, 0.16f, 0.21f, 0.94f);
         private static readonly Color TelegraphNormalWarnColor = new Color(0.76f, 0.26f, 0.10f, 0.98f);
@@ -286,7 +286,7 @@ namespace MindGame.UI
 
                 if (playerHpText != null)
                 {
-                    playerHpText.text = $"PLAYER HP: {lastPlayerHp} / {lastPlayerMaxHp}";
+                    playerHpText.text = $"พลังชีวิตผู้เล่น: {lastPlayerHp} / {lastPlayerMaxHp}";
                 }
             }
 
@@ -302,7 +302,7 @@ namespace MindGame.UI
 
                 if (enemyHpText != null)
                 {
-                    enemyHpText.text = $"ENEMY HP: {lastEnemyHp} / {lastEnemyMaxHp}";
+                    enemyHpText.text = $"พลังชีวิตศัตรู: {lastEnemyHp} / {lastEnemyMaxHp}";
                 }
             }
 
@@ -361,11 +361,11 @@ namespace MindGame.UI
                 if (mindReadBuffText != null && snapshot.hasTier3CombatBuff)
                 {
                     string weakness = string.IsNullOrEmpty(incomingWeakness)
-                        ? "Tier 3 Intel"
+                        ? "ข่าวกรองระดับ 3"
                         : incomingWeakness;
                     mindReadBuffText.text = snapshot.firstHitBonusAvailable
-                        ? $"MIND-READ BUFF ACTIVE | {weakness} | FIRST HIT 2.0x READY"
-                        : $"MIND-READ BUFF ACTIVE | {weakness} | TELEGRAPH +0.45s (FIRST HIT USED)";
+                        ? $"อ่านใจทำงาน | {weakness} | โจมตีแรก x2.0 พร้อมใช้"
+                        : $"อ่านใจทำงาน | {weakness} | เพิ่มเวลาสัญญาณ +0.45 วินาที (ใช้การโจมตีแรกแล้ว)";
                 }
             }
 

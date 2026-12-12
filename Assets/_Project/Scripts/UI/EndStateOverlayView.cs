@@ -12,8 +12,8 @@ namespace MindGame.UI
     /// </summary>
     public sealed class EndStateOverlayView : MonoBehaviour
     {
-        private const string WinHeaderText = "WIN — MISSION ACCOMPLISHED";
-        private const string LoseHeaderText = "LOSE — MISSION FAILED";
+        private const string WinHeaderText = "ชนะ — ภารกิจสำเร็จ";
+        private const string LoseHeaderText = "แพ้ — ภารกิจล้มเหลว";
 
         private static readonly Color WinBannerColor = new Color(0.14f, 0.56f, 0.28f, 0.98f);
         private static readonly Color LoseBannerColor = new Color(0.74f, 0.16f, 0.16f, 0.98f);
@@ -131,15 +131,15 @@ namespace MindGame.UI
                     int spiesEliminated = townSession.SpiesEliminatedCount;
                     int totalSpies = townSession.TotalSpiesCount;
                     int intelCount = townSession.GetCollectedIntel() != null ? townSession.GetCollectedIntel().Count : 0;
-                    summaryCountersText.text = $"Spies Neutralized: {spiesEliminated} / {totalSpies}   |   Intel Collected: {intelCount}";
+                    summaryCountersText.text = $"สายลับที่จัดการแล้ว: {spiesEliminated} / {totalSpies}   |   ข่าวกรองที่เก็บได้: {intelCount}";
                 }
                 else if (ServiceRegistry.TryGet(out IGameSessionController session))
                 {
-                    summaryCountersText.text = $"Civilians Approved: {session.CiviliansApprovedCount}   |   Spies Neutralized: {session.SpiesEliminatedCount}";
+                    summaryCountersText.text = $"พลเรือนที่ยืนยันแล้ว: {session.CiviliansApprovedCount}   |   สายลับที่จัดการแล้ว: {session.SpiesEliminatedCount}";
                 }
                 else
                 {
-                    summaryCountersText.text = "Civilians Approved: 0   |   Spies Neutralized: 0";
+                    summaryCountersText.text = "พลเรือนที่ยืนยันแล้ว: 0   |   สายลับที่จัดการแล้ว: 0";
                 }
             }
         }
@@ -157,19 +157,19 @@ namespace MindGame.UI
             switch (reason)
             {
                 case GameEndReason.AllThreatsNeutralized:
-                    return "Reason: AllThreatsNeutralized";
+                    return "สาเหตุ: กำจัดภัยคุกคามทั้งหมดแล้ว";
                 case GameEndReason.KilledCivilian:
-                    return "Reason: KilledCivilian";
+                    return "สาเหตุ: สังหารพลเรือน";
                 case GameEndReason.PublicCombatViolation:
-                    return "Reason: PublicCombatViolation";
+                    return "สาเหตุ: ต่อสู้ในที่สาธารณะ";
                 case GameEndReason.SpyAllowedToPass:
-                    return "Reason: SpyAllowedToPass";
+                    return "สาเหตุ: ปล่อยสายลับผ่านไป";
                 case GameEndReason.SuspicionMaxed:
-                    return "Reason: SuspicionMaxed";
+                    return "สาเหตุ: ความระแวงเต็มระดับ";
                 case GameEndReason.PlayerDefeated:
-                    return "Reason: PlayerDefeated";
+                    return "สาเหตุ: ผู้เล่นพ่ายแพ้";
                 default:
-                    return "Reason: None";
+                    return "สาเหตุ: ไม่มี";
             }
         }
 

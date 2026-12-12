@@ -12,6 +12,9 @@ namespace MindGame.Gameplay
     /// </summary>
     public sealed class TownNpcAgent : MonoBehaviour, ITownNpcController
     {
+        private const string ScrutinyReliefWhisper = "Hmph... must have been the wind.";
+        private const string ScrutinyBreachedWhisper = "Hey! Why were you skulking right behind me?!";
+
         [Header("References")]
         [SerializeField] private MonoBehaviour visualControllerSource;
         [SerializeField] private TownMissionSessionController sessionController;
@@ -24,6 +27,7 @@ namespace MindGame.Gameplay
         [SerializeField] private float fountainLosRadius = 1.65f;
 
         private ITownNpcVisualController visualController;
+        private ITownPlayerController cachedPlayerController;
         private Renderer[] cachedRenderers;
         private NpcQueueConfigSO activeConfig;
         private NpcQueueConfigSO runtimeFallbackConfig;
@@ -39,12 +43,25 @@ namespace MindGame.Gameplay
         private Vector3 alertFocusPoint;
         private Vector3 alleyWalkTarget;
         private Action alleyArrivalCallback;
+        private bool isDynamicEscortWalk;
         private bool behindStealthReadyVisual;
 
         private float suspicionFloat;
         private float suspicionDecayCooldown;
+        private float stareExposureTimer;
         private float visionRangeOverride;
         private float visionHalfAngleOverride;
+
+        private float scrutinyTimer;
+        private float scrutinyTotalDuration;
+        private float scrutinyElapsed;
+        private bool scrutinyBreached;
+        private float scrutinySnapshotThrottleTimer;
+        private bool lastScrutinyActingCasual;
+        private bool lastScrutinyBreached;
+        private int lastScrutinySuspicion;
+        private bool hasPublishedScrutinySnapshot;
+        private PostPluckScrutinySnapshot currentScrutinySnapshot;
 
         private bool hasSyncedVisual;
         private NpcBehaviorState lastVisualBehavior;
@@ -65,6 +82,7 @@ namespace MindGame.Gameplay
         public NpcBehaviorState BehaviorState { get; private set; } = NpcBehaviorState.Idle;
         public float DistractedTimeRemaining { get; private set; }
         public float SuspicionDecayCooldown => suspicionDecayCooldown;
+        public float StareExposureTimer => stareExposureTimer;
         public float EffectiveVisionRange => ResolveEffectiveVisionRange(ResolveConfig());
         public float EffectiveVisionHalfAngle => ResolveEffectiveVisionHalfAngle(ResolveConfig());
         public bool HairPlucked { get; private set; }
@@ -72,6 +90,8 @@ namespace MindGame.Gameplay
         public bool WeaponIntelStolen { get; private set; }
         public bool HasTier3CombatBuff { get; private set; }
         public bool IsEliminated { get; private set; }
+        public PostPluckScrutinySnapshot CurrentScrutinySnapshot => currentScrutinySnapshot;
+        public bool IsInPostPluckScrutiny => BehaviorState == NpcBehaviorState.PostPluckScrutiny;
 
         private void Awake()
         {
@@ -140,6 +160,7 @@ namespace MindGame.Gameplay
             Suspicion = Mathf.Clamp(Profile.initialSuspicion, 0, 100);
             suspicionFloat = Suspicion;
             suspicionDecayCooldown = 0f;
+            stareExposureTimer = 0f;
             visionRangeOverride = 0f;
             visionHalfAngleOverride = 0f;
             Trust = Mathf.Clamp(Profile.initialTrust, 0, 100);
@@ -157,7 +178,18 @@ namespace MindGame.Gameplay
             stateTimer = 0f;
             alertedTimer = 0f;
             alleyArrivalCallback = null;
+            isDynamicEscortWalk = false;
             behindStealthReadyVisual = false;
+            scrutinyTimer = 0f;
+            scrutinyTotalDuration = 0f;
+            scrutinyElapsed = 0f;
+            scrutinyBreached = false;
+            scrutinySnapshotThrottleTimer = 0f;
+            lastScrutinyActingCasual = false;
+            lastScrutinyBreached = false;
+            lastScrutinySuspicion = 0;
+            hasPublishedScrutinySnapshot = false;
+            currentScrutinySnapshot = default;
             hasSyncedVisual = false;
             lastVisionRange = -1f;
             lastVisionHalfAngle = -1f;
@@ -209,6 +241,11 @@ namespace MindGame.Gameplay
                 return;
             }
 
+            if (sessionController != null && sessionController.CurrentPhase == GamePhase.TheftQuickTimeEvent)
+            {
+                return;
+            }
+
             if (BehaviorState == NpcBehaviorState.InCombat)
             {
                 SyncVisualState(force: false);
@@ -246,26 +283,37 @@ namespace MindGame.Gameplay
 
                 case NpcBehaviorState.WalkingToAlley:
                 {
-                    Vector3 pos = transform.position;
-                    Vector3 target = new Vector3(alleyWalkTarget.x, 0f, alleyWalkTarget.z);
-                    Vector3 next = Vector3.MoveTowards(pos, target, cfg.npcWalkToAlleySpeed * deltaTime);
-                    Vector3 delta = next - pos;
-                    delta.y = 0f;
-                    if (delta.sqrMagnitude > 0.00001f)
+                    if (isDynamicEscortWalk)
                     {
-                        transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                        TickEscortWalk(cfg, deltaTime);
                     }
-
-                    transform.position = next;
-                    if ((next - target).sqrMagnitude <= waypointArrivalThreshold * waypointArrivalThreshold)
+                    else
                     {
-                        transform.position = target;
-                        Action callback = alleyArrivalCallback;
-                        alleyArrivalCallback = null;
-                        callback?.Invoke();
+                        Vector3 pos = transform.position;
+                        Vector3 target = new Vector3(alleyWalkTarget.x, 0f, alleyWalkTarget.z);
+                        Vector3 next = Vector3.MoveTowards(pos, target, cfg.npcWalkToAlleySpeed * deltaTime);
+                        Vector3 delta = next - pos;
+                        delta.y = 0f;
+                        if (delta.sqrMagnitude > 0.00001f)
+                        {
+                            transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                        }
+
+                        transform.position = next;
+                        if ((next - target).sqrMagnitude <= waypointArrivalThreshold * waypointArrivalThreshold)
+                        {
+                            transform.position = target;
+                            Action callback = alleyArrivalCallback;
+                            alleyArrivalCallback = null;
+                            callback?.Invoke();
+                        }
                     }
                     break;
                 }
+
+                case NpcBehaviorState.PostPluckScrutiny:
+                    TickPostPluckScrutiny(cfg, deltaTime);
+                    break;
 
                 case NpcBehaviorState.Patrolling:
                     TickPatrol(cfg.npcPatrolSpeed, deltaTime);
@@ -276,6 +324,7 @@ namespace MindGame.Gameplay
                     break;
             }
 
+            TickStareSuspicion(cfg, deltaTime);
             TickSuspicionDecay(cfg, deltaTime);
             SyncVisualState(force: false);
         }
@@ -438,6 +487,8 @@ namespace MindGame.Gameplay
 
         public void ApplyDistraction(float duration)
         {
+            ClearPostPluckScrutinyIfActive();
+            stareExposureTimer = 0f;
             Attention = AttentionState.Distracted;
             DistractedTimeRemaining = Mathf.Max(0.1f, duration);
             BehaviorState = NpcBehaviorState.Distracted;
@@ -445,8 +496,92 @@ namespace MindGame.Gameplay
             GameEvents.RaiseTownNpcUpdated(BuildTownSnapshot());
         }
 
+        public void AddContinuousSuspicion(float deltaAmount, bool triggerSuspicionMaxed = true)
+        {
+            if (deltaAmount <= 0f || IsEliminated)
+            {
+                return;
+            }
+
+            NpcQueueConfigSO cfg = ResolveConfig();
+            suspicionFloat = Mathf.Clamp(suspicionFloat + deltaAmount, 0f, 100f);
+            suspicionDecayCooldown = Mathf.Max(0f, cfg.suspicionDecayDelaySeconds);
+
+            int nextInt = Mathf.Clamp(Mathf.FloorToInt(suspicionFloat + 0.0001f), Suspicion, 100);
+            if (nextInt != Suspicion)
+            {
+                Suspicion = nextInt;
+                SyncVisualState(force: false);
+                GameEvents.RaiseTownNpcUpdated(BuildTownSnapshot());
+            }
+
+            if (triggerSuspicionMaxed && Suspicion >= 100)
+            {
+                sessionController?.HandleNpcSuspicionMaxed(this);
+            }
+        }
+
+        public void TriggerPostPluckTurnAround(Vector3 playerWorldPos, float duration)
+        {
+            if (IsEliminated || BehaviorState == NpcBehaviorState.InCombat || BehaviorState == NpcBehaviorState.WalkingToAlley)
+            {
+                return;
+            }
+
+            NpcQueueConfigSO cfg = ResolveConfig();
+            float safeDuration = duration > 0.1f
+                ? duration
+                : (cfg.postPluckScrutinyDuration > 0.1f ? cfg.postPluckScrutinyDuration : 3.2f);
+
+            BehaviorState = NpcBehaviorState.PostPluckScrutiny;
+            Attention = AttentionState.LookingAtPlayer;
+            DistractedTimeRemaining = 0f;
+            behindStealthReadyVisual = false;
+            stareExposureTimer = 0f;
+            suspicionDecayCooldown = Mathf.Max(suspicionDecayCooldown, cfg.suspicionDecayDelaySeconds);
+
+            Vector3 dir = playerWorldPos - transform.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude > 0.0001f)
+            {
+                transform.rotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            }
+
+            scrutinyTotalDuration = safeDuration;
+            scrutinyTimer = safeDuration;
+            scrutinyElapsed = 0f;
+            scrutinyBreached = false;
+            scrutinySnapshotThrottleTimer = 0f;
+            hasPublishedScrutinySnapshot = false;
+
+            SyncVisualState(force: false);
+            GameEvents.RaiseTownNpcUpdated(BuildTownSnapshot());
+            PublishScrutinySnapshot(cfg, ResolvePlayerController(), force: true);
+        }
+
+        public void ClearPostPluckScrutinyIfActive()
+        {
+            if (!hasPublishedScrutinySnapshot &&
+                !currentScrutinySnapshot.isActive &&
+                BehaviorState != NpcBehaviorState.PostPluckScrutiny)
+            {
+                return;
+            }
+
+            scrutinyTimer = 0f;
+            scrutinyElapsed = 0f;
+            scrutinyBreached = false;
+            scrutinySnapshotThrottleTimer = 0f;
+            hasPublishedScrutinySnapshot = false;
+            currentScrutinySnapshot = default;
+            GameEvents.RaisePostPluckScrutinyUpdated(currentScrutinySnapshot);
+        }
+
         public void TriggerAlertToward(Vector3 worldPoint)
         {
+            ClearPostPluckScrutinyIfActive();
+            isDynamicEscortWalk = false;
+            stareExposureTimer = 0f;
             alertFocusPoint = worldPoint;
             Attention = AttentionState.LookingAtPlayer;
             DistractedTimeRemaining = 0f;
@@ -472,6 +607,8 @@ namespace MindGame.Gameplay
                 return;
             }
 
+            ClearPostPluckScrutinyIfActive();
+            stareExposureTimer = 0f;
             conversationFocusPoint = playerWorldPos;
             BehaviorState = NpcBehaviorState.Conversing;
             behindStealthReadyVisual = false;
@@ -562,8 +699,25 @@ namespace MindGame.Gameplay
             GameEvents.RaiseTownNpcUpdated(BuildTownSnapshot());
         }
 
+        public void BeginEscortWalk()
+        {
+            ClearPostPluckScrutinyIfActive();
+            isDynamicEscortWalk = true;
+            alleyArrivalCallback = null;
+            Attention = AttentionState.LookingAtPlayer;
+            DistractedTimeRemaining = 0f;
+            stareExposureTimer = 0f;
+            BehaviorState = NpcBehaviorState.WalkingToAlley;
+            behindStealthReadyVisual = false;
+            SyncVisualState(force: false);
+            GameEvents.RaiseTownNpcUpdated(BuildTownSnapshot());
+        }
+
         public void BeginWalkToAlley(Vector3 destination, Action onArrived = null)
         {
+            ClearPostPluckScrutinyIfActive();
+            isDynamicEscortWalk = false;
+            stareExposureTimer = 0f;
             alleyWalkTarget = new Vector3(destination.x, 0f, destination.z);
             alleyArrivalCallback = onArrived;
             BehaviorState = NpcBehaviorState.WalkingToAlley;
@@ -574,6 +728,9 @@ namespace MindGame.Gameplay
 
         public void EnterAlleyCombat(Vector3 alleyEnemySpawnPos)
         {
+            ClearPostPluckScrutinyIfActive();
+            isDynamicEscortWalk = false;
+            stareExposureTimer = 0f;
             BehaviorState = NpcBehaviorState.InCombat;
             alleyArrivalCallback = null;
             behindStealthReadyVisual = false;
@@ -585,6 +742,9 @@ namespace MindGame.Gameplay
 
         public void MarkEliminated()
         {
+            ClearPostPluckScrutinyIfActive();
+            isDynamicEscortWalk = false;
+            stareExposureTimer = 0f;
             IsEliminated = true;
             BehaviorState = NpcBehaviorState.Idle;
             behindStealthReadyVisual = false;
@@ -802,10 +962,370 @@ namespace MindGame.Gameplay
             return visionHalfAngleOverride > 0f ? visionHalfAngleOverride : cfg.npcVisionHalfAngleDeg;
         }
 
+        private void TickEscortWalk(NpcQueueConfigSO cfg, float deltaTime)
+        {
+            ITownPlayerController player = ResolvePlayerController();
+            if (player == null)
+            {
+                return;
+            }
+
+            Vector3 playerPos = player.WorldPosition;
+            Vector3 pos = transform.position;
+            pos.y = 0f;
+            float speed = cfg.npcWalkToAlleySpeed > 0f ? cfg.npcWalkToAlleySpeed : 3.8f;
+
+            if (playerPos.x >= 13.2f)
+            {
+                Vector3 target;
+                if (pos.x < 12.6f && Mathf.Abs(pos.z) > 0.75f)
+                {
+                    target = new Vector3(12.6f, 0f, 0f);
+                }
+                else if (pos.x < 12.95f)
+                {
+                    target = new Vector3(13.0f, 0f, 0f);
+                }
+                else
+                {
+                    target = new Vector3(15.2f, 0f, 0f);
+                }
+
+                Vector3 next = MoveEscortWithObstacles(pos, target, speed * deltaTime, allowThroughGate: true);
+                Vector3 delta = next - pos;
+                delta.y = 0f;
+                if (delta.sqrMagnitude > 0.00001f)
+                {
+                    Quaternion targetRot = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                    transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * 2.2f * deltaTime);
+                }
+
+                transform.position = next;
+                return;
+            }
+
+            float dx = playerPos.x - pos.x;
+            float dz = playerPos.z - pos.z;
+            float distSq = dx * dx + dz * dz;
+            float stopDist = cfg.escortFollowStopDistance > 0f ? cfg.escortFollowStopDistance : 1.75f;
+
+            if (distSq > stopDist * stopDist)
+            {
+                float dist = Mathf.Sqrt(distSq);
+                float maxStep = Mathf.Min(speed * deltaTime, dist - stopDist);
+                if (maxStep > 0.0001f)
+                {
+                    Vector3 target = new Vector3(playerPos.x, 0f, playerPos.z);
+                    Vector3 next = MoveEscortWithObstacles(pos, target, maxStep, allowThroughGate: false);
+                    Vector3 delta = next - pos;
+                    delta.y = 0f;
+                    if (delta.sqrMagnitude > 0.00001f)
+                    {
+                        Quaternion targetRot = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * 2.2f * deltaTime);
+                    }
+
+                    transform.position = next;
+                }
+            }
+            else
+            {
+                RotateTowardPointXZ(playerPos, turnSpeedDegreesPerSec * 1.8f, deltaTime);
+            }
+        }
+
+        private static Vector3 MoveEscortWithObstacles(Vector3 pos, Vector3 target, float maxStep, bool allowThroughGate)
+        {
+            const float FountainRadius = 2.25f;
+            Vector3 next = Vector3.MoveTowards(pos, target, maxStep);
+            next.y = 0f;
+
+            float radSq = next.x * next.x + next.z * next.z;
+            if (radSq < FountainRadius * FountainRadius)
+            {
+                float nx;
+                float nz;
+                if (radSq > 0.0001f)
+                {
+                    float invR = 1f / Mathf.Sqrt(radSq);
+                    nx = next.x * invR;
+                    nz = next.z * invR;
+                }
+                else
+                {
+                    float posSq = pos.x * pos.x + pos.z * pos.z;
+                    if (posSq > 0.0001f)
+                    {
+                        float invPos = 1f / Mathf.Sqrt(posSq);
+                        nx = pos.x * invPos;
+                        nz = pos.z * invPos;
+                    }
+                    else
+                    {
+                        nx = 0f;
+                        nz = 1f;
+                    }
+                }
+
+                float dx = target.x - pos.x;
+                float dz = target.z - pos.z;
+                float t1x = -nz;
+                float t1z = nx;
+                float t2x = nz;
+                float t2z = -nx;
+                float d1 = dx * t1x + dz * t1z;
+                float d2 = dx * t2x + dz * t2z;
+
+                float tx;
+                float tz;
+                if (Mathf.Abs(d1 - d2) < 0.01f)
+                {
+                    if (t1z >= 0f)
+                    {
+                        tx = t1x;
+                        tz = t1z;
+                    }
+                    else
+                    {
+                        tx = t2x;
+                        tz = t2z;
+                    }
+                }
+                else if (d1 >= d2)
+                {
+                    tx = t1x;
+                    tz = t1z;
+                }
+                else
+                {
+                    tx = t2x;
+                    tz = t2z;
+                }
+
+                next.x = pos.x + tx * maxStep;
+                next.z = pos.z + tz * maxStep;
+                float slidSq = next.x * next.x + next.z * next.z;
+                if (slidSq < FountainRadius * FountainRadius)
+                {
+                    if (slidSq > 0.0001f)
+                    {
+                        float invSlid = 1f / Mathf.Sqrt(slidSq);
+                        next.x = next.x * invSlid * FountainRadius;
+                        next.z = next.z * invSlid * FountainRadius;
+                    }
+                    else
+                    {
+                        next.x = nx * FountainRadius;
+                        next.z = nz * FountainRadius;
+                    }
+                }
+            }
+
+            if (Mathf.Abs(next.z) > 0.95f)
+            {
+                if (!allowThroughGate && next.x > 12.45f)
+                {
+                    next.x = 12.45f;
+                }
+                else if (allowThroughGate && next.x > 12.45f && next.x < 13.55f)
+                {
+                    next.x = 12.45f;
+                }
+            }
+
+            next.y = 0f;
+            return next;
+        }
+
+        private void TickPostPluckScrutiny(NpcQueueConfigSO cfg, float deltaTime)
+        {
+            if (sessionController != null && sessionController.CurrentPhase != GamePhase.TownExploration)
+            {
+                return;
+            }
+
+            ITownPlayerController player = ResolvePlayerController();
+            Vector3 playerPos = player != null ? player.WorldPosition : transform.position;
+            float crouchMult = player != null && player.IsCrouching ? cfg.crouchVisionRangeMultiplier : 1.0f;
+            bool inCone = player != null && IsPointInVisionCone(playerPos, crouchMult);
+            if (inCone)
+            {
+                RotateTowardPointXZ(playerPos, turnSpeedDegreesPerSec * 2.4f, deltaTime);
+            }
+
+            scrutinyElapsed += deltaTime;
+            scrutinyTimer -= deltaTime;
+
+            bool playerSprinting = player is TownPlayerController tpc && tpc.IsSprinting;
+            bool actingCasual = player != null && player.IsActingCasual && !player.IsCrouching && !playerSprinting;
+
+            if (scrutinyElapsed > cfg.actCasualReactionGraceSeconds && inCone && !actingCasual)
+            {
+                float activeDt = Mathf.Min(deltaTime, scrutinyElapsed - cfg.actCasualReactionGraceSeconds);
+                if (activeDt > 0.0001f)
+                {
+                    if (!scrutinyBreached)
+                    {
+                        scrutinyBreached = true;
+                        PlayAudio(AudioCueType.SuspicionAlert);
+                        ResolveVisualController()?.PlayReactionFlash(false);
+                    }
+
+                    AddContinuousSuspicion(cfg.postPluckFailSuspicionRatePerSec * activeDt, triggerSuspicionMaxed: true);
+                    if (sessionController != null &&
+                        (sessionController.CurrentPhase == GamePhase.GameOverLose ||
+                         sessionController.CurrentPhase == GamePhase.GameOverWin))
+                    {
+                        ClearPostPluckScrutinyIfActive();
+                        return;
+                    }
+                }
+            }
+
+            if (scrutinyTimer <= 0.0001f)
+            {
+                bool wasBreached = scrutinyBreached;
+                ClearPostPluckScrutinyIfActive();
+                Attention = AttentionState.LookingAtPlayer;
+                ResumePatrolOrScan();
+                SyncVisualState(force: false);
+                GameEvents.RaiseTownNpcUpdated(BuildTownSnapshot());
+
+                if (!wasBreached)
+                {
+                    PlayAudio(AudioCueType.BluffSuccess);
+                    GameEvents.RaiseWhisperMessage(new WhisperMessage
+                    {
+                        speaker = Profile != null ? Profile.displayName : string.Empty,
+                        text = ScrutinyReliefWhisper,
+                        isMindRead = false,
+                        isWarning = false,
+                        durationSeconds = 3.2f
+                    });
+
+                    if (player != null && player.IsActingCasual)
+                    {
+                        player.SetActingCasual(false);
+                    }
+                }
+                else
+                {
+                    GameEvents.RaiseWhisperMessage(new WhisperMessage
+                    {
+                        speaker = Profile != null ? Profile.displayName : string.Empty,
+                        text = ScrutinyBreachedWhisper,
+                        isMindRead = false,
+                        isWarning = true,
+                        durationSeconds = 3.8f
+                    });
+                }
+
+                return;
+            }
+
+            scrutinySnapshotThrottleTimer += deltaTime;
+            PublishScrutinySnapshot(cfg, player, force: false);
+        }
+
+        private void PublishScrutinySnapshot(NpcQueueConfigSO cfg, ITownPlayerController player, bool force)
+        {
+            bool playerSprinting = player is TownPlayerController tpc && tpc.IsSprinting;
+            bool actingCasual = player != null && player.IsActingCasual && !player.IsCrouching && !playerSprinting;
+
+            if (!force &&
+                hasPublishedScrutinySnapshot &&
+                lastScrutinyActingCasual == actingCasual &&
+                lastScrutinyBreached == scrutinyBreached &&
+                lastScrutinySuspicion == Suspicion &&
+                scrutinySnapshotThrottleTimer < 0.05f)
+            {
+                return;
+            }
+
+            scrutinySnapshotThrottleTimer = 0f;
+            lastScrutinyActingCasual = actingCasual;
+            lastScrutinyBreached = scrutinyBreached;
+            lastScrutinySuspicion = Suspicion;
+            hasPublishedScrutinySnapshot = true;
+
+            currentScrutinySnapshot = new PostPluckScrutinySnapshot
+            {
+                isActive = true,
+                npcId = Profile != null ? Profile.npcId : string.Empty,
+                npcName = Profile != null ? Profile.displayName : string.Empty,
+                timeRemaining = Mathf.Max(0f, scrutinyTimer),
+                totalDuration = scrutinyTotalDuration > 0.01f ? scrutinyTotalDuration : 3.2f,
+                graceRemaining = Mathf.Max(0f, cfg.actCasualReactionGraceSeconds - scrutinyElapsed),
+                isPlayerActingCasual = actingCasual,
+                isBreached = scrutinyBreached,
+                suspicion = Suspicion
+            };
+
+            GameEvents.RaisePostPluckScrutinyUpdated(currentScrutinySnapshot);
+        }
+
+        private void TickStareSuspicion(NpcQueueConfigSO cfg, float deltaTime)
+        {
+            if (cfg.stareSuspicionRatePerSec <= 0f)
+            {
+                return;
+            }
+
+            if (sessionController != null && sessionController.CurrentPhase != GamePhase.TownExploration)
+            {
+                return;
+            }
+
+            bool eligibleState = BehaviorState == NpcBehaviorState.Patrolling ||
+                                 BehaviorState == NpcBehaviorState.Scanning ||
+                                 BehaviorState == NpcBehaviorState.Idle;
+            if (!eligibleState)
+            {
+                stareExposureTimer = Mathf.Max(0f, stareExposureTimer - deltaTime * 1.5f);
+                return;
+            }
+
+            ITownPlayerController player = ResolvePlayerController();
+            bool inRangeAndCone = false;
+            if (player != null && !player.IsActingCasual)
+            {
+                Vector3 playerPos = player.WorldPosition;
+                Vector3 npcPos = transform.position;
+                float dx = playerPos.x - npcPos.x;
+                float dz = playerPos.z - npcPos.z;
+                float stareRange = cfg.stareDetectionRange > 0f ? cfg.stareDetectionRange : 7.5f;
+                if (dx * dx + dz * dz <= stareRange * stareRange)
+                {
+                    float crouchMult = player.IsCrouching ? cfg.crouchVisionRangeMultiplier : 1.0f;
+                    inRangeAndCone = IsPointInVisionCone(playerPos, crouchMult);
+                }
+            }
+
+            if (inRangeAndCone)
+            {
+                stareExposureTimer += deltaTime;
+                if (stareExposureTimer > cfg.stareGraceSeconds)
+                {
+                    float activeDt = Mathf.Min(deltaTime, stareExposureTimer - cfg.stareGraceSeconds);
+                    if (activeDt > 0.0001f)
+                    {
+                        float mult = player.IsCrouching ? cfg.stareCrouchMultiplier : 1.0f;
+                        AddContinuousSuspicion(cfg.stareSuspicionRatePerSec * mult * activeDt, triggerSuspicionMaxed: true);
+                    }
+                }
+            }
+            else
+            {
+                stareExposureTimer = Mathf.Max(0f, stareExposureTimer - deltaTime * 1.5f);
+            }
+        }
+
         private void TickSuspicionDecay(NpcQueueConfigSO cfg, float deltaTime)
         {
             if (IsEliminated ||
                 BehaviorState == NpcBehaviorState.InCombat ||
+                BehaviorState == NpcBehaviorState.WalkingToAlley ||
+                BehaviorState == NpcBehaviorState.PostPluckScrutiny ||
                 cfg.suspicionDecayRatePerSecond <= 0f)
             {
                 return;
@@ -834,7 +1354,7 @@ namespace MindGame.Gameplay
             }
 
             suspicionFloat = Mathf.Max(floor, suspicionFloat - cfg.suspicionDecayRatePerSecond * deltaTime);
-            int nextInt = Mathf.Clamp(Mathf.RoundToInt(suspicionFloat), cfg.suspicionMinFloor, 100);
+            int nextInt = Mathf.Clamp(Mathf.RoundToInt(suspicionFloat), cfg.suspicionMinFloor, Suspicion);
             if (nextInt != Suspicion)
             {
                 Suspicion = nextInt;
@@ -843,14 +1363,37 @@ namespace MindGame.Gameplay
             }
         }
 
-        private bool IsPlayerCurrentlyInVisionCone(NpcQueueConfigSO cfg)
+        private ITownPlayerController ResolvePlayerController()
         {
-            ITownPlayerController player = sessionController != null ? sessionController.PlayerController : null;
-            if (player == null)
+            if (cachedPlayerController is UnityEngine.Object unityObj && unityObj == null)
             {
-                ServiceRegistry.TryGet(out player);
+                cachedPlayerController = null;
             }
 
+            if (cachedPlayerController == null && sessionController != null)
+            {
+                cachedPlayerController = sessionController.PlayerController;
+            }
+
+            if (cachedPlayerController == null)
+            {
+                ServiceRegistry.TryGet(out cachedPlayerController);
+            }
+
+            return cachedPlayerController;
+        }
+
+        private static void PlayAudio(AudioCueType cue)
+        {
+            if (ServiceRegistry.TryGet(out IAudioService audio))
+            {
+                audio.PlayCue(cue);
+            }
+        }
+
+        private bool IsPlayerCurrentlyInVisionCone(NpcQueueConfigSO cfg)
+        {
+            ITownPlayerController player = ResolvePlayerController();
             if (player == null)
             {
                 return false;

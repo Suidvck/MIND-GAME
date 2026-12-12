@@ -22,10 +22,8 @@ namespace MindGame.Editor
                 PrototypeMasterBuilder.RebuildPrototypeAll();
             }
 
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(WorldSceneBuilder.SceneAssetPath, true)
-            };
+            MindGameSceneBuildSettings.ConfigureEditorBuildSettings();
+            string[] scenes = MindGameSceneBuildSettings.GetScenePaths();
 
             string outputDir = Path.Combine(Directory.GetCurrentDirectory(), OutputDirectoryRelative);
             if (!Directory.Exists(outputDir))
@@ -35,7 +33,7 @@ namespace MindGame.Editor
 
             BuildPlayerOptions buildOptions = new BuildPlayerOptions
             {
-                scenes = new[] { WorldSceneBuilder.SceneAssetPath },
+                scenes = scenes,
                 locationPathName = OutputExecutableRelative,
                 target = BuildTarget.StandaloneWindows64,
                 targetGroup = BuildTargetGroup.Standalone,

@@ -139,10 +139,7 @@ namespace MindGame.Editor
                 throw new InvalidOperationException($"[WorldSceneBuilder] Failed to save scene to {SceneAssetPath}.");
             }
 
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(SceneAssetPath, true)
-            };
+            MindGameSceneBuildSettings.ConfigureEditorBuildSettings();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -250,7 +247,7 @@ namespace MindGame.Editor
                 "CoffeeMesh",
                 cafeRoot.transform,
                 ShelfItemType.Coffee,
-                "Hot Coffee",
+                "กาแฟร้อน",
                 new Vector3(-10.0f, 1.18f, 0.5f),
                 PrimitiveType.Cylinder,
                 new Vector3(0.18f, 0.09f, 0.18f),
@@ -275,7 +272,7 @@ namespace MindGame.Editor
                 "NewspaperMesh",
                 newsstandRoot.transform,
                 ShelfItemType.Newspaper,
-                "Daily Newspaper",
+                "หนังสือพิมพ์รายวัน",
                 new Vector3(0.0f, 1.14f, 10.4f),
                 PrimitiveType.Cube,
                 new Vector3(0.36f, 0.08f, 0.28f),
@@ -300,7 +297,7 @@ namespace MindGame.Editor
                 "CigaretteMesh",
                 tobaccoRoot.transform,
                 ShelfItemType.Cigarette,
-                "Cigarette Pack",
+                "ซองบุหรี่",
                 new Vector3(-8.3f, 1.15f, -9.8f),
                 PrimitiveType.Cube,
                 new Vector3(0.18f, 0.10f, 0.12f),
@@ -443,6 +440,17 @@ namespace MindGame.Editor
             Renderer lockIndicatorRenderer = CreatePrimitive("LockIndicatorLamp", PrimitiveType.Cube, lockableDoorGo.transform,
                 new Vector3(0.0f, 3.15f, 0.0f), new Vector3(0.55f, 0.24f, 0.65f), mats.LampLockedRed, false, false);
 
+            Renderer escortGateBeaconRenderer = CreatePrimitive(
+                "EscortGateBeacon",
+                PrimitiveType.Cylinder,
+                lockableDoorGo.transform,
+                new Vector3(0.0f, 3.65f, 0.0f),
+                new Vector3(0.32f, 0.35f, 0.32f),
+                mats.LampUnlockedGreen,
+                false,
+                false);
+            escortGateBeaconRenderer.gameObject.SetActive(false);
+
             // 5. [World_BackAlley]
             GameObject backAlleyRoot = new GameObject("[World_BackAlley]");
             CreatePrimitive("BackAlleyGround", PrimitiveType.Cube, backAlleyRoot.transform,
@@ -504,6 +512,7 @@ namespace MindGame.Editor
             EnemyCombatant enemyCombatant = enemyCombatantGo.AddComponent<EnemyCombatant>();
 
             CombatVisualRig combatVisualRig = BuildCombatVisualRig(backAlleyRoot.transform, mats);
+            AlleyDeadDropVisual deadDropVisual = BuildAlleyDeadDropBox(backAlleyRoot.transform, mats);
 
             // 6. Wire World Components
             doorController.ConfigureReferences(
@@ -511,7 +520,8 @@ namespace MindGame.Editor
                 lockIndicatorRenderer,
                 doorCollider,
                 mats.LampLockedRed,
-                mats.LampUnlockedGreen);
+                mats.LampUnlockedGreen,
+                escortGateBeaconRenderer.gameObject);
             doorController.SetDoorState(false, true);
 
             townLightingController.ConfigureReferences(
@@ -595,6 +605,7 @@ namespace MindGame.Editor
             EditorUtility.SetDirty(doorController);
             EditorUtility.SetDirty(townLightingController);
             EditorUtility.SetDirty(combatVisualRig);
+            EditorUtility.SetDirty(deadDropVisual);
             EditorUtility.SetDirty(playerVisualRig);
             EditorUtility.SetDirty(playerController);
             EditorUtility.SetDirty(townCameraController);
@@ -713,6 +724,8 @@ namespace MindGame.Editor
             npcGo.transform.SetParent(parent, false);
             npcGo.transform.SetPositionAndRotation(worldPos, Quaternion.Euler(0f, yawDegrees, 0f));
 
+            GameObject importedCharacter = InstantiateNpcCharacter(objectName, npcGo.transform);
+
             CapsuleCollider npcCol = npcGo.AddComponent<CapsuleCollider>();
             npcCol.center = new Vector3(0f, 0.90f, 0f);
             npcCol.height = 1.80f;
@@ -721,20 +734,27 @@ namespace MindGame.Editor
             TownNpcAgent agent = npcGo.AddComponent<TownNpcAgent>();
             TownNpcVisualRig visualRig = npcGo.AddComponent<TownNpcVisualRig>();
 
-            Renderer bodyRend = CreatePrimitive("NpcBody", PrimitiveType.Capsule, npcGo.transform,
-                new Vector3(0f, 0.72f, 0f), new Vector3(0.58f, 0.72f, 0.48f), coatMat, false);
-            CreatePrimitive("NpcCollar", PrimitiveType.Cube, npcGo.transform,
-                new Vector3(0f, 1.34f, 0f), new Vector3(0.48f, 0.12f, 0.44f), mats.HatTrim, false);
+            Renderer bodyRend = null;
+            Transform headPivot = null;
+            Renderer visorRend = null;
+            if (importedCharacter == null)
+            {
+                bodyRend = CreatePrimitive("NpcBody", PrimitiveType.Capsule, npcGo.transform,
+                    new Vector3(0f, 0.72f, 0f), new Vector3(0.58f, 0.72f, 0.48f), coatMat, false);
+                CreatePrimitive("NpcCollar", PrimitiveType.Cube, npcGo.transform,
+                    new Vector3(0f, 1.34f, 0f), new Vector3(0.48f, 0.12f, 0.44f), mats.HatTrim, false);
 
-            GameObject headPivot = new GameObject("NpcHeadPivot");
-            headPivot.transform.SetParent(npcGo.transform, false);
-            headPivot.transform.localPosition = new Vector3(0f, 1.62f, 0f);
+                GameObject fallbackHeadPivot = new GameObject("NpcHeadPivot");
+                fallbackHeadPivot.transform.SetParent(npcGo.transform, false);
+                fallbackHeadPivot.transform.localPosition = new Vector3(0f, 1.62f, 0f);
+                headPivot = fallbackHeadPivot.transform;
 
-            CreatePrimitive("NpcHead", PrimitiveType.Cube, headPivot.transform,
-                Vector3.zero, new Vector3(0.40f, 0.40f, 0.40f), mats.NpcHead, false);
-            BuildResidentHeadgear(headPivot.transform, headgearStyle, coatMat, mats);
-            Renderer visorRend = CreatePrimitive("NpcEyeVisor", PrimitiveType.Cube, headPivot.transform,
-                new Vector3(0f, 0.04f, 0.21f), new Vector3(0.34f, 0.10f, 0.08f), mats.HatTrim, false);
+                CreatePrimitive("NpcHead", PrimitiveType.Cube, headPivot,
+                    Vector3.zero, new Vector3(0.40f, 0.40f, 0.40f), mats.NpcHead, false);
+                BuildResidentHeadgear(headPivot, headgearStyle, coatMat, mats);
+                visorRend = CreatePrimitive("NpcEyeVisor", PrimitiveType.Cube, headPivot,
+                    new Vector3(0f, 0.04f, 0.21f), new Vector3(0.34f, 0.10f, 0.08f), mats.HatTrim, false);
+            }
 
             Renderer visionConeRend = CreatePrimitive("VisionCone", PrimitiveType.Quad, npcGo.transform,
                 new Vector3(0f, visionConeHeightOffset, 0f), new Vector3(0.01f, 0.01f, 0.01f), mats.VisionConeNormal, false, false);
@@ -760,7 +780,7 @@ namespace MindGame.Editor
 
             visualRig.ConfigureReferences(
                 bodyRend,
-                headPivot.transform,
+                headPivot,
                 visorRend,
                 visionConeFilter,
                 visionConeRend,
@@ -782,6 +802,50 @@ namespace MindGame.Editor
                 Agent = agent,
                 VisualRig = visualRig
             };
+        }
+
+        private static GameObject InstantiateNpcCharacter(string npcObjectName, Transform parent)
+        {
+            string modelPath = npcObjectName switch
+            {
+                "NPC_Ivan" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/10_villager_grandpa.glb",
+                "NPC_Nadia" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/09_villager_townswoman.glb",
+                "NPC_Viktor" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/18_villager_traveler.glb",
+                "NPC_Boris" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/12_villager_shopkeeper.glb",
+                "NPC_Elena" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/11_villager_grandma.glb",
+                "NPC_Dmitri" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/13_villager_paperboy.glb",
+                _ => null
+            };
+
+            GameObject source = modelPath != null ? AssetDatabase.LoadAssetAtPath<GameObject>(modelPath) : null;
+            if (source == null)
+            {
+                return null;
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            instance.name = "NPC_Model_" + npcObjectName.Substring("NPC_".Length);
+            instance.transform.SetParent(parent, false);
+            instance.transform.localPosition = Vector3.zero;
+
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds bounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++)
+                {
+                    bounds.Encapsulate(renderers[i].bounds);
+                }
+
+                if (bounds.size.y > 0.01f)
+                {
+                    float scale = 1.65f / bounds.size.y;
+                    instance.transform.localScale = Vector3.one * scale;
+                    instance.transform.localPosition = new Vector3(0f, -bounds.min.y * scale, 0f);
+                }
+            }
+
+            return instance;
         }
 
         private static void BuildResidentHeadgear(
@@ -917,6 +981,54 @@ namespace MindGame.Editor
                 mats.TelegraphBoosted);
 
             return combatVisualRig;
+        }
+
+        private static AlleyDeadDropVisual BuildAlleyDeadDropBox(Transform parent, MaterialPalette mats)
+        {
+            GameObject deadDropGo = new GameObject("AlleyDeadDropBox");
+            deadDropGo.transform.SetParent(parent, false);
+            deadDropGo.transform.localPosition = new Vector3(23.0f, 0.0f, 2.8f);
+
+            AlleyDeadDropVisual deadDropVisual = deadDropGo.AddComponent<AlleyDeadDropVisual>();
+
+            CreatePrimitive(
+                "DeadDropBody",
+                PrimitiveType.Cube,
+                deadDropGo.transform,
+                new Vector3(0.0f, 0.45f, 0.0f),
+                new Vector3(0.75f, 0.90f, 0.55f),
+                mats.SteelDoor,
+                true,
+                true);
+
+            Renderer deadDropLampRenderer = CreatePrimitive(
+                "DeadDropStatusLamp",
+                PrimitiveType.Cube,
+                deadDropGo.transform,
+                new Vector3(0.0f, 0.97f, 0.0f),
+                new Vector3(0.26f, 0.14f, 0.26f),
+                mats.LampLockedRed,
+                false,
+                false);
+
+            Renderer deadDropBeaconRenderer = CreatePrimitive(
+                "DeadDropBeacon",
+                PrimitiveType.Cylinder,
+                deadDropGo.transform,
+                new Vector3(0.0f, 1.52f, 0.0f),
+                new Vector3(0.22f, 0.28f, 0.22f),
+                mats.LampUnlockedGreen,
+                false,
+                false);
+            deadDropBeaconRenderer.gameObject.SetActive(false);
+
+            deadDropVisual.ConfigureReferences(
+                deadDropBeaconRenderer.gameObject,
+                deadDropLampRenderer,
+                mats.LampLockedRed,
+                mats.LampUnlockedGreen);
+
+            return deadDropVisual;
         }
 
         private static TownPropInteractable CreateTownProp(
@@ -1264,6 +1376,7 @@ namespace MindGame.Editor
             bool hasTownCamera = false;
             bool hasDoor = false;
             bool hasCutsceneDirector = false;
+            bool hasDeadDrop = false;
 
             HashSet<Material> uniqueMaterials = new HashSet<Material>();
             List<GameObject> allObjects = new List<GameObject>(256);
@@ -1323,6 +1436,7 @@ namespace MindGame.Editor
                 if (go.GetComponent<TownCameraController>() != null) hasTownCamera = true;
                 if (go.GetComponent<LockableDoorController>() != null) hasDoor = true;
                 if (go.GetComponent<CutsceneDirectorController>() != null) hasCutsceneDirector = true;
+                if (go.GetComponent<AlleyDeadDropVisual>() != null) hasDeadDrop = true;
 
                 MonoBehaviour[] behaviors = go.GetComponents<MonoBehaviour>();
                 for (int b = 0; b < behaviors.Length; b++)
@@ -1357,7 +1471,7 @@ namespace MindGame.Editor
                 $"[WorldSceneBuilder] Audit: triangles={totalTriangles}/{MaxTriangleBudget}, " +
                 $"renderers={rendererCount}/{MaxRendererBudget}, uniqueMaterials={uniqueMaterials.Count}/{MaxUniqueMaterialBudget}, " +
                 $"dirShadowCasters={activeDirectionalShadowCasters}, otherShadowCasters={activeOtherShadowCasters}, " +
-                $"townNpcs={townNpcCount}, townProps={townPropCount}, hasPlayer={hasPlayer}, hasTownCamera={hasTownCamera}, hasDoor={hasDoor}, hasCutsceneDirector={hasCutsceneDirector}, " +
+                $"townNpcs={townNpcCount}, townProps={townPropCount}, hasPlayer={hasPlayer}, hasTownCamera={hasTownCamera}, hasDoor={hasDoor}, hasCutsceneDirector={hasCutsceneDirector}, hasDeadDrop={hasDeadDrop}, " +
                 $"missingScripts={missingScripts}, nullRefs={nullRefs}, nonUrpMaterials={nonUrpMaterials}");
 
             if (missingScripts > 0 ||
@@ -1373,13 +1487,14 @@ namespace MindGame.Editor
                 !hasPlayer ||
                 !hasTownCamera ||
                 !hasDoor ||
-                !hasCutsceneDirector)
+                !hasCutsceneDirector ||
+                !hasDeadDrop)
             {
                 throw new InvalidOperationException(
                     $"[WorldSceneBuilder] Scene audit failed: missingScripts={missingScripts}, nullRefs={nullRefs}, " +
                     $"nonUrpMaterials={nonUrpMaterials}, triangles={totalTriangles}, renderers={rendererCount}, " +
                     $"uniqueMaterials={uniqueMaterials.Count}, dirShadows={activeDirectionalShadowCasters}, otherShadows={activeOtherShadowCasters}, " +
-                    $"townNpcs={townNpcCount}, hasCutsceneDirector={hasCutsceneDirector}.");
+                    $"townNpcs={townNpcCount}, hasCutsceneDirector={hasCutsceneDirector}, hasDeadDrop={hasDeadDrop}.");
             }
         }
 

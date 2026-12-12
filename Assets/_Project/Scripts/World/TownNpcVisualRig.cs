@@ -269,7 +269,9 @@ namespace MindGame.World
                 SetObjectActiveIfChanged(visionConeRenderer.gameObject, showCone);
 
                 Material targetConeMat;
-                if (behavior == NpcBehaviorState.Alerted || suspicion >= 65)
+                if (behavior == NpcBehaviorState.Alerted ||
+                    behavior == NpcBehaviorState.PostPluckScrutiny ||
+                    suspicion >= 65)
                 {
                     targetConeMat = visionConeAlertedMaterial;
                 }
@@ -295,7 +297,9 @@ namespace MindGame.World
                 behindStealthRingRenderer.enabled = true;
             }
 
-            bool showSuspicionBar = activeInTown && suspicion > 25;
+            bool showPositiveSuspicion = behavior == NpcBehaviorState.WalkingToAlley ||
+                                         behavior == NpcBehaviorState.PostPluckScrutiny;
+            bool showSuspicionBar = activeInTown && (showPositiveSuspicion ? suspicion > 0 : suspicion > 25);
             SetObjectActiveIfChanged(suspicionBarRoot, showSuspicionBar);
             if (showSuspicionBar)
             {
@@ -325,7 +329,7 @@ namespace MindGame.World
             {
                 targetHeadLocalRotation = DistractedHeadRot;
             }
-            else if (behavior == NpcBehaviorState.Alerted)
+            else if (behavior == NpcBehaviorState.Alerted || behavior == NpcBehaviorState.PostPluckScrutiny)
             {
                 targetHeadLocalRotation = AlertedHeadRot;
             }

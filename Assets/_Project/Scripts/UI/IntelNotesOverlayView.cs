@@ -32,6 +32,11 @@ namespace MindGame.UI
         [SerializeField] private RectTransform contentRect;
         [SerializeField] private GameObject emptyHintObject;
         [SerializeField] private Text residentRosterText;
+        [SerializeField] private Button[] realStampButtons;
+        [SerializeField] private Button[] fakeStampButtons;
+        [SerializeField] private Text[] verdictLabelTexts;
+        [SerializeField] private Text[] residentNameTexts;
+        [SerializeField] private string[] residentNpcIds;
 
         [Header("Pre-Allocated Intel Row Pool")]
         [SerializeField] private GameObject[] entryRowObjects;
@@ -44,10 +49,14 @@ namespace MindGame.UI
         private readonly StringBuilder residentBuilder = new StringBuilder(512);
         private readonly TownNpcSummarySnapshot[] residentSnapshots = new TownNpcSummarySnapshot[6];
         private int residentCount;
+        private static readonly Color RealVerdictColor = new Color(0.16f, 0.62f, 0.38f, 1f);
+        private static readonly Color FakeVerdictColor = new Color(0.72f, 0.16f, 0.19f, 1f);
+        private static readonly Color UnverifiedVerdictColor = new Color(0.60f, 0.64f, 0.69f, 1f);
 
         private int entryCount;
         private int activeSlotCursor;
         private bool isOverlayOpen;
+        private bool verdictListenersBound;
         private GamePhase currentPhase = GamePhase.TownExploration;
 
         public bool IsOverlayVisible => overlayRoot != null && overlayRoot.activeSelf;
@@ -85,12 +94,32 @@ namespace MindGame.UI
             residentRosterText = rosterText;
         }
 
+        public void ConfigureVerdictRows(Button[] realButtons, Button[] fakeButtons, Text[] verdictLabels, Text[] residentNames, string[] npcIds)
+        {
+            realStampButtons=realButtons; fakeStampButtons=fakeButtons; verdictLabelTexts=verdictLabels;
+            residentNameTexts=residentNames; residentNpcIds=npcIds;
+            RefreshVerdictRows();
+        }
+
         private void Awake()
         {
+            BindVerdictListeners();
             if (closeButton != null)
             {
                 closeButton.onClick.AddListener(OnClickClose);
             }
+        }
+
+        private void BindVerdictListeners()
+        {
+            if(verdictListenersBound)return;
+            for(int i=0;i<6;i++)
+            {
+                int row=i;
+                if(realStampButtons!=null&&row<realStampButtons.Length&&realStampButtons[row]!=null)realStampButtons[row].onClick.AddListener(()=>StampVerdict(row,IntelVerdictTag.Real));
+                if(fakeStampButtons!=null&&row<fakeStampButtons.Length&&fakeStampButtons[row]!=null)fakeStampButtons[row].onClick.AddListener(()=>StampVerdict(row,IntelVerdictTag.Fake));
+            }
+            verdictListenersBound=true;
         }
 
         private void OnEnable()
@@ -101,6 +130,7 @@ namespace MindGame.UI
             GameEvents.OnPhaseChanged += HandlePhaseChanged;
             GameEvents.OnGameEnded += HandleGameEnded;
             GameEvents.OnTownNpcUpdated += HandleTownNpcUpdated;
+            GameEvents.OnIntelVerdictTagged += HandleIntelVerdictTagged;
         }
 
         private void OnDisable()
@@ -111,6 +141,7 @@ namespace MindGame.UI
             GameEvents.OnPhaseChanged -= HandlePhaseChanged;
             GameEvents.OnGameEnded -= HandleGameEnded;
             GameEvents.OnTownNpcUpdated -= HandleTownNpcUpdated;
+            GameEvents.OnIntelVerdictTagged -= HandleIntelVerdictTagged;
 
             if (isOverlayOpen)
             {
@@ -166,6 +197,7 @@ namespace MindGame.UI
             if (visible)
             {
                 RefreshResidentRoster();
+                RefreshVerdictRows();
                 if (entryCount == 0 && ServiceRegistry.TryGet(out ITownSessionController session))
                 {
                     SyncFromCollectedIntel(session.GetCollectedIntel());
@@ -199,15 +231,15 @@ namespace MindGame.UI
         private void RenderResidentRoster()
         {
             if(residentRosterText==null)return;
-            residentBuilder.Length=0;residentBuilder.Append("RESIDENT ROSTER  /  ");
+            residentBuilder.Length=0;residentBuilder.Append("รายชื่อชาวเมือง  /  ");
             for(int i=0;i<residentCount;i++)
             {
                 TownNpcSummarySnapshot s=residentSnapshots[i];if(i>0)residentBuilder.Append("\n");residentBuilder.Append(s.displayName);residentBuilder.Append("  —  ");
                 bool evidence=s.pocketEvidenceStolen||s.weaponIntelStolen;
-                if(evidence&&s.role==NpcRole.Spy)residentBuilder.Append("CONFIRMED SPY");
-                else if(evidence&&s.role==NpcRole.Civilian)residentBuilder.Append("CLEARED");
-                else residentBuilder.Append("SUSPECT");
-                if(s.isEliminated)residentBuilder.Append("  /  NEUTRALIZED");
+                if(evidence&&s.role==NpcRole.Spy)residentBuilder.Append("ยืนยันว่าเป็นสายลับ");
+                else if(evidence&&s.role==NpcRole.Civilian)residentBuilder.Append("ยืนยันว่าเป็นพลเรือน");
+                else residentBuilder.Append("ยังต้องสงสัย");
+                if(s.isEliminated)residentBuilder.Append("  /  จัดการแล้ว");
             }
             residentRosterText.text=residentBuilder.ToString();
         }
@@ -280,6 +312,9 @@ namespace MindGame.UI
         private void HandleToggleRequested()
         {
             if (currentPhase == GamePhase.Boot ||
+                currentPhase == GamePhase.MainMenu ||
+                currentPhase == GamePhase.ChapterSelect ||
+                currentPhase == GamePhase.IntroCutscene ||
                 currentPhase == GamePhase.AlleyCombat ||
                 currentPhase == GamePhase.BackroomCombat ||
                 currentPhase == GamePhase.GameOverWin ||
@@ -299,17 +334,58 @@ namespace MindGame.UI
 
         private void HandleMissionStatusChanged(MissionStatusSnapshot snapshot)
         {
-            if (snapshot.discoveredClueCount == 0 && entryCount > 0)
+            if (snapshot.discoveredClueCount == 0)
             {
-                ClearIntelRows();
+                if(entryCount>0)ClearIntelRows();
+                ResetVerdictRows();
                 SetVisible(false);
             }
+        }
+
+        private void StampVerdict(int row, IntelVerdictTag verdict)
+        {
+            if(row<0||residentNpcIds==null||row>=residentNpcIds.Length||string.IsNullOrEmpty(residentNpcIds[row]))return;
+            if(!ServiceRegistry.TryGet(out ITownSessionController session))return;
+            IntelVerdictTag current=session.GetResidentIntelVerdict(residentNpcIds[row]);
+            session.SetResidentIntelVerdict(residentNpcIds[row],current==verdict?IntelVerdictTag.Unverified:verdict);
+            PlayUiClick();
+        }
+
+        private void HandleIntelVerdictTagged(string npcId, IntelVerdictTag verdict){RefreshVerdictRows();}
+
+        private void RefreshVerdictRows()
+        {
+            if(residentNpcIds==null)return;
+            ServiceRegistry.TryGet(out ITownSessionController session);
+            for(int i=0;i<residentNpcIds.Length&&i<6;i++)
+            {
+                string npcId=residentNpcIds[i]; if(string.IsNullOrEmpty(npcId))continue;
+                IntelVerdictTag verdict=session!=null?session.GetResidentIntelVerdict(npcId):IntelVerdictTag.Unverified;
+                if(verdictLabelTexts!=null&&i<verdictLabelTexts.Length&&verdictLabelTexts[i]!=null)
+                {
+                    verdictLabelTexts[i].text=verdict==IntelVerdictTag.Real?"จริง":verdict==IntelVerdictTag.Fake?"ปลอม":"ยังไม่ยืนยัน";
+                    verdictLabelTexts[i].color=verdict==IntelVerdictTag.Real?RealVerdictColor:verdict==IntelVerdictTag.Fake?FakeVerdictColor:UnverifiedVerdictColor;
+                }
+                if(realStampButtons!=null&&i<realStampButtons.Length&&realStampButtons[i]!=null){realStampButtons[i].interactable=true;if(realStampButtons[i].targetGraphic!=null)realStampButtons[i].targetGraphic.color=verdict==IntelVerdictTag.Real?RealVerdictColor:new Color(.12f,.42f,.27f,1f);}
+                if(fakeStampButtons!=null&&i<fakeStampButtons.Length&&fakeStampButtons[i]!=null){fakeStampButtons[i].interactable=true;if(fakeStampButtons[i].targetGraphic!=null)fakeStampButtons[i].targetGraphic.color=verdict==IntelVerdictTag.Fake?FakeVerdictColor:new Color(.52f,.14f,.17f,1f);}
+            }
+        }
+
+        private void ResetVerdictRows()
+        {
+            if(verdictLabelTexts==null)return;
+            for(int i=0;i<verdictLabelTexts.Length;i++)if(verdictLabelTexts[i]!=null){verdictLabelTexts[i].text="ยังไม่ยืนยัน";verdictLabelTexts[i].color=UnverifiedVerdictColor;}
+            if(realStampButtons!=null)for(int i=0;i<realStampButtons.Length;i++)if(realStampButtons[i]!=null)realStampButtons[i].interactable=true;
+            if(fakeStampButtons!=null)for(int i=0;i<fakeStampButtons.Length;i++)if(fakeStampButtons[i]!=null)fakeStampButtons[i].interactable=true;
         }
 
         private void HandlePhaseChanged(GamePhase phase)
         {
             currentPhase = phase;
             if (phase == GamePhase.Boot ||
+                phase == GamePhase.MainMenu ||
+                phase == GamePhase.ChapterSelect ||
+                phase == GamePhase.IntroCutscene ||
                 phase == GamePhase.AlleyCombat ||
                 phase == GamePhase.BackroomCombat ||
                 phase == GamePhase.GameOverWin ||
@@ -389,15 +465,15 @@ namespace MindGame.UI
 
             if (entry.sourceAction == StealthActionType.PluckHair || entry.tier == MindReadTier.Tier1Surface)
             {
-                formatBuilder.Append("[HAIR · TIER 1] ");
+                formatBuilder.Append("[เส้นผม · ระดับ 1] ");
             }
             else if (entry.tier == MindReadTier.Tier2Personal)
             {
-                formatBuilder.Append("[POCKET · TIER 2] ");
+                formatBuilder.Append("[กระเป๋า · ระดับ 2] ");
             }
             else
             {
-                formatBuilder.Append("[POCKET · TIER 3] ");
+                formatBuilder.Append("[กระเป๋า · ระดับ 3] ");
             }
 
             if (!string.IsNullOrEmpty(entry.npcName))

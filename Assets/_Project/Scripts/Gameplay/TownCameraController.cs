@@ -473,6 +473,8 @@ namespace MindGame.Gameplay
             switch (phase)
             {
                 case GamePhase.TownExploration:
+                case GamePhase.LureLeadingToAlley:
+                case GamePhase.PlantingFakeIntel:
                     IsCameraInputEnabled = true;
                     break;
 
@@ -481,7 +483,6 @@ namespace MindGame.Gameplay
                 case GamePhase.IntroCutscene:
                 case GamePhase.DialogueOverlay:
                 case GamePhase.LureSelection:
-                case GamePhase.LureLeadingToAlley:
                 case GamePhase.AlleyCombat:
                 case GamePhase.BackroomCombat:
                 case GamePhase.GameOverWin:

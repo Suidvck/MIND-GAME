@@ -43,7 +43,7 @@ MonoBehaviour:
   distractedVisionHalfAngleDeg: 38
   crouchVisionRangeMultiplier: 0.68
   npcPatrolSpeed: 1.65
-  npcWalkToAlleySpeed: 2.8
+  npcWalkToAlleySpeed: 3.8
   caughtPluckHairSuspicion: 25
   caughtPickpocketSuspicion: 35
   playerWalkSpeed: 4.6
@@ -52,3 +52,18 @@ MonoBehaviour:
   suspicionDecayDelaySeconds: 4
   suspicionDecayRatePerSecond: 2.5
   suspicionMinFloor: 0
+  escortFollowStopDistance: 1.75
+  escortMaxSeparationDistance: 5.5
+  escortBaseSuspicionRatePerSec: 2.8
+  escortSuspicionAccelPerSec: 0.45
+  escortSeparatedSuspicionMultiplier: 1.85
+  alleyEntryPlayerX: 13.8
+  alleyEntryNpcX: 13.6
+  stareDetectionRange: 7.5
+  stareGraceSeconds: 2.2
+  stareSuspicionRatePerSec: 5
+  stareCrouchMultiplier: 1.6
+  postPluckScrutinyDuration: 3.2
+  actCasualReactionGraceSeconds: 1.1
+  postPluckFailSuspicionRatePerSec: 22
+  playerCasualWalkSpeed: 2

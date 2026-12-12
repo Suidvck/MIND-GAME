@@ -42,7 +42,7 @@ namespace MindGame.Core
         public float distractedVisionHalfAngleDeg = 38f;
         public float crouchVisionRangeMultiplier = 0.68f;
         public float npcPatrolSpeed = 1.65f;
-        public float npcWalkToAlleySpeed = 2.8f;
+        public float npcWalkToAlleySpeed = 3.8f;
         public int caughtPluckHairSuspicion = 25;
         public int caughtPickpocketSuspicion = 35;
         public float playerWalkSpeed = 4.6f;
@@ -53,6 +53,27 @@ namespace MindGame.Core
         public float suspicionDecayDelaySeconds = 4.0f;
         public float suspicionDecayRatePerSecond = 2.5f;
         public int suspicionMinFloor = 0;
+
+        [Header("Escort Walk-Along & Time-Escalating Suspicion")]
+        public float escortFollowStopDistance = 1.75f;
+        public float escortMaxSeparationDistance = 5.5f;
+        public float escortBaseSuspicionRatePerSec = 2.8f;
+        public float escortSuspicionAccelPerSec = 0.45f;
+        public float escortSeparatedSuspicionMultiplier = 1.85f;
+        public float alleyEntryPlayerX = 13.8f;
+        public float alleyEntryNpcX = 13.6f;
+
+        [Header("Staring / Tailing Suspicion (TownExploration)")]
+        public float stareDetectionRange = 7.5f;
+        public float stareGraceSeconds = 2.2f;
+        public float stareSuspicionRatePerSec = 5.0f;
+        public float stareCrouchMultiplier = 1.6f;
+
+        [Header("Post-Pluck Instant Turnaround & Act Casual")]
+        public float postPluckScrutinyDuration = 3.2f;
+        public float actCasualReactionGraceSeconds = 1.1f;
+        public float postPluckFailSuspicionRatePerSec = 22.0f;
+        public float playerCasualWalkSpeed = 2.0f;
 
         public int GetCaughtSuspicionPenalty(MindReadTier tier)
         {

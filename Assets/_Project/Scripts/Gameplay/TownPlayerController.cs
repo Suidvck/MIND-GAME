@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MindGame.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -78,10 +79,13 @@ namespace MindGame.Gameplay
 
         private CapsuleCollider cachedCollider;
         private ITownCameraController cameraController;
+        private ITownSessionController cachedSessionController;
         private NpcQueueConfigSO runtimeFallbackConfig;
         private float footstepTimer;
+        private int lastUnlockedFrame = -1;
 
         public event Action<bool> OnCrouchStateChanged;
+        public event Action<bool> OnActCasualStateChanged;
         public event Action<ShelfItemType> OnHeldPropChanged;
         public event Action<StealthActionType> OnStealthGestureTriggered;
 
@@ -89,12 +93,14 @@ namespace MindGame.Gameplay
         public Vector3 WorldPosition => transform.position;
         public Vector3 Forward => transform.forward;
         public bool IsCrouching { get; private set; }
+        public bool IsActingCasual { get; private set; }
         public bool IsMovementLocked { get; private set; }
         public ShelfItemType HeldPropItem { get; private set; } = ShelfItemType.None;
         public StealthActionType ActiveStealthGesture { get; private set; } = StealthActionType.None;
         public float StealthGestureTimeRemaining { get; private set; }
         public bool IsSprinting { get; private set; }
         public bool IsAlleyGateUnlocked { get; private set; }
+        public bool IsConfinedToBackAlley { get; private set; }
         public float CurrentSpeed { get; private set; }
         public float VisionRangeMultiplier
         {
@@ -152,6 +158,11 @@ namespace MindGame.Gameplay
 
             if (keyboard != null)
             {
+                if (keyboard.spaceKey.wasPressedThisFrame && Time.frameCount != lastUnlockedFrame)
+                {
+                    TriggerActCasualInput();
+                }
+
                 if (keyboard.cKey.wasPressedThisFrame || keyboard.leftCtrlKey.wasPressedThisFrame)
                 {
                     SetCrouching(!IsCrouching);
@@ -163,6 +174,10 @@ namespace MindGame.Gameplay
                 if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) moveInput.y -= 1f;
 
                 sprintHeld = keyboard.leftShiftKey.isPressed;
+                if (IsActingCasual && sprintHeld && moveInput.sqrMagnitude > 0.0001f)
+                {
+                    SetActingCasual(false);
+                }
             }
 
             TickMovement(moveInput, sprintHeld, dt);
@@ -190,8 +205,69 @@ namespace MindGame.Gameplay
             IsAlleyGateUnlocked = unlocked;
         }
 
+        public void SetConfinedToBackAlley(bool confined)
+        {
+            IsConfinedToBackAlley = confined;
+        }
+
+        public void SetActingCasual(bool actingCasual)
+        {
+            if (actingCasual)
+            {
+                if (IsCrouching)
+                {
+                    SetCrouching(false);
+                }
+
+                IsSprinting = false;
+                if (IsActingCasual)
+                {
+                    return;
+                }
+
+                IsActingCasual = true;
+                OnActCasualStateChanged?.Invoke(true);
+                GameEvents.RaisePlayerActCasualChanged(true);
+                PlayAudio(AudioCueType.ActCasual);
+                return;
+            }
+
+            if (!IsActingCasual)
+            {
+                return;
+            }
+
+            IsActingCasual = false;
+            OnActCasualStateChanged?.Invoke(false);
+            GameEvents.RaisePlayerActCasualChanged(false);
+        }
+
+        public void TriggerActCasualInput()
+        {
+            if (IsMovementLocked)
+            {
+                return;
+            }
+
+            if (!IsActingCasual)
+            {
+                SetActingCasual(true);
+                return;
+            }
+
+            if (!HasAnyNpcInPostPluckScrutiny())
+            {
+                SetActingCasual(false);
+            }
+        }
+
         public void SetCrouching(bool crouching)
         {
+            if (crouching)
+            {
+                SetActingCasual(false);
+            }
+
             if (IsCrouching == crouching)
             {
                 return;
@@ -218,6 +294,11 @@ namespace MindGame.Gameplay
 
         public void SetMovementLocked(bool locked)
         {
+            if (!locked && IsMovementLocked)
+            {
+                lastUnlockedFrame = Time.frameCount;
+            }
+
             IsMovementLocked = locked;
             if (locked)
             {
@@ -286,12 +367,14 @@ namespace MindGame.Gameplay
                 moveDir /= moveMag;
             }
 
-            bool sprinting = !IsCrouching && sprintHeld;
+            bool sprinting = !IsCrouching && !IsActingCasual && sprintHeld;
             IsSprinting = sprinting;
 
             float speed = IsCrouching
                 ? cfg.playerCrouchSpeed
-                : (sprinting ? cfg.playerSprintSpeed : cfg.playerWalkSpeed);
+                : (IsActingCasual
+                    ? cfg.playerCasualWalkSpeed
+                    : (sprinting ? cfg.playerSprintSpeed : cfg.playerWalkSpeed));
             CurrentSpeed = speed;
 
             Vector3 candidate = transform.position + moveDir * (speed * deltaTime);
@@ -401,6 +484,14 @@ namespace MindGame.Gameplay
 
         private Vector3 ClampToWorldBounds(Vector3 pos)
         {
+            if (IsConfinedToBackAlley)
+            {
+                pos.x = Mathf.Clamp(pos.x, 14.0f, 23.8f);
+                pos.z = Mathf.Clamp(pos.z, -4.2f, 4.2f);
+                pos.y = 0f;
+                return pos;
+            }
+
             float maxX = IsAlleyGateUnlocked ? townMaxXUnlocked : townMaxXLocked;
             pos.x = Mathf.Clamp(pos.x, townMinX, maxX);
 
@@ -415,6 +506,48 @@ namespace MindGame.Gameplay
 
             pos.y = 0f;
             return pos;
+        }
+
+        private bool HasAnyNpcInPostPluckScrutiny()
+        {
+            if (cachedSessionController is UnityEngine.Object unityObj && unityObj == null)
+            {
+                cachedSessionController = null;
+            }
+
+            if (cachedSessionController == null)
+            {
+                ServiceRegistry.TryGet(out cachedSessionController);
+            }
+
+            if (cachedSessionController == null)
+            {
+                return false;
+            }
+
+            if (cachedSessionController.GetScrutinySnapshot().isActive)
+            {
+                return true;
+            }
+
+            IReadOnlyList<ITownNpcController> npcs = cachedSessionController.TownNpcs;
+            if (npcs == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < npcs.Count; i++)
+            {
+                ITownNpcController npc = npcs[i];
+                if (npc != null &&
+                    !npc.IsEliminated &&
+                    npc.BehaviorState == NpcBehaviorState.PostPluckScrutiny)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private NpcQueueConfigSO ResolveConfig()

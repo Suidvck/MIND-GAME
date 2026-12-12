@@ -11,7 +11,7 @@ namespace MindGame.World
     {
         [Header("Prop Identity")]
         [SerializeField] private ShelfItemType itemType = ShelfItemType.Coffee;
-        [SerializeField] private string propLabel = "Hot Coffee";
+        [SerializeField] private string propLabel = "กาแฟร้อน";
 
         [Header("Visual References")]
         [SerializeField] private Renderer[] targetRenderers;

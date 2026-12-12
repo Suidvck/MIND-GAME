@@ -15,7 +15,10 @@ namespace MindGame.Core
         AlleyCombat = 10,
         MainMenu = 11,
         ChapterSelect = 12,
-        IntroCutscene = 13
+        IntroCutscene = 13,
+        PlantingFakeIntel = 14,
+        TheftQuickTimeEvent = 15,
+        PolicePursuit = 16
     }
 
     public enum GameZone
@@ -88,7 +91,8 @@ namespace MindGame.Core
         PublicCombatViolation = 3,
         SpyAllowedToPass = 4,
         SuspicionMaxed = 5,
-        PlayerDefeated = 6
+        PlayerDefeated = 6,
+        MissionFailed = 7
     }
 
     public enum StealAttemptOutcome
@@ -125,7 +129,11 @@ namespace MindGame.Core
         SuspicionAlert = 20,
         MenuHover = 21,
         MenuConfirm = 22,
-        CutsceneBeat = 23
+        CutsceneBeat = 23,
+        NpcStartledTurn = 24,
+        ActCasual = 25,
+        BluffSuccess = 26,
+        FakeIntelSent = 27
     }
 
     public enum StealthActionType
@@ -141,7 +149,8 @@ namespace MindGame.Core
         TownProp = 1,
         NpcTalk = 2,
         NpcBehindStealth = 3,
-        AlleyGate = 4
+        AlleyGate = 4,
+        FakeIntelDeadDrop = 5
     }
 
     public enum NpcBehaviorState
@@ -153,6 +162,14 @@ namespace MindGame.Core
         Distracted = 4,
         Alerted = 5,
         WalkingToAlley = 6,
-        InCombat = 7
+        InCombat = 7,
+        PostPluckScrutiny = 8
+    }
+
+    public enum IntelVerdictTag
+    {
+        Unverified = 0,
+        Real = 1,
+        Fake = 2
     }
 }

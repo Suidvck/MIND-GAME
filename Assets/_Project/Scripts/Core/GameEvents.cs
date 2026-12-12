@@ -30,6 +30,13 @@ namespace MindGame.Core
         public static event Action<CutsceneOverlaySnapshot> OnCutsceneUpdated;
         public static event Action<GamePhase> OnMenuStateChanged;
         public static event Action<bool> OnPlayerCrouchChanged;
+        public static event Action<EscortStatusSnapshot> OnEscortStatusChanged;
+        public static event Action<PostPluckScrutinySnapshot> OnPostPluckScrutinyUpdated;
+        public static event Action<bool> OnPlayerActCasualChanged;
+        public static event Action<FakeIntelStageSnapshot> OnFakeIntelStageUpdated;
+        public static event Action<string, IntelVerdictTag> OnIntelVerdictTagged;
+        public static event Action<TheftQteSnapshot> OnTheftQteUpdated;
+        public static event Action<PolicePursuitSnapshot> OnPolicePursuitUpdated;
 
         public static void RaisePhaseChanged(GamePhase phase) => OnPhaseChanged?.Invoke(phase);
         public static void RaiseZoneChanged(GameZone zone) => OnZoneChanged?.Invoke(zone);
@@ -57,6 +64,13 @@ namespace MindGame.Core
         public static void RaiseCutsceneUpdated(CutsceneOverlaySnapshot snapshot) => OnCutsceneUpdated?.Invoke(snapshot);
         public static void RaiseMenuStateChanged(GamePhase phase) => OnMenuStateChanged?.Invoke(phase);
         public static void RaisePlayerCrouchChanged(bool isCrouching) => OnPlayerCrouchChanged?.Invoke(isCrouching);
+        public static void RaiseEscortStatusChanged(EscortStatusSnapshot snapshot) => OnEscortStatusChanged?.Invoke(snapshot);
+        public static void RaisePostPluckScrutinyUpdated(PostPluckScrutinySnapshot snapshot) => OnPostPluckScrutinyUpdated?.Invoke(snapshot);
+        public static void RaisePlayerActCasualChanged(bool isActingCasual) => OnPlayerActCasualChanged?.Invoke(isActingCasual);
+        public static void RaiseFakeIntelStageUpdated(FakeIntelStageSnapshot snapshot) => OnFakeIntelStageUpdated?.Invoke(snapshot);
+        public static void RaiseIntelVerdictTagged(string npcId, IntelVerdictTag verdict) => OnIntelVerdictTagged?.Invoke(npcId, verdict);
+        public static void RaiseTheftQteUpdated(TheftQteSnapshot snapshot) => OnTheftQteUpdated?.Invoke(snapshot);
+        public static void RaisePolicePursuitUpdated(PolicePursuitSnapshot snapshot) => OnPolicePursuitUpdated?.Invoke(snapshot);
 
         public static void ClearAllListeners()
         {
@@ -84,6 +98,13 @@ namespace MindGame.Core
             OnCutsceneUpdated = null;
             OnMenuStateChanged = null;
             OnPlayerCrouchChanged = null;
+            OnEscortStatusChanged = null;
+            OnPostPluckScrutinyUpdated = null;
+            OnPlayerActCasualChanged = null;
+            OnFakeIntelStageUpdated = null;
+            OnIntelVerdictTagged = null;
+            OnTheftQteUpdated = null;
+            OnPolicePursuitUpdated = null;
         }
     }
 }

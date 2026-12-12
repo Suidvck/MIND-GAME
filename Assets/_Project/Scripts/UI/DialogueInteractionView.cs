@@ -13,10 +13,10 @@ namespace MindGame.UI
     /// </summary>
     public sealed class DialogueInteractionView : MonoBehaviour
     {
-        private const string GiveNoneLabel = "[2] Give Item (None Held)";
-        private const string GiveCoffeeLabel = "[2] Give Coffee";
-        private const string GiveCigaretteLabel = "[2] Give Cigarette";
-        private const string GiveNewspaperLabel = "[2] Give Newspaper";
+        private const string GiveNoneLabel = "[2] มอบของ (ไม่ได้ถือของ)";
+        private const string GiveCoffeeLabel = "[2] มอบกาแฟ";
+        private const string GiveCigaretteLabel = "[2] มอบบุหรี่";
+        private const string GiveNewspaperLabel = "[2] มอบหนังสือพิมพ์";
 
         private static readonly string[] BaitKeyPrefixes = { "[1] ", "[2] ", "[3] " };
 

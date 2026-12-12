@@ -105,7 +105,7 @@ namespace MindGame.UI
 
             if (headerText != null)
             {
-                headerText.text = "LURE TO BACKROOM — SELECT INTERROGATION BAIT";
+                headerText.text = "ล่อไปยังห้องหลัง — เลือกข้ออ้างชวนคุย";
             }
 
             if (baitButtons == null)

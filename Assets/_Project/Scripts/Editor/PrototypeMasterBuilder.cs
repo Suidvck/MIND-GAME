@@ -36,10 +36,7 @@ namespace MindGame.Editor
                 throw new InvalidOperationException($"[PrototypeMasterBuilder] Failed to save scene to {WorldSceneBuilder.SceneAssetPath}.");
             }
 
-            EditorBuildSettings.scenes = new[]
-            {
-                new EditorBuildSettingsScene(WorldSceneBuilder.SceneAssetPath, true)
-            };
+            MindGameSceneBuildSettings.ConfigureEditorBuildSettings();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

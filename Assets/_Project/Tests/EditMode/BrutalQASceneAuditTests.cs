@@ -81,7 +81,20 @@ namespace MindGame.Tests.EditMode
             "IsPointInVisionCone",
             "IsPointInBehindStealthArc",
             "ConstrainAndResolveCollisions",
-            "ClampToWorldBounds"
+            "ClampToWorldBounds",
+            "TickSession",
+            "TickEscortSession",
+            "TickEscortWalk",
+            "MoveEscortWithObstacles",
+            "TickPostPluckScrutiny",
+            "TickStareSuspicion",
+            "TickSuspicionDecay",
+            "PublishEscortSnapshot",
+            "PublishScrutinySnapshot",
+            "AddContinuousSuspicion",
+            "UpdateDeadDropProximityAndPrompt",
+            "HandleEscortStatusChanged",
+            "HandleScrutinyUpdated"
         };
 
         [Test]
@@ -730,6 +743,272 @@ namespace MindGame.Tests.EditMode
             Debug.Log($"[BrutalQASceneAudit] Static GC Audit checked {checkedHotMethods} hot-loop methods, violations={violations.Count}");
             Assert.Greater(checkedHotMethods, 0, "Expected at least one hot-loop method to audit.");
             Assert.IsEmpty(violations, "Static code / GC audit violations:\n" + string.Join("\n", violations));
+        }
+
+        [Test]
+        public void V4TownDistrictConfigAudit_EscortStareScrutinyTuning_AndAudio28ContiguousCues()
+        {
+            NpcQueueConfigSO cfg = AssetDatabase.LoadAssetAtPath<NpcQueueConfigSO>(PrototypeAssetGenerator.TownDistrictConfigAssetPath);
+            Assert.IsNotNull(cfg, $"Missing {PrototypeAssetGenerator.TownDistrictConfigAssetPath}");
+
+            Assert.GreaterOrEqual(cfg.npcWalkToAlleySpeed, 3.5f, "npcWalkToAlleySpeed must be >= 3.5 for a physical walk-along escort.");
+            Assert.Greater(cfg.escortBaseSuspicionRatePerSec, 0f, "escortBaseSuspicionRatePerSec must be > 0.");
+            Assert.Greater(cfg.escortSuspicionAccelPerSec, 0f, "escortSuspicionAccelPerSec must be > 0.");
+            Assert.Greater(cfg.stareSuspicionRatePerSec, 0f, "stareSuspicionRatePerSec must be > 0.");
+            Assert.Greater(cfg.postPluckScrutinyDuration, 0f, "postPluckScrutinyDuration must be > 0.");
+            Assert.Greater(cfg.actCasualReactionGraceSeconds, 0f, "actCasualReactionGraceSeconds must be > 0.");
+
+            Assert.Greater(cfg.escortFollowStopDistance, 0f, "escortFollowStopDistance must be > 0.");
+            Assert.Greater(cfg.escortMaxSeparationDistance, cfg.escortFollowStopDistance, "escortMaxSeparationDistance must exceed the follow stop distance.");
+            Assert.Greater(cfg.escortSeparatedSuspicionMultiplier, 1f, "Separated/shady escort multiplier must be > 1.");
+            Assert.GreaterOrEqual(cfg.alleyEntryPlayerX, 13.8f - 0.001f, "alleyEntryPlayerX must be >= 13.8.");
+            Assert.GreaterOrEqual(cfg.alleyEntryNpcX, 13.6f - 0.001f, "alleyEntryNpcX must be >= 13.6.");
+            Assert.Greater(cfg.stareDetectionRange, 0f, "stareDetectionRange must be > 0.");
+            Assert.GreaterOrEqual(cfg.stareGraceSeconds, 2.2f - 0.001f, "stareGraceSeconds must be >= 2.2.");
+            Assert.Greater(cfg.postPluckFailSuspicionRatePerSec, cfg.stareSuspicionRatePerSec, "Failing the post-pluck bluff must be harsher than staring.");
+            Assert.Greater(cfg.playerCasualWalkSpeed, 0f, "playerCasualWalkSpeed must be > 0.");
+            Assert.Less(cfg.playerCasualWalkSpeed, cfg.playerWalkSpeed, "Act Casual walk speed must be slower than normal walk speed.");
+
+            Array cueValues = Enum.GetValues(typeof(AudioCueType));
+            Assert.AreEqual(28, cueValues.Length, "AudioCueType must define exactly 28 cues.");
+            HashSet<int> cueIds = new HashSet<int>();
+            foreach (object cue in cueValues)
+            {
+                cueIds.Add((int)cue);
+            }
+
+            for (int i = 0; i < 28; i++)
+            {
+                Assert.IsTrue(cueIds.Contains(i), $"AudioCueType is missing contiguous index {i}.");
+            }
+
+            Assert.AreEqual(24, (int)AudioCueType.NpcStartledTurn);
+            Assert.AreEqual(25, (int)AudioCueType.ActCasual);
+            Assert.AreEqual(26, (int)AudioCueType.BluffSuccess);
+            Assert.AreEqual(27, (int)AudioCueType.FakeIntelSent);
+        }
+
+        [Test]
+        public void V4DeadDropAndEscortBeaconAudit_InactiveByDefault_StrictlyThreeTownProps()
+        {
+            Scene scene = EditorSceneManager.OpenScene(WorldSceneBuilder.SceneAssetPath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid(), "Failed to open MindGame.unity");
+
+            AlleyDeadDropVisual[] drops = UnityEngine.Object.FindObjectsByType<AlleyDeadDropVisual>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(1, drops.Length, "Expected exactly 1 AlleyDeadDropVisual in MindGame.unity.");
+            AlleyDeadDropVisual drop = drops[0];
+            Assert.LessOrEqual(Vector3.Distance(drop.transform.position, new Vector3(23.0f, 0.0f, 2.8f)), 0.25f, $"AlleyDeadDropVisual at {drop.transform.position} must sit at ~(23.0, 0, 2.8).");
+            Assert.IsFalse(drop.IsActiveForPlanting, "AlleyDeadDropVisual must be inactive for planting by default.");
+            Assert.IsNull(drop.GetComponent<TownPropInteractable>(), "The dead-drop box must not be a TownPropInteractable.");
+
+            SerializedObject dropSo = new SerializedObject(drop);
+            GameObject beacon = dropSo.FindProperty("beaconObject").objectReferenceValue as GameObject;
+            Assert.IsNotNull(beacon, "AlleyDeadDropVisual.beaconObject is null.");
+            Assert.IsFalse(beacon.activeSelf, "Dead-drop beacon must be inactive by default.");
+            Assert.IsNotNull(dropSo.FindProperty("statusLampRenderer").objectReferenceValue, "AlleyDeadDropVisual.statusLampRenderer is null.");
+            Material inactiveLamp = dropSo.FindProperty("inactiveLampMaterial").objectReferenceValue as Material;
+            Material activeLamp = dropSo.FindProperty("activeLampMaterial").objectReferenceValue as Material;
+            Assert.IsNotNull(inactiveLamp, "inactiveLampMaterial is null.");
+            Assert.IsNotNull(activeLamp, "activeLampMaterial is null.");
+            Assert.AreNotSame(inactiveLamp, activeLamp, "Active and inactive dead-drop lamp materials must differ.");
+
+            LockableDoorController door = UnityEngine.Object.FindFirstObjectByType<LockableDoorController>(FindObjectsInactive.Include);
+            Assert.IsNotNull(door, "LockableDoorController missing.");
+            SerializedObject doorSo = new SerializedObject(door);
+            GameObject doorBeacon = doorSo.FindProperty("escortBeaconObject").objectReferenceValue as GameObject;
+            Assert.IsNotNull(doorBeacon, "LockableDoorController.escortBeaconObject is null.");
+            Assert.IsFalse(doorBeacon.activeSelf, "EscortGateBeacon must be inactive by default.");
+            Assert.IsFalse(door.IsEscortBeaconActive, "IsEscortBeaconActive must be false by default.");
+
+            TownPropInteractable[] props = UnityEngine.Object.FindObjectsByType<TownPropInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(3, props.Length, "Expected strictly 3 TownPropInteractable instances after adding the dead-drop box.");
+        }
+
+        [Test]
+        public void V4TopCenterPanelsAudit_InactiveByDefault_ZeroClipOrOverlapAcrossResolutions_IntelRowsAndMissionBriefClean()
+        {
+            Scene scene = EditorSceneManager.OpenScene(WorldSceneBuilder.SceneAssetPath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid(), "Failed to open MindGame.unity");
+
+            GameObject canvasGo = GameObject.Find(UISceneBuilder.CanvasRootName);
+            Assert.IsNotNull(canvasGo, "Cannot find [UI_Canvas] in MindGame.unity");
+            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
+            Assert.IsNotNull(scaler, "[UI_Canvas] missing CanvasScaler");
+
+            MinimalTownHudController hud = canvasGo.GetComponent<MinimalTownHudController>();
+            Assert.IsNotNull(hud, "MinimalTownHudController missing.");
+
+            RectTransform escort = FindRectTransform(canvasGo.transform, "EscortStatusPanel");
+            RectTransform scrutiny = FindRectTransform(canvasGo.transform, "ScrutinyPromptPanel");
+            RectTransform fakeIntel = FindRectTransform(canvasGo.transform, "FakeIntelPanel");
+            RectTransform missionBrief = FindRectTransform(canvasGo.transform, "MissionBriefBar");
+            RectTransform heldPropChip = FindRectTransform(canvasGo.transform, "HeldPropChip");
+            RectTransform worldPromptPill = FindRectTransform(canvasGo.transform, "WorldPromptPill");
+            RectTransform whisperBar = FindRectTransform(canvasGo.transform, "WhisperSubtitleBar");
+            RectTransform intelOverlayRoot = FindRectTransform(canvasGo.transform, "IntelNotesOverlayRoot");
+            RectTransform intelCard = FindRectTransform(intelOverlayRoot, "IntelNotesCard");
+
+            RectTransform[] v4Panels = { escort, scrutiny, fakeIntel };
+            string[] v4Names = { "EscortStatusPanel", "ScrutinyPromptPanel", "FakeIntelPanel" };
+            for (int i = 0; i < v4Panels.Length; i++)
+            {
+                Assert.IsFalse(v4Panels[i].gameObject.activeSelf, $"{v4Names[i]} must be inactive by default.");
+                Assert.AreEqual(new Vector2(0.5f, 1f), v4Panels[i].anchorMin, $"{v4Names[i]} must be top-center anchored.");
+                Assert.AreEqual(new Vector2(0.5f, 1f), v4Panels[i].anchorMax, $"{v4Names[i]} must be top-center anchored.");
+            }
+
+            Assert.IsFalse(hud.IsEscortStatusVisible, "EscortStatusPanel must be hidden by default.");
+            Assert.IsFalse(hud.IsScrutinyPromptVisible, "ScrutinyPromptPanel must be hidden by default.");
+            Assert.IsFalse(hud.IsFakeIntelPanelVisible, "FakeIntelPanel must be hidden by default.");
+            Assert.IsNotNull(hud.TransmitFakeIntelButton, "TransmitFakeIntelButton must be wired on MinimalTownHudController.");
+
+            RectTransform crouchBadge = FindRectTransform(missionBrief, "CrouchStealthIndicator");
+            RectTransform casualBadge = FindRectTransform(missionBrief, "ActingCasualIndicator");
+            Assert.IsFalse(crouchBadge.gameObject.activeSelf, "CrouchStealthIndicator must be inactive by default.");
+            Assert.IsFalse(casualBadge.gameObject.activeSelf, "ActingCasualIndicator must be inactive by default.");
+
+            Text legend = FindRectTransform(missionBrief, "ControlsLegendText").GetComponent<Text>();
+            Assert.IsNotNull(legend, "ControlsLegendText has no Text.");
+            StringAssert.Contains("Space Casual", legend.text, "MissionBrief legend must advertise Space Casual.");
+
+            // 6 verdict rows with REAL/FAKE buttons and a verdict label, wired into IntelNotesOverlayView arrays.
+            IntelNotesOverlayView intelView = canvasGo.GetComponent<IntelNotesOverlayView>();
+            Assert.IsNotNull(intelView, "IntelNotesOverlayView missing.");
+            SerializedObject intelSo = new SerializedObject(intelView);
+            string[] arrayNames = { "realStampButtons", "fakeStampButtons", "verdictLabelTexts", "residentNameTexts", "residentNpcIds" };
+            for (int a = 0; a < arrayNames.Length; a++)
+            {
+                SerializedProperty arr = intelSo.FindProperty(arrayNames[a]);
+                Assert.IsNotNull(arr, $"IntelNotesOverlayView.{arrayNames[a]} not found.");
+                Assert.AreEqual(6, arr.arraySize, $"IntelNotesOverlayView.{arrayNames[a]} must contain 6 rows.");
+                for (int i = 0; i < 6; i++)
+                {
+                    SerializedProperty element = arr.GetArrayElementAtIndex(i);
+                    if (element.propertyType == SerializedPropertyType.ObjectReference)
+                    {
+                        Assert.IsNotNull(element.objectReferenceValue, $"IntelNotesOverlayView.{arrayNames[a]}[{i}] is null.");
+                    }
+                    else
+                    {
+                        Assert.IsFalse(string.IsNullOrEmpty(element.stringValue), $"IntelNotesOverlayView.{arrayNames[a]}[{i}] is empty.");
+                    }
+                }
+            }
+
+            List<RectTransform> verdictRows = new List<RectTransform>(6);
+            for (int i = 0; i < 6; i++)
+            {
+                RectTransform row = FindRectTransform(intelCard, "ResidentVerdictRow_" + i);
+                Assert.IsNotNull(FindRectTransform(row, "StampReal_" + i).GetComponent<Button>(), $"StampReal_{i} is not a Button.");
+                Assert.IsNotNull(FindRectTransform(row, "StampFake_" + i).GetComponent<Button>(), $"StampFake_{i} is not a Button.");
+                Assert.IsNotNull(FindRectTransform(row, "ResidentVerdict_" + i).GetComponent<Text>(), $"ResidentVerdict_{i} is not a Text.");
+                verdictRows.Add(row);
+            }
+
+            Vector2Int[] resolutions =
+            {
+                new Vector2Int(1920, 1080),
+                new Vector2Int(1920, 1200),
+                new Vector2Int(1280, 960),
+                new Vector2Int(2560, 1080)
+            };
+
+            List<string> failures = new List<string>();
+            for (int r = 0; r < resolutions.Length; r++)
+            {
+                Vector2Int res = resolutions[r];
+                ComputeLogicalCanvasSize(scaler, res.x, res.y, out float canvasW, out float canvasH);
+
+                RectTransform[] peers = { missionBrief, heldPropChip, worldPromptPill, whisperBar };
+                string[] peerNames = { "MissionBriefBar", "HeldPropChip", "WorldPromptPill", "WhisperSubtitleBar" };
+
+                for (int p = 0; p < v4Panels.Length; p++)
+                {
+                    Rect panelRect = ComputeLogicalPanelRect(v4Panels[p], canvasW, canvasH);
+                    if (IsClipped(panelRect, canvasW, canvasH))
+                    {
+                        failures.Add($"{res.x}x{res.y}: {v4Names[p]} clipped! rect={panelRect}");
+                    }
+
+                    if (Mathf.Abs(panelRect.center.x - canvasW * 0.5f) > 0.5f)
+                    {
+                        failures.Add($"{res.x}x{res.y}: {v4Names[p]} is not horizontally centered (centerX={panelRect.center.x:F1}, canvasW={canvasW:F1}).");
+                    }
+
+                    for (int q = 0; q < peers.Length; q++)
+                    {
+                        Rect peerRect = ComputeLogicalPanelRect(peers[q], canvasW, canvasH);
+                        CheckPanelPairOverlap(res, canvasW, canvasH, v4Names[p], panelRect, peerNames[q], peerRect, failures);
+                    }
+
+                    AuditDirectChildren(res, canvasW, canvasH, v4Panels[p], panelRect, failures);
+                }
+
+                Rect briefRect = ComputeLogicalPanelRect(missionBrief, canvasW, canvasH);
+                AuditDirectChildren(res, canvasW, canvasH, missionBrief, briefRect, failures);
+
+                Rect cardRect = ComputeLogicalPanelRect(intelCard, canvasW, canvasH);
+                if (IsClipped(cardRect, canvasW, canvasH))
+                {
+                    failures.Add($"{res.x}x{res.y}: IntelNotesCard clipped! rect={cardRect}");
+                }
+
+                AuditDirectChildren(res, canvasW, canvasH, intelCard, cardRect, failures);
+                for (int v = 0; v < verdictRows.Count; v++)
+                {
+                    Rect rowRect = ComputeChildRectInCanvas(verdictRows[v], cardRect);
+                    AuditDirectChildren(res, canvasW, canvasH, verdictRows[v], rowRect, failures);
+                    if (rowRect.xMin < cardRect.xMin + 19.5f || rowRect.xMax > cardRect.xMax - 19.5f)
+                    {
+                        failures.Add($"{res.x}x{res.y}: {verdictRows[v].name} must keep >= 20px side margins inside IntelNotesCard (row X:{rowRect.xMin:F1}..{rowRect.xMax:F1}, card X:{cardRect.xMin:F1}..{cardRect.xMax:F1}).");
+                    }
+                }
+            }
+
+            Assert.IsEmpty(failures, "V4 top-center / Intel / MissionBrief layout failures:\n" + string.Join("\n", failures));
+        }
+
+        private static void AuditDirectChildren(Vector2Int res, float canvasW, float canvasH, RectTransform parent, Rect parentRect, List<string> failures)
+        {
+            int count = parent.childCount;
+            Rect[] rects = new Rect[count];
+            bool[] isRect = new bool[count];
+            for (int i = 0; i < count; i++)
+            {
+                RectTransform child = parent.GetChild(i) as RectTransform;
+                if (child == null)
+                {
+                    continue;
+                }
+
+                isRect[i] = true;
+                rects[i] = ComputeChildRectInCanvas(child, parentRect);
+                if (rects[i].xMin < parentRect.xMin - 0.5f ||
+                    rects[i].xMax > parentRect.xMax + 0.5f ||
+                    rects[i].yMin < parentRect.yMin - 0.5f ||
+                    rects[i].yMax > parentRect.yMax + 0.5f)
+                {
+                    failures.Add($"{res.x}x{res.y}: child '{parent.name}/{child.name}' clipped outside its parent! child={rects[i]} parent={parentRect}");
+                }
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (!isRect[i])
+                {
+                    continue;
+                }
+
+                for (int j = i + 1; j < count; j++)
+                {
+                    if (!isRect[j])
+                    {
+                        continue;
+                    }
+
+                    CheckPanelPairOverlap(res, canvasW, canvasH, parent.name + "/" + parent.GetChild(i).name, rects[i], parent.name + "/" + parent.GetChild(j).name, rects[j], failures);
+                }
+            }
         }
 
         private static void AssertPropReachable(

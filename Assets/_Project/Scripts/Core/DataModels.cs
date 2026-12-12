@@ -377,4 +377,70 @@ namespace MindGame.Core
         public int selectedChapterIndex;
         public ChapterDefinitionData[] chapters;
     }
+
+    [Serializable]
+    public struct EscortStatusSnapshot
+    {
+        public bool isActive;
+        public string npcId;
+        public string npcName;
+        public int suspicion;
+        public float elapsedSeconds;
+        public float currentRatePerSec;
+        public bool isTooFar;
+        public bool isPlayerActingShady;
+        public float distanceToGate;
+    }
+
+    [Serializable]
+    public struct PostPluckScrutinySnapshot
+    {
+        public bool isActive;
+        public string npcId;
+        public string npcName;
+        public float timeRemaining;
+        public float totalDuration;
+        public float graceRemaining;
+        public bool isPlayerActingCasual;
+        public bool isBreached;
+        public int suspicion;
+    }
+
+    [Serializable]
+    public struct FakeIntelStageSnapshot
+    {
+        public bool isActive;
+        public string eliminatedSpyName;
+        public string packetTitle;
+        public string packetDescription;
+        public bool isNearDeadDrop;
+    }
+
+    [Serializable]
+    public struct TheftQteSnapshot
+    {
+        public bool isActive;
+        public string targetNpcId;
+        public string targetName;
+        public int beatIndex;
+        public int beatCount;
+        public string expectedDirection;
+        public string bindingLabel;
+        public float timeRemaining;
+        public bool succeeded;
+    }
+
+    [Serializable]
+    public struct PolicePursuitSnapshot
+    {
+        public bool isActive;
+        public string sourceNpcId;
+        public string sourceName;
+        public int successfulEscapes;
+        public int escapeLimit;
+        public float escapeProgress;
+        public float escapeDuration;
+        public float nearestOfficerDistance;
+        public bool underOfficerSight;
+    }
 }

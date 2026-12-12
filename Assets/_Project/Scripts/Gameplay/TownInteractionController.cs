@@ -12,31 +12,37 @@ namespace MindGame.Gameplay
     /// </summary>
     public sealed class TownInteractionController : MonoBehaviour
     {
-        private const string DefaultPropPickupPrompt = "[E] Pick up Item";
-        private const string DefaultNpcTalkPrompt = "[E] Talk";
+        private const string DefaultPropPickupPrompt = "[E] เก็บสิ่งของ";
+        private const string DefaultNpcTalkPrompt = "[E] \u0e1e\u0e39\u0e14\u0e04\u0e38\u0e22";
 
-        private const string GiveCoffeePrompt = "[G] Give Coffee";
-        private const string GiveCigarettePrompt = "[G] Give Cigarette";
-        private const string GiveNewspaperPrompt = "[G] Give Newspaper";
+        private const string GiveCoffeePrompt = "[G] \u0e21\u0e2d\u0e1a\u0e01\u0e32\u0e41\u0e1f";
+        private const string GiveCigarettePrompt = "[G] \u0e21\u0e2d\u0e1a\u0e1a\u0e38\u0e2b\u0e23\u0e35\u0e48";
+        private const string GiveNewspaperPrompt = "[G] \u0e21\u0e2d\u0e1a\u0e2b\u0e19\u0e31\u0e07\u0e2a\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c";
 
-        private const string StealthBothPrompt = "[F] Pluck Hair  ·  [R] Pickpocket";
-        private const string StealthPickpocketOnlyPrompt = "[R] Pickpocket";
-        private const string StealthHairOnlyPrompt = "[F] Pluck Hair";
-        private const string StealthAllDonePrompt = "All intel extracted";
+        private const string StealthBothPrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 | [R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b";
+        private const string StealthPickpocketOnlyPrompt = "[R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b";
+        private const string StealthHairOnlyPrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21";
+        private const string StealthAllDonePrompt = "\u0e40\u0e01\u0e47\u0e1a\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e04\u0e23\u0e1a\u0e41\u0e25\u0e49\u0e27";
 
-        private const string StealthBothGiveCoffeePrompt = "[F] Pluck Hair  ·  [R] Pickpocket  ·  [G] Give Coffee";
-        private const string StealthBothGiveCigarettePrompt = "[F] Pluck Hair  ·  [R] Pickpocket  ·  [G] Give Cigarette";
-        private const string StealthBothGiveNewspaperPrompt = "[F] Pluck Hair  ·  [R] Pickpocket  ·  [G] Give Newspaper";
+        private const string StealthBothGiveCoffeePrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 | [R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32 | [G] \u0e21\u0e2d\u0e1a\u0e01\u0e32\u0e41\u0e1f";
+        private const string StealthBothGiveCigarettePrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 | [R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32 | [G] \u0e21\u0e2d\u0e1a\u0e1a\u0e38\u0e2b\u0e23\u0e35\u0e48";
+        private const string StealthBothGiveNewspaperPrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 | [R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32 | [G] \u0e21\u0e2d\u0e1a\u0e2b\u0e19\u0e31\u0e07\u0e2a\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c";
 
-        private const string StealthPickpocketGiveCoffeePrompt = "[R] Pickpocket  ·  [G] Give Coffee";
-        private const string StealthPickpocketGiveCigarettePrompt = "[R] Pickpocket  ·  [G] Give Cigarette";
-        private const string StealthPickpocketGiveNewspaperPrompt = "[R] Pickpocket  ·  [G] Give Newspaper";
+        private const string StealthPickpocketGiveCoffeePrompt = "[R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32 | [G] \u0e21\u0e2d\u0e1a\u0e01\u0e32\u0e41\u0e1f";
+        private const string StealthPickpocketGiveCigarettePrompt = "[R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32 | [G] \u0e21\u0e2d\u0e1a\u0e1a\u0e38\u0e2b\u0e23\u0e35\u0e48";
+        private const string StealthPickpocketGiveNewspaperPrompt = "[R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32 | [G] \u0e21\u0e2d\u0e1a\u0e2b\u0e19\u0e31\u0e07\u0e2a\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c";
 
-        private const string StealthHairGiveCoffeePrompt = "[F] Pluck Hair  ·  [G] Give Coffee";
-        private const string StealthHairGiveCigarettePrompt = "[F] Pluck Hair  ·  [G] Give Cigarette";
-        private const string StealthHairGiveNewspaperPrompt = "[F] Pluck Hair  ·  [G] Give Newspaper";
+        private const string StealthHairGiveCoffeePrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 | [G] \u0e21\u0e2d\u0e1a\u0e01\u0e32\u0e41\u0e1f";
+        private const string StealthHairGiveCigarettePrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 | [G] \u0e21\u0e2d\u0e1a\u0e1a\u0e38\u0e2b\u0e23\u0e35\u0e48";
+        private const string StealthHairGiveNewspaperPrompt = "[F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 | [G] \u0e21\u0e2d\u0e1a\u0e2b\u0e19\u0e31\u0e07\u0e2a\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c";
 
-        private const string MoveBehindHint = "Sneak behind to [F] Hair / [R] Pickpocket";
+        private const string MoveBehindHint = "\u0e22\u0e48\u0e2d\u0e07\u0e44\u0e1b\u0e14\u0e49\u0e32\u0e19\u0e2b\u0e25\u0e31\u0e07: [F] \u0e16\u0e2d\u0e19\u0e1c\u0e21 / [R] \u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32";
+
+        private static readonly Vector3 AlleyDeadDropPosition = new Vector3(23.0f, 0.0f, 2.8f);
+        private const string DeadDropTargetId = "alley_dead_drop";
+        private const string DeadDropTargetLabel = "\u0e08\u0e38\u0e14\u0e2a\u0e48\u0e07\u0e02\u0e48\u0e32\u0e27\u0e25\u0e27\u0e07\u0e43\u0e19\u0e15\u0e23\u0e2d\u0e01";
+        private const string DeadDropPrimaryPrompt = "[E] \u0e27\u0e32\u0e07\u0e02\u0e48\u0e32\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e25\u0e2d\u0e21";
+        private const string DeadDropSecondaryPrompt = "\u0e2a\u0e48\u0e07\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e40\u0e17\u0e47\u0e08\u0e44\u0e1b\u0e22\u0e31\u0e07\u0e28\u0e39\u0e19\u0e22\u0e4c\u0e1a\u0e31\u0e0d\u0e0a\u0e32\u0e01\u0e32\u0e23\u0e1d\u0e48\u0e32\u0e22\u0e28\u0e31\u0e15\u0e23\u0e39";
 
         [Header("Core References")]
         [SerializeField] private TownMissionSessionController sessionController;
@@ -151,7 +157,7 @@ namespace MindGame.Gameplay
             {
                 ITownPropInteractable prop = cachedProps[i];
                 cachedPropPrompts[i] = prop != null && !string.IsNullOrEmpty(prop.PropLabel)
-                    ? "[E] Pick up " + prop.PropLabel
+                    ? "[E] เก็บ" + prop.PropLabel
                     : DefaultPropPickupPrompt;
             }
 
@@ -161,7 +167,7 @@ namespace MindGame.Gameplay
             {
                 TownNpcAgent npc = townNpcAgents[i];
                 cachedNpcTalkPrompts[i] = npc != null && npc.Profile != null && !string.IsNullOrEmpty(npc.Profile.displayName)
-                    ? "[E] Talk — " + npc.Profile.displayName
+                    ? "[E] พูดคุย — " + npc.Profile.displayName
                     : DefaultNpcTalkPrompt;
             }
         }
@@ -228,7 +234,72 @@ namespace MindGame.Gameplay
             }
 
             ClearHighlightsAndStealthRings();
+
+            if (phase == GamePhase.LureLeadingToAlley && zone == GameZone.TownDistrict)
+            {
+                ReleaseCombatBlockIfHeld();
+                PublishEmptyPromptIfNeeded();
+                sessionController.SetPlayerNearDeadDrop(false);
+
+                if (keyboard != null)
+                {
+                    if (keyboard.escapeKey.wasPressedThisFrame)
+                    {
+                        TriggerEscapeInTown();
+                        return;
+                    }
+
+                    if (keyboard.tabKey.wasPressedThisFrame)
+                    {
+                        GameEvents.RaiseIntelDossierToggleRequested();
+                        return;
+                    }
+
+                    if (keyboard.jKey.wasPressedThisFrame || keyboard.kKey.wasPressedThisFrame)
+                    {
+                        if (playerController == null || playerController.WorldPosition.x < 13.0f)
+                        {
+                            ProcessTownAttackInput();
+                        }
+
+                        return;
+                    }
+                }
+
+                return;
+            }
+
+            if (phase == GamePhase.PlantingFakeIntel && zone == GameZone.BackAlley)
+            {
+                ReleaseCombatBlockIfHeld();
+                UpdateDeadDropProximityAndPrompt();
+
+                if (keyboard != null)
+                {
+                    if (keyboard.escapeKey.wasPressedThisFrame)
+                    {
+                        TriggerEscapeInTown();
+                        return;
+                    }
+
+                    if (keyboard.tabKey.wasPressedThisFrame)
+                    {
+                        GameEvents.RaiseIntelDossierToggleRequested();
+                        return;
+                    }
+
+                    if (keyboard.eKey.wasPressedThisFrame)
+                    {
+                        TriggerPrimaryInteract();
+                        return;
+                    }
+                }
+
+                return;
+            }
+
             PublishEmptyPromptIfNeeded();
+            sessionController.SetPlayerNearDeadDrop(false);
 
             if (phase == GamePhase.DialogueOverlay)
             {
@@ -254,10 +325,18 @@ namespace MindGame.Gameplay
 
         public void ProcessTownAttackInput()
         {
-            if (sessionController != null &&
-                sessionController.CurrentZone == GameZone.TownDistrict &&
-                (sessionController.CurrentPhase == GamePhase.TownExploration ||
-                 sessionController.CurrentPhase == GamePhase.DialogueOverlay))
+            if (sessionController == null || sessionController.CurrentZone != GameZone.TownDistrict)
+            {
+                return;
+            }
+
+            GamePhase phase = sessionController.CurrentPhase;
+            if (phase == GamePhase.TownExploration || phase == GamePhase.DialogueOverlay)
+            {
+                sessionController.HandlePublicCombatViolation();
+            }
+            else if (phase == GamePhase.LureLeadingToAlley &&
+                     (playerController == null || playerController.WorldPosition.x < 13.0f))
             {
                 sessionController.HandlePublicCombatViolation();
             }
@@ -265,7 +344,15 @@ namespace MindGame.Gameplay
 
         public void TriggerEscapeInTown()
         {
-            if (sessionController == null || sessionController.CurrentPhase != GamePhase.TownExploration)
+            if (sessionController == null)
+            {
+                return;
+            }
+
+            GamePhase phase = sessionController.CurrentPhase;
+            if (phase != GamePhase.TownExploration &&
+                phase != GamePhase.LureLeadingToAlley &&
+                phase != GamePhase.PlantingFakeIntel)
             {
                 return;
             }
@@ -281,8 +368,23 @@ namespace MindGame.Gameplay
 
         public void TriggerPrimaryInteract()
         {
-            if (sessionController == null ||
-                sessionController.CurrentPhase != GamePhase.TownExploration ||
+            if (sessionController == null)
+            {
+                return;
+            }
+
+            if (sessionController.CurrentPhase == GamePhase.PlantingFakeIntel &&
+                sessionController.CurrentZone == GameZone.BackAlley)
+            {
+                if (UpdateDeadDropProximityAndPrompt())
+                {
+                    sessionController.TransmitFakeIntel();
+                }
+
+                return;
+            }
+
+            if (sessionController.CurrentPhase != GamePhase.TownExploration ||
                 sessionController.CurrentZone != GameZone.TownDistrict)
             {
                 return;
@@ -362,7 +464,7 @@ namespace MindGame.Gameplay
             TownNpcAgent targetNpc = FindNearestNpcForAction(range);
             if (targetNpc != null && targetNpc.Profile != null)
             {
-                sessionController.AttemptPickpocket(targetNpc.Profile.npcId);
+                sessionController.RequestPickpocket(targetNpc.Profile.npcId);
             }
         }
 
@@ -501,6 +603,49 @@ namespace MindGame.Gameplay
             }
 
             PublishPromptIfChanged(nextPrompt);
+        }
+
+        private bool UpdateDeadDropProximityAndPrompt()
+        {
+            if (sessionController == null ||
+                playerController == null ||
+                sessionController.CurrentPhase != GamePhase.PlantingFakeIntel ||
+                sessionController.CurrentZone != GameZone.BackAlley)
+            {
+                sessionController?.SetPlayerNearDeadDrop(false);
+                PublishEmptyPromptIfNeeded();
+                return false;
+            }
+
+            Vector3 playerPos = playerController.WorldPosition;
+            float range = GetInteractRange();
+            float dx = AlleyDeadDropPosition.x - playerPos.x;
+            float dz = AlleyDeadDropPosition.z - playerPos.z;
+            bool isNear = dx * dx + dz * dz <= range * range;
+
+            sessionController.SetPlayerNearDeadDrop(isNear);
+
+            if (isNear)
+            {
+                InteractionPromptSnapshot dropPrompt = new InteractionPromptSnapshot
+                {
+                    hasPrompt = true,
+                    kind = InteractableKind.FakeIntelDeadDrop,
+                    targetId = DeadDropTargetId,
+                    targetLabel = DeadDropTargetLabel,
+                    primaryPrompt = DeadDropPrimaryPrompt,
+                    secondaryPrompt = DeadDropSecondaryPrompt,
+                    canPluckHair = false,
+                    canPickpocket = false,
+                    isBehindTarget = false,
+                    blockedReason = string.Empty
+                };
+                PublishPromptIfChanged(dropPrompt);
+                return true;
+            }
+
+            PublishEmptyPromptIfNeeded();
+            return false;
         }
 
         private void ProcessDialogueHotkeys(Keyboard keyboard)
@@ -741,7 +886,10 @@ namespace MindGame.Gameplay
             }
 
             GamePhase phase = sessionController.CurrentPhase;
-            if (phase == GamePhase.TownExploration || phase == GamePhase.DialogueOverlay)
+            if (phase == GamePhase.TownExploration ||
+                phase == GamePhase.DialogueOverlay ||
+                phase == GamePhase.LureLeadingToAlley ||
+                phase == GamePhase.PlantingFakeIntel)
             {
                 isIntelDossierOpen = !isIntelDossierOpen;
             }
@@ -749,7 +897,10 @@ namespace MindGame.Gameplay
 
         private void HandlePhaseChanged(GamePhase phase)
         {
-            if (phase != GamePhase.TownExploration && phase != GamePhase.DialogueOverlay)
+            if (phase != GamePhase.TownExploration &&
+                phase != GamePhase.DialogueOverlay &&
+                phase != GamePhase.LureLeadingToAlley &&
+                phase != GamePhase.PlantingFakeIntel)
             {
                 isIntelDossierOpen = false;
             }

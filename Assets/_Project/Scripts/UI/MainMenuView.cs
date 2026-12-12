@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace MindGame.UI
 {
-    /// <summary>Campaign title screen layered over the live town camera. Updates only on phase events.</summary>
+    /// <summary>หน้าชื่อเกมและแคมเปญซึ่งแสดงทับภาพเมือง อัปเดตเมื่อเปลี่ยนช่วงเกม</summary>
     public sealed class MainMenuView : MonoBehaviour
     {
         [SerializeField] private GameObject root;

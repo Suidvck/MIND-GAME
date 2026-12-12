@@ -645,7 +645,7 @@ namespace MindGame.Core
                         new CutsceneBeatData
                         {
                             locationStamp = "PUBLIC PLAZA · STRICT NO-FIREARM ZONE",
-                            narrationText = "Six citizens walk the square under watchful eyes. Do not draw attention in front of them — crouch, distract them with cravings, and approach unseen from behind.",
+                            narrationText = "Six citizens walk the square under watchful eyes. Do not stare or tail inside sightlines for too long — and after plucking hair [F], press [Space] to act casual before they turn.",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(7.5f, 4.2f, -9.5f),
                             cameraLookAt = new Vector3(-2.0f, 1.2f, 2.5f),
@@ -655,7 +655,7 @@ namespace MindGame.Core
                         new CutsceneBeatData
                         {
                             locationStamp = "OLD FOUNDRY · EASTERN IRON GATE",
-                            narrationText = "Pluck a strand of hair [F] to read surface cravings, pickpocket [R] for proof, then lure the spy alone behind the Iron Gate to finish the job.",
+                            narrationText = "Analyze clues in [Tab] (REAL/FAKE), lure the spy, and walk together into the Back Alley before suspicion peaks — defeat them and plant FAKE intel at the dead-drop.",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(8.5f, 3.0f, 3.8f),
                             cameraLookAt = new Vector3(13.5f, 1.4f, 0.0f),
@@ -704,7 +704,7 @@ namespace MindGame.Core
                         new CutsceneBeatData
                         {
                             locationStamp = "NORTH-EAST PLAZA · HEIGHTENED VIGILANCE",
-                            narrationText = "Patrols scan wider across the freezing plaza. Wait out suspicion in the shadows if spotted, and strike only when their backs are turned.",
+                            narrationText = "Patrols scan wider and notice prolonged staring or tailing. Pluck hair [F], immediately press [Space] to act casual on turnaround, and cool suspicion out of sight.",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(3.0f, 3.6f, 11.5f),
                             cameraLookAt = new Vector3(8.5f, 1.3f, 6.5f),
@@ -714,7 +714,7 @@ namespace MindGame.Core
                         new CutsceneBeatData
                         {
                             locationStamp = "OLD FOUNDRY · DEAD-DROP RENDEZVOUS",
-                            narrationText = "Verify every cover story, expose the courier's cipher ribbon, and settle matters behind the iron gate.",
+                            narrationText = "Stamp REAL/FAKE intel in [Tab], walk the courier through the eastern gate without stalling, neutralize the threat, and transmit FAKE disinformation.",
                             durationSeconds = 3.5f,
                             cameraPosition = new Vector3(7.0f, 3.2f, -4.5f),
                             cameraLookAt = new Vector3(13.0f, 1.4f, 0.0f),
@@ -776,6 +776,7 @@ namespace MindGame.Core
             config.lookAwayDurationMin = 2.5f;
             config.lookAwayDurationMax = 3.5f;
             config.suspicionDecayRatePerSecond = 0f;
+            config.stareSuspicionRatePerSec = 0f;
         }
 
         public static void ApplyDefaultTownDistrictTuning(NpcQueueConfigSO config)
@@ -796,7 +797,7 @@ namespace MindGame.Core
             config.distractedVisionHalfAngleDeg = 38f;
             config.crouchVisionRangeMultiplier = 0.68f;
             config.npcPatrolSpeed = 1.65f;
-            config.npcWalkToAlleySpeed = 2.8f;
+            config.npcWalkToAlleySpeed = 3.8f;
             config.caughtPluckHairSuspicion = 25;
             config.caughtPickpocketSuspicion = 35;
             config.playerWalkSpeed = 4.6f;
@@ -805,6 +806,24 @@ namespace MindGame.Core
             config.suspicionDecayDelaySeconds = 4.0f;
             config.suspicionDecayRatePerSecond = 2.5f;
             config.suspicionMinFloor = 0;
+
+            config.escortFollowStopDistance = 1.75f;
+            config.escortMaxSeparationDistance = 5.5f;
+            config.escortBaseSuspicionRatePerSec = 2.8f;
+            config.escortSuspicionAccelPerSec = 0.45f;
+            config.escortSeparatedSuspicionMultiplier = 1.85f;
+            config.alleyEntryPlayerX = 13.8f;
+            config.alleyEntryNpcX = 13.6f;
+
+            config.stareDetectionRange = 7.5f;
+            config.stareGraceSeconds = 2.2f;
+            config.stareSuspicionRatePerSec = 5.0f;
+            config.stareCrouchMultiplier = 1.6f;
+
+            config.postPluckScrutinyDuration = 3.2f;
+            config.actCasualReactionGraceSeconds = 1.1f;
+            config.postPluckFailSuspicionRatePerSec = 22.0f;
+            config.playerCasualWalkSpeed = 2.0f;
         }
 
         public static void ApplyDefaultCombatTuning(CombatConfigSO config)

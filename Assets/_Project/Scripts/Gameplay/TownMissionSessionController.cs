@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using MindGame.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace MindGame.Gameplay
 {
@@ -13,6 +14,14 @@ namespace MindGame.Gameplay
     public sealed class TownMissionSessionController : MonoBehaviour, ITownSessionController, ICampaignFlowController
     {
         private static readonly Vector3 DefaultPlayerSpawn = new Vector3(0.0f, 0.0f, -11.5f);
+        private static readonly Vector3 AlleyDeadDropPosition = new Vector3(23.0f, 0.0f, 2.8f);
+        private const int MaxTrackedVerdicts = 12;
+        private const string EscortWhisperSpeaker = "Escort";
+        private const string EscortMilestone50Text = "Wait... why are we heading toward the Old Foundry gate?";
+        private const string EscortMilestone75Text = "This feels like a trap! Hurry into the alley before they bolt!";
+        private const string EscortTooFarText = "Stay close to your target — walking too far ahead raises suspicion!";
+        private const string FakeIntelPacketTitle = "OPERATION BLACKWIRE — FORGED CIPHER PACKET";
+        private const string FakeIntelPacketDescription = "Plant forged troop-movement cipher in the Back Alley Dead-Drop to mislead enemy command.";
 
         [Header("Configuration Assets")]
         [SerializeField] private NpcQueueConfigSO townDistrictConfig;
@@ -43,6 +52,9 @@ namespace MindGame.Gameplay
         private readonly List<ITownNpcController> townNpcInterfaces = new List<ITownNpcController>(6);
         private readonly List<MindReadLogEntry> collectedIntel = new List<MindReadLogEntry>(24);
         private readonly List<ChapterDefinitionData> resolvedChapters = new List<ChapterDefinitionData>(4);
+        private readonly string[] verdictNpcIds = new string[MaxTrackedVerdicts];
+        private readonly IntelVerdictTag[] verdictTags = new IntelVerdictTag[MaxTrackedVerdicts];
+        private int verdictCount;
 
         private IDoorController doorController;
         private ITownCameraController cameraController;
@@ -54,14 +66,44 @@ namespace MindGame.Gameplay
         private Action cachedCutsceneCompletedAction;
         private ChapterDefinitionData activeChapter;
         private TownNpcAgent activeCombatNpc;
+        private TownNpcAgent activeEscortNpc;
         private string activeDialogueLine = string.Empty;
         private bool spyIdentified;
         private string identifiedSpyName = string.Empty;
+        private GamePhase pausedOperationPhase = GamePhase.TownExploration;
+
+        private float escortElapsedSeconds;
+        private bool escortMilestone50Sent;
+        private bool escortMilestone75Sent;
+        private float escortSeparationWhisperCooldown;
+        private float escortSnapshotTimer;
+        private int lastEscortSuspicion = -1;
+        private bool lastEscortTooFar;
+        private bool lastEscortShady;
+        private EscortStatusSnapshot currentEscortSnapshot;
+        private FakeIntelStageSnapshot currentFakeIntelSnapshot;
+        private const int PoliceEscapeLimit = 3;
+        private const float QteBeatSeconds = 0.8f;
+        private const float PoliceEscapeSeconds = 6f;
+        private static readonly string[] QteDirections = { "up", "right", "down", "left" };
+        private readonly string[] activeQteDirections = new string[3];
+        private TownNpcAgent activeQteNpc;
+        private float qteTimeRemaining;
+        private int qteBeat;
+        private bool qteCompleting;
+        private bool policePursuitActive;
+        private TownNpcAgent policeReportNpc;
+        private int successfulEscapes;
+        private float pursuitEscapeProgress;
+        private float pursuitSnapshotTimer;
 
         public GamePhase CurrentPhase { get; private set; } = GamePhase.Boot;
         public GameZone CurrentZone { get; private set; } = GameZone.TownDistrict;
         public ShelfItemType HeldPropItem { get; private set; } = ShelfItemType.None;
         public string ActiveDialogueNpcId { get; private set; } = string.Empty;
+        public string ActiveEscortNpcId => activeEscortNpc != null && activeEscortNpc.Profile != null
+            ? activeEscortNpc.Profile.npcId
+            : string.Empty;
         public bool IsShowingLureBaits { get; private set; }
         public int SpiesEliminatedCount { get; private set; }
         public int TotalSpiesCount { get; private set; }
@@ -98,6 +140,32 @@ namespace MindGame.Gameplay
             if (autoStartOnStart && CurrentPhase == GamePhase.Boot)
             {
                 EnterBootMainMenu();
+            }
+        }
+
+        private void Update()
+        {
+            TickSession(Time.deltaTime);
+        }
+
+        public void TickSession(float deltaTime)
+        {
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            if (CurrentPhase == GamePhase.TheftQuickTimeEvent)
+            {
+                TickTheftQte(deltaTime);
+            }
+            else if (CurrentPhase == GamePhase.PolicePursuit && policePursuitActive)
+            {
+                TickPolicePursuit(deltaTime);
+            }
+            else if (CurrentPhase == GamePhase.LureLeadingToAlley && activeEscortNpc != null)
+            {
+                TickEscortSession(deltaTime);
             }
         }
 
@@ -205,15 +273,18 @@ namespace MindGame.Gameplay
                 return;
             }
 
+            RecordPausedOperationPhaseIfApplicable();
             CleanupUiBeforeMenu();
             if (CurrentPhase == GamePhase.IntroCutscene)
             {
                 cutsceneDirector?.StopCutsceneSilently();
                 HasActiveOperation = false;
+                pausedOperationPhase = GamePhase.TownExploration;
             }
             else if (CurrentPhase == GamePhase.GameOverWin || CurrentPhase == GamePhase.GameOverLose)
             {
                 HasActiveOperation = false;
+                pausedOperationPhase = GamePhase.TownExploration;
             }
 
             playerController?.SetMovementLocked(true);
@@ -232,15 +303,18 @@ namespace MindGame.Gameplay
                 EnterBootMainMenu();
             }
 
+            RecordPausedOperationPhaseIfApplicable();
             CleanupUiBeforeMenu();
             if (CurrentPhase == GamePhase.IntroCutscene)
             {
                 cutsceneDirector?.StopCutsceneSilently();
                 HasActiveOperation = false;
+                pausedOperationPhase = GamePhase.TownExploration;
             }
             else if (CurrentPhase == GamePhase.GameOverWin || CurrentPhase == GamePhase.GameOverLose)
             {
                 HasActiveOperation = false;
+                pausedOperationPhase = GamePhase.TownExploration;
             }
 
             EnsureChaptersLoaded();
@@ -278,7 +352,91 @@ namespace MindGame.Gameplay
                 return;
             }
 
+            if (pausedOperationPhase == GamePhase.PlantingFakeIntel && currentFakeIntelSnapshot.isActive)
+            {
+                CurrentZone = GameZone.BackAlley;
+                if (playerController != null)
+                {
+                    playerController.SetAlleyGateUnlocked(false);
+                    playerController.SetConfinedToBackAlley(true);
+                    playerController.SetMovementLocked(false);
+                }
+
+                ITownCameraController plantCam = ResolveCameraController();
+                if (plantCam != null)
+                {
+                    if (playerController != null)
+                    {
+                        plantCam.SetExploreTarget(playerController.PlayerTransform);
+                    }
+
+                    plantCam.ExitAlleyCombatFraming();
+                    plantCam.SetCameraInputEnabled(true);
+                }
+
+                ResolveCinematicCamera()?.ExitCinematicToExplore();
+
+                CurrentPhase = GamePhase.PlantingFakeIntel;
+                GameEvents.RaisePhaseChanged(CurrentPhase);
+                GameEvents.RaiseMenuStateChanged(CurrentPhase);
+                GameEvents.RaiseFakeIntelStageUpdated(currentFakeIntelSnapshot);
+                return;
+            }
+
+            if (pausedOperationPhase == GamePhase.LureLeadingToAlley &&
+                activeEscortNpc != null &&
+                !activeEscortNpc.IsEliminated)
+            {
+                CurrentZone = GameZone.TownDistrict;
+                if (playerController != null)
+                {
+                    playerController.SetConfinedToBackAlley(false);
+                    playerController.SetAlleyGateUnlocked(true);
+                    playerController.SetMovementLocked(false);
+                }
+
+                ITownCameraController escortCam = ResolveCameraController();
+                if (escortCam != null)
+                {
+                    if (playerController != null)
+                    {
+                        escortCam.SetExploreTarget(playerController.PlayerTransform);
+                    }
+
+                    escortCam.SetCameraInputEnabled(true);
+                }
+
+                ResolveCinematicCamera()?.ExitCinematicToExplore();
+
+                CurrentPhase = GamePhase.LureLeadingToAlley;
+                GameEvents.RaisePhaseChanged(CurrentPhase);
+                GameEvents.RaiseMenuStateChanged(CurrentPhase);
+                GameEvents.RaiseEscortStatusChanged(currentEscortSnapshot);
+                return;
+            }
+
+            if (pausedOperationPhase == GamePhase.TheftQuickTimeEvent && activeQteNpc != null)
+            {
+                playerController?.SetMovementLocked(true);
+                CurrentPhase = GamePhase.TheftQuickTimeEvent;
+                GameEvents.RaisePhaseChanged(CurrentPhase);
+                GameEvents.RaiseMenuStateChanged(CurrentPhase);
+                PublishQteSnapshot();
+                return;
+            }
+
+            if (pausedOperationPhase == GamePhase.PolicePursuit && policePursuitActive)
+            {
+                playerController?.SetMovementLocked(false);
+                CurrentPhase = GamePhase.PolicePursuit;
+                GameEvents.RaisePhaseChanged(CurrentPhase);
+                GameEvents.RaiseMenuStateChanged(CurrentPhase);
+                PublishPursuitSnapshot(pursuitEscapeProgress, false, float.MaxValue);
+                return;
+            }
+
             CurrentZone = GameZone.TownDistrict;
+            playerController?.SetConfinedToBackAlley(false);
             playerController?.SetMovementLocked(false);
 
             ITownCameraController cam = ResolveCameraController();
@@ -341,6 +499,7 @@ namespace MindGame.Gameplay
             GameEvents.RaiseChapterStarted(activeChapter);
             GameEvents.RaiseHeldShelfItemChanged(ShelfItemType.None);
             GameEvents.RaisePlayerCrouchChanged(false);
+            GameEvents.RaisePlayerActCasualChanged(false);
             GameEvents.RaiseDialogueOverlayUpdated(BuildClosedDialogueSnapshot());
             GameEvents.RaiseZoneChanged(CurrentZone);
 
@@ -473,9 +632,10 @@ namespace MindGame.Gameplay
             IsShowingLureBaits = false;
             activeDialogueLine = npc.Profile.greetingLine ?? string.Empty;
 
-            playerController?.SetMovementLocked(true);
             if (playerController != null)
             {
+                playerController.SetActingCasual(false);
+                playerController.SetMovementLocked(true);
                 npc.EnterConversation(playerController.WorldPosition);
             }
 
@@ -703,45 +863,44 @@ namespace MindGame.Gameplay
                     durationSeconds = 3.8f
                 });
 
-                CurrentPhase = GamePhase.LureLeadingToAlley;
-                GameEvents.RaisePhaseChanged(CurrentPhase);
-
                 IDoorController door = ResolveDoor();
                 door?.SetDoorState(true, false);
                 PlayAudio(AudioCueType.DoorOpen);
 
-                CombatConfigSO combatCfg = ResolveCombatConfig();
-                Vector3 playerAlleyPos = alleyPlayerSpawnPoint != null
-                    ? alleyPlayerSpawnPoint.position
-                    : combatCfg.alleyPlayerSpawn;
-                Vector3 enemyAlleyPos = alleyEnemySpawnPoint != null
-                    ? alleyEnemySpawnPoint.position
-                    : combatCfg.alleyEnemySpawn;
-
                 if (playerController != null)
                 {
-                    playerController.SetCrouching(false);
                     playerController.SetAlleyGateUnlocked(true);
-                    playerController.TeleportTo(playerAlleyPos, 90f);
-                    playerController.SetMovementLocked(true);
+                    playerController.SetConfinedToBackAlley(false);
+                    playerController.SetCrouching(false);
+                    playerController.SetActingCasual(false);
+                    playerController.SetMovementLocked(false);
                 }
 
-                activeCombatNpc = npc;
-                npc.EnterAlleyCombat(enemyAlleyPos);
+                ResolveCameraController()?.SetCameraInputEnabled(true);
 
-                door?.SetDoorState(false, true);
-                PlayAudio(AudioCueType.DoorLock);
+                CurrentZone = GameZone.TownDistrict;
+                CurrentPhase = GamePhase.LureLeadingToAlley;
+                pausedOperationPhase = GamePhase.LureLeadingToAlley;
 
-                backroomCombatController?.PositionCombatantsAtSpawns(playerAlleyPos, enemyAlleyPos);
+                activeEscortNpc = npc;
+                escortElapsedSeconds = 0f;
+                escortMilestone50Sent = false;
+                escortMilestone75Sent = false;
+                escortSeparationWhisperCooldown = 0f;
+                escortSnapshotTimer = 0f;
+                lastEscortSuspicion = -1;
+                lastEscortTooFar = false;
+                lastEscortShady = false;
 
-                CurrentZone = GameZone.BackAlley;
-                GameEvents.RaiseZoneChanged(CurrentZone);
+                npc.BeginEscortWalk();
 
-                ResolveCameraController()?.EnterAlleyCombatFraming();
+                NpcQueueConfigSO escortCfg = ResolveTownConfig();
+                Vector3 playerPos = playerController != null ? playerController.WorldPosition : npc.WorldPosition;
+                float distToGate = ComputeDistanceToAlleyGate(escortCfg, playerPos);
+                PublishEscortSnapshot(npc, escortCfg.escortBaseSuspicionRatePerSec, isTooFar: false, isShady: false, distToGate, force: true);
 
-                CurrentPhase = GamePhase.AlleyCombat;
                 GameEvents.RaisePhaseChanged(CurrentPhase);
-                backroomCombatController?.StartCombat(npc.Profile, npc.HasTier3CombatBuff);
+                GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
                 return;
             }
 
@@ -784,6 +943,7 @@ namespace MindGame.Gameplay
             Vector3 playerForward = playerController != null ? playerController.Forward : Vector3.forward;
             float crouchMult = playerController != null ? playerController.VisionRangeMultiplier : 1.0f;
 
+            playerController?.SetActingCasual(false);
             playerController?.PlayStealthGesture(StealthActionType.PluckHair);
 
             StealAttemptOutcome outcome = stealthExtractionController.AttemptPluckHair(
@@ -806,6 +966,34 @@ namespace MindGame.Gameplay
 
         public StealAttemptOutcome AttemptPickpocket(string npcId)
         {
+            if (CurrentPhase != GamePhase.TownExploration || CurrentZone != GameZone.TownDistrict ||
+                stealthExtractionController == null) return StealAttemptOutcome.InvalidState;
+            TownNpcAgent npc = FindNpcAgentById(npcId);
+            if (npc == null) return StealAttemptOutcome.InvalidState;
+
+            Vector3 playerPos = playerController != null ? playerController.WorldPosition : Vector3.zero;
+            Vector3 playerForward = playerController != null ? playerController.Forward : Vector3.forward;
+            float crouchMult = playerController != null ? playerController.VisionRangeMultiplier : 1.0f;
+            playerController?.PlayStealthGesture(StealthActionType.Pickpocket);
+            StealAttemptOutcome outcome = stealthExtractionController.AttemptPickpocket(
+                npc, playerPos, playerForward, crouchMult, ResolveTownConfig(),
+                out MindReadLogEntry entry, out bool entryCreated);
+            if (entryCreated)
+            {
+                collectedIntel.Add(entry);
+                if (entry.tier == MindReadTier.Tier2Personal && npc.Profile != null && npc.Profile.role == NpcRole.Spy)
+                {
+                    spyIdentified = true;
+                    identifiedSpyName = npc.Profile.displayName ?? string.Empty;
+                }
+                GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
+            }
+            if (outcome == StealAttemptOutcome.FailedCaughtLooking) StartCivilianOrSpyResponse(npc);
+            return outcome;
+        }
+
+        public StealAttemptOutcome RequestPickpocket(string npcId)
+        {
             if (CurrentPhase != GamePhase.TownExploration ||
                 CurrentZone != GameZone.TownDistrict ||
                 stealthExtractionController == null)
@@ -814,41 +1002,248 @@ namespace MindGame.Gameplay
             }
 
             TownNpcAgent npc = FindNpcAgentById(npcId);
-            if (npc == null)
-            {
-                return StealAttemptOutcome.InvalidState;
-            }
+            if (npc == null) return StealAttemptOutcome.InvalidState;
 
             Vector3 playerPos = playerController != null ? playerController.WorldPosition : Vector3.zero;
             Vector3 playerForward = playerController != null ? playerController.Forward : Vector3.forward;
             float crouchMult = playerController != null ? playerController.VisionRangeMultiplier : 1.0f;
 
-            playerController?.PlayStealthGesture(StealthActionType.Pickpocket);
-
-            StealAttemptOutcome outcome = stealthExtractionController.AttemptPickpocket(
-                npc,
-                playerPos,
-                playerForward,
-                crouchMult,
-                ResolveTownConfig(),
-                out MindReadLogEntry entry,
-                out bool entryCreated);
-
-            if (entryCreated)
+            if (!IsEligibleForTheftQte(npc, playerPos, crouchMult))
             {
-                collectedIntel.Add(entry);
-                if (entry.tier == MindReadTier.Tier2Personal &&
-                    npc.Profile != null &&
-                    npc.Profile.role == NpcRole.Spy)
-                {
-                    spyIdentified = true;
-                    identifiedSpyName = npc.Profile.displayName ?? string.Empty;
-                }
-
-                GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
+                StealAttemptOutcome directOutcome = stealthExtractionController.AttemptPickpocket(npc, playerPos, playerForward, crouchMult,
+                    ResolveTownConfig(), out _, out _);
+                if (directOutcome == StealAttemptOutcome.FailedCaughtLooking) StartCivilianOrSpyResponse(npc);
+                return directOutcome;
             }
 
-            return outcome;
+            BeginTheftQte(npc);
+            return StealAttemptOutcome.InvalidState;
+        }
+
+        private bool IsEligibleForTheftQte(TownNpcAgent npc, Vector3 playerPos, float crouchMult)
+        {
+            if (npc == null || npc.Profile == null || npc.IsEliminated ||
+                npc.BehaviorState == NpcBehaviorState.InCombat || npc.BehaviorState == NpcBehaviorState.WalkingToAlley)
+                return false;
+            NpcQueueConfigSO cfg = ResolveTownConfig();
+            float reach = cfg != null ? cfg.stealthReachRange : 2.25f;
+            if (!npc.IsPointInBehindStealthArc(playerPos, reach) || npc.IsPointInVisionCone(playerPos, crouchMult))
+                return false;
+            return !npc.PocketEvidenceStolen ? npc.CanPickpocketTier2(cfg) : !npc.WeaponIntelStolen && npc.CanPickpocketTier3(cfg);
+        }
+
+        private void BeginTheftQte(TownNpcAgent npc)
+        {
+            activeQteNpc = npc;
+            qteBeat = 0;
+            qteTimeRemaining = QteBeatSeconds;
+            qteCompleting = false;
+            int seed = (npc.Profile.npcId != null ? npc.Profile.npcId.GetHashCode() : 0) ^ Time.frameCount;
+            for (int i = 0; i < activeQteDirections.Length; i++)
+            {
+                seed = unchecked(seed * 1103515245 + 12345);
+                int index = (int)((uint)seed % 4u);
+                if (i > 0 && activeQteDirections[i - 1] == QteDirections[index]) index = (index + 1) % 4;
+                activeQteDirections[i] = QteDirections[index];
+            }
+            playerController?.SetMovementLocked(true);
+            CurrentPhase = GamePhase.TheftQuickTimeEvent;
+            GameEvents.RaisePhaseChanged(CurrentPhase);
+            ResolveCameraController()?.TriggerShake(0.06f, 0.18f);
+            PlayAudio(AudioCueType.EnemyTelegraph);
+            PublishQteSnapshot();
+        }
+
+        private void TickTheftQte(float deltaTime)
+        {
+            if (activeQteNpc == null || activeQteNpc.Profile == null)
+            {
+                EndTheftQte(false);
+                return;
+            }
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard != null)
+            {
+                string pressed = null;
+                if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame) pressed = "up";
+                else if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) pressed = "right";
+                else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame) pressed = "down";
+                else if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) pressed = "left";
+                if (pressed != null)
+                {
+                    SubmitTheftQteDirection(pressed);
+                    return;
+                }
+            }
+            qteTimeRemaining -= deltaTime;
+            if (qteTimeRemaining <= 0f) EndTheftQte(false);
+            else PublishQteSnapshotValues();
+        }
+
+        public bool SubmitTheftQteDirection(string direction)
+        {
+            if (CurrentPhase != GamePhase.TheftQuickTimeEvent || activeQteNpc == null || string.IsNullOrEmpty(direction))
+                return false;
+            if (!string.Equals(direction, activeQteDirections[qteBeat], StringComparison.Ordinal))
+            {
+                EndTheftQte(false);
+                return true;
+            }
+            qteBeat++;
+            if (qteBeat >= activeQteDirections.Length) EndTheftQte(true);
+            else
+            {
+                qteTimeRemaining = QteBeatSeconds;
+                PublishQteSnapshot();
+            }
+            return true;
+        }
+
+        private void EndTheftQte(bool succeeded)
+        {
+            if (qteCompleting) return;
+            qteCompleting = true;
+            TownNpcAgent target = activeQteNpc;
+            activeQteNpc = null;
+            GameEvents.RaiseTheftQteUpdated(default);
+            playerController?.SetMovementLocked(false);
+            CurrentPhase = GamePhase.TownExploration;
+            GameEvents.RaisePhaseChanged(CurrentPhase);
+            if (succeeded && target != null && target.Profile != null)
+            {
+                playerController?.PlayStealthGesture(StealthActionType.Pickpocket);
+                StealAttemptOutcome outcome = stealthExtractionController.AttemptPickpocket(
+                    target, playerController.WorldPosition, playerController.Forward, playerController.VisionRangeMultiplier,
+                    ResolveTownConfig(), out MindReadLogEntry entry, out bool created);
+                if (created)
+                {
+                    collectedIntel.Add(entry);
+                    if (entry.tier == MindReadTier.Tier2Personal && target.Profile.role == NpcRole.Spy)
+                    {
+                        spyIdentified = true;
+                        identifiedSpyName = target.Profile.displayName ?? string.Empty;
+                    }
+                    GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
+                }
+                if (outcome == StealAttemptOutcome.FailedCaughtLooking) StartCivilianOrSpyResponse(target);
+            }
+            else if (target != null)
+            {
+                target.TriggerAlertToward(playerController != null ? playerController.WorldPosition : Vector3.zero);
+                StartCivilianOrSpyResponse(target);
+            }
+        }
+
+        private void PublishQteSnapshot()
+        {
+            if (activeQteNpc == null) return;
+            string direction = activeQteDirections[qteBeat];
+            string keyHint = direction == "up" ? "W / Up" : direction == "right" ? "D / Right" :
+                direction == "down" ? "S / Down" : "A / Left";
+            GameEvents.RaiseWhisperMessage(new WhisperMessage
+            {
+                speaker = "\u0e08\u0e31\u0e07\u0e2b\u0e27\u0e30\u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32",
+                text = $"\u0e01\u0e14 {keyHint} \u0e43\u0e2b\u0e49\u0e15\u0e23\u0e07\u0e08\u0e31\u0e07\u0e2b\u0e27\u0e30 ({qteBeat + 1}/3)",
+                isWarning = true,
+                durationSeconds = QteBeatSeconds
+            });
+            PublishQteSnapshotValues();
+            ResolveCameraController()?.TriggerShake(0.025f, 0.08f);
+        }
+
+        private void PublishQteSnapshotValues()
+        {
+            if (activeQteNpc == null) return;
+            GameEvents.RaiseTheftQteUpdated(new TheftQteSnapshot
+            {
+                isActive = true, targetNpcId = activeQteNpc.Profile.npcId,
+                targetName = activeQteNpc.Profile.displayName, beatIndex = qteBeat + 1,
+                beatCount = activeQteDirections.Length, expectedDirection = activeQteDirections[qteBeat],
+                bindingLabel = activeQteDirections[qteBeat], timeRemaining = qteTimeRemaining
+            });
+        }
+        private void StartCivilianOrSpyResponse(TownNpcAgent npc)
+        {
+            if (npc == null || npc.Profile == null) return;
+            if (npc.Profile.role == NpcRole.Spy)
+            {
+                TriggerLoss(GameEndReason.MissionFailed, "\u0e2a\u0e32\u0e22\u0e25\u0e31\u0e1a\u0e08\u0e31\u0e1a\u0e04\u0e38\u0e13\u0e44\u0e14\u0e49 \u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e25\u0e49\u0e21\u0e40\u0e2b\u0e25\u0e27");
+                return;
+            }
+            if (successfulEscapes >= PoliceEscapeLimit)
+            {
+                    TriggerLoss(GameEndReason.MissionFailed, "\u0e15\u0e33\u0e23\u0e27\u0e08\u0e08\u0e31\u0e1a\u0e04\u0e38\u0e13\u0e44\u0e14\u0e49\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e01\u0e32\u0e23\u0e44\u0e25\u0e48\u0e25\u0e48\u0e32 \u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e25\u0e49\u0e21\u0e40\u0e2b\u0e25\u0e27");
+                return;
+            }
+            policeReportNpc = npc;
+            policePursuitActive = true;
+            pursuitEscapeProgress = pursuitSnapshotTimer = 0f;
+            playerController?.SetMovementLocked(false);
+            CurrentPhase = GamePhase.PolicePursuit;
+            GameEvents.RaisePhaseChanged(CurrentPhase);
+            GameEvents.RaiseWhisperMessage(new WhisperMessage
+            {
+                speaker = "\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19", text = $"{npc.Profile.displayName} \u0e41\u0e08\u0e49\u0e07\u0e15\u0e33\u0e23\u0e27\u0e08\u0e41\u0e25\u0e49\u0e27! \u0e2b\u0e19\u0e35\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e2a\u0e32\u0e22\u0e15\u0e32\u0e15\u0e33\u0e23\u0e27\u0e08\u0e43\u0e2b\u0e49\u0e44\u0e14\u0e49",
+                isWarning = true, durationSeconds = 5f
+            });
+            PublishPursuitSnapshot(0f, false, float.MaxValue);
+        }
+
+        private void TickPolicePursuit(float deltaTime)
+        {
+            bool seen = false;
+            float nearestDistance = float.MaxValue;
+            Vector3 playerPos = playerController != null ? playerController.WorldPosition : Vector3.zero;
+            float crouch = playerController != null ? playerController.VisionRangeMultiplier : 1f;
+            for (int i = 0; i < npcAgents.Length; i++)
+            {
+                TownNpcAgent officer = npcAgents[i];
+                if (officer == null || officer == policeReportNpc || officer.IsEliminated) continue;
+                float distance = Vector3.Distance(playerPos, officer.WorldPosition);
+                if (distance < nearestDistance) nearestDistance = distance;
+                if (officer.IsPointInVisionCone(playerPos, crouch)) seen = true;
+                if (distance <= 1.25f)
+                {
+                    TriggerLoss(GameEndReason.MissionFailed, "\u0e15\u0e33\u0e23\u0e27\u0e08\u0e08\u0e31\u0e1a\u0e04\u0e38\u0e13\u0e44\u0e14\u0e49\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e01\u0e32\u0e23\u0e44\u0e25\u0e48\u0e25\u0e48\u0e32 \u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e25\u0e49\u0e21\u0e40\u0e2b\u0e25\u0e27");
+                    return;
+                }
+            }
+            pursuitEscapeProgress = seen ? 0f : pursuitEscapeProgress + deltaTime;
+            pursuitSnapshotTimer += deltaTime;
+            if (pursuitEscapeProgress >= PoliceEscapeSeconds)
+            {
+                successfulEscapes++;
+                policePursuitActive = false;
+                policeReportNpc = null;
+                pursuitEscapeProgress = 0f;
+                CurrentPhase = GamePhase.TownExploration;
+                GameEvents.RaisePhaseChanged(CurrentPhase);
+                GameEvents.RaisePolicePursuitUpdated(default);
+                GameEvents.RaiseWhisperMessage(new WhisperMessage
+                {
+                    speaker = "\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19", text = $"\u0e2b\u0e19\u0e35\u0e15\u0e33\u0e23\u0e27\u0e08\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 ({successfulEscapes}/{PoliceEscapeLimit}) \u0e01\u0e25\u0e31\u0e1a\u0e44\u0e1b\u0e17\u0e33\u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e15\u0e48\u0e2d\u0e44\u0e14\u0e49",
+                    durationSeconds = 4f
+                });
+                return;
+            }
+            if (pursuitSnapshotTimer >= 0.1f)
+            {
+                pursuitSnapshotTimer = 0f;
+                PublishPursuitSnapshot(pursuitEscapeProgress, seen, nearestDistance);
+            }
+        }
+
+        private void PublishPursuitSnapshot(float progress, bool seen, float nearestDistance)
+        {
+            GameEvents.RaisePolicePursuitUpdated(new PolicePursuitSnapshot
+            {
+                isActive = policePursuitActive,
+                sourceNpcId = policeReportNpc != null && policeReportNpc.Profile != null ? policeReportNpc.Profile.npcId : string.Empty,
+                sourceName = policeReportNpc != null && policeReportNpc.Profile != null ? policeReportNpc.Profile.displayName : string.Empty,
+                successfulEscapes = successfulEscapes, escapeLimit = PoliceEscapeLimit,
+                escapeProgress = progress, escapeDuration = PoliceEscapeSeconds,
+                nearestOfficerDistance = nearestDistance, underOfficerSight = seen
+            });
         }
 
         public void HandlePublicCombatViolation()
@@ -878,10 +1273,7 @@ namespace MindGame.Gameplay
                 return;
             }
 
-            string who = npc != null && npc.Profile != null ? npc.Profile.displayName : "A resident";
-            TriggerLoss(
-                GameEndReason.SuspicionMaxed,
-                $"{who} reached 100% Suspicion! Security alert triggered.");
+            StartCivilianOrSpyResponse(npc);
         }
 
         public void CompleteAlleyCombat(bool playerWon)
@@ -905,9 +1297,13 @@ namespace MindGame.Gameplay
             {
                 TriggerLoss(
                     GameEndReason.KilledCivilian,
-                    $"You killed an innocent civilian ({activeCombatNpc.Profile.displayName}) in the Back Alley!");
+                    $"Wrong target eliminated ({activeCombatNpc.Profile.displayName} was an innocent civilian)! The real enemy spy escaped and transmitted the intelligence!");
                 return;
             }
+
+            string eliminatedSpyDisplayName = activeCombatNpc != null && activeCombatNpc.Profile != null
+                ? activeCombatNpc.Profile.displayName
+                : string.Empty;
 
             activeCombatNpc?.MarkEliminated();
             activeCombatNpc = null;
@@ -917,20 +1313,81 @@ namespace MindGame.Gameplay
             if (SpiesEliminatedCount >= Mathf.Max(1, TotalSpiesCount))
             {
                 backroomCombatController?.StopCombat();
-                HasActiveOperation = false;
-                CurrentPhase = GamePhase.GameOverWin;
-                PlayAudio(AudioCueType.Victory);
+                ResolveCombatVisual()?.ResetVisuals();
+                ResolveDoor()?.SetDoorState(false, true);
+
+                CombatConfigSO combatCfg = ResolveCombatConfig();
+                Vector3 playerAlleyPos = alleyPlayerSpawnPoint != null
+                    ? alleyPlayerSpawnPoint.position
+                    : combatCfg.alleyPlayerSpawn;
+                Vector3 toDrop = AlleyDeadDropPosition - playerAlleyPos;
+                toDrop.y = 0f;
+                float yawToDeadDrop = toDrop.sqrMagnitude > 0.0001f
+                    ? Mathf.Atan2(toDrop.x, toDrop.z) * Mathf.Rad2Deg
+                    : 90f;
+
+                if (playerController != null)
+                {
+                    playerController.SetAlleyGateUnlocked(false);
+                    playerController.SetConfinedToBackAlley(true);
+                    playerController.SetCrouching(false);
+                    playerController.SetActingCasual(false);
+                    playerController.TeleportTo(playerAlleyPos, yawToDeadDrop);
+                    playerController.SetMovementLocked(false);
+                }
+
+                ITownCameraController cam = ResolveCameraController();
+                if (cam != null)
+                {
+                    if (playerController != null)
+                    {
+                        cam.SetExploreTarget(playerController.PlayerTransform);
+                    }
+
+                    cam.ExitAlleyCombatFraming();
+                    cam.SetCameraInputEnabled(true);
+                }
+
+                ResolveCinematicCamera()?.ExitCinematicToExplore();
+
+                string spyName = !string.IsNullOrEmpty(eliminatedSpyDisplayName)
+                    ? eliminatedSpyDisplayName
+                    : (!string.IsNullOrEmpty(identifiedSpyName) ? identifiedSpyName : "Enemy Spy");
+
+                CurrentZone = GameZone.BackAlley;
+                CurrentPhase = GamePhase.PlantingFakeIntel;
+                pausedOperationPhase = GamePhase.PlantingFakeIntel;
+                currentFakeIntelSnapshot = new FakeIntelStageSnapshot
+                {
+                    isActive = true,
+                    eliminatedSpyName = spyName,
+                    packetTitle = FakeIntelPacketTitle,
+                    packetDescription = FakeIntelPacketDescription,
+                    isNearDeadDrop = false
+                };
+
                 GameEvents.RaisePhaseChanged(CurrentPhase);
-                GameEvents.RaiseMenuStateChanged(CurrentPhase);
-                GameEvents.RaiseGameEnded(
-                    true,
-                    GameEndReason.AllThreatsNeutralized,
-                    $"Mission Complete! Neutralized {SpiesEliminatedCount} spy threat(s) in the Back Alley without harming civilians.");
+                GameEvents.RaiseFakeIntelStageUpdated(currentFakeIntelSnapshot);
+                GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
+                GameEvents.RaiseWhisperMessage(new WhisperMessage
+                {
+                    speaker = "Command",
+                    text = "Spy neutralized! Walk to the Back Alley Dead-Drop [E] to plant FAKE intel.",
+                    isMindRead = false,
+                    isWarning = false,
+                    durationSeconds = 4.5f
+                });
                 return;
             }
 
             // Return to Town District if additional spies remain in future expansions
             backroomCombatController?.StopCombat();
+            policePursuitActive = false;
+            policeReportNpc = null;
+            activeQteNpc = null;
+            pursuitEscapeProgress = 0f;
+            GameEvents.RaiseTheftQteUpdated(default);
+            GameEvents.RaisePolicePursuitUpdated(default);
             ResolveCombatVisual()?.ResetVisuals();
             ResolveDoor()?.SetDoorState(false, true);
 
@@ -958,6 +1415,10 @@ namespace MindGame.Gameplay
             }
 
             backroomCombatController?.StopCombat();
+            activeEscortNpc = null;
+            ClearEscortSnapshotIfActive();
+            ClearFakeIntelSnapshotIfActive();
+            ClearAllNpcScrutiny();
 
             if (!string.IsNullOrEmpty(ActiveDialogueNpcId))
             {
@@ -975,10 +1436,20 @@ namespace MindGame.Gameplay
                 GameEvents.RaiseHeldShelfItemChanged(ShelfItemType.None);
             }
 
-            playerController?.SetMovementLocked(true);
+            if (playerController != null)
+            {
+                playerController.SetActingCasual(false);
+                playerController.SetConfinedToBackAlley(false);
+                playerController.SetAlleyGateUnlocked(false);
+                playerController.SetMovementLocked(true);
+            }
+
             HasActiveOperation = false;
+            pausedOperationPhase = GamePhase.TownExploration;
             CurrentPhase = GamePhase.GameOverLose;
             PlayAudio(AudioCueType.Defeat);
+            GameEvents.RaisePlayerCrouchChanged(false);
+            GameEvents.RaisePlayerActCasualChanged(false);
             GameEvents.RaiseDialogueOverlayUpdated(BuildClosedDialogueSnapshot());
             GameEvents.RaisePhaseChanged(CurrentPhase);
             GameEvents.RaiseMenuStateChanged(CurrentPhase);
@@ -1006,6 +1477,7 @@ namespace MindGame.Gameplay
 
             GameEvents.RaiseHeldShelfItemChanged(ShelfItemType.None);
             GameEvents.RaisePlayerCrouchChanged(false);
+            GameEvents.RaisePlayerActCasualChanged(false);
             GameEvents.RaiseDialogueOverlayUpdated(BuildClosedDialogueSnapshot());
             GameEvents.RaiseZoneChanged(CurrentZone);
             GameEvents.RaisePhaseChanged(CurrentPhase);
@@ -1017,23 +1489,31 @@ namespace MindGame.Gameplay
         public MissionStatusSnapshot GetMissionSnapshot()
         {
             int remaining = Mathf.Max(0, TotalSpiesCount - SpiesEliminatedCount);
-            string chapterPrefix = activeChapter != null ? $"CH.0{activeChapter.chapterNumber}: " : string.Empty;
+            string chapterPrefix = activeChapter != null ? $"\u0e1a\u0e17\u0e17\u0e35\u0e48 {activeChapter.chapterNumber:00}: " : string.Empty;
             string objective;
             if (CurrentPhase == GamePhase.GameOverWin)
             {
-                objective = $"{chapterPrefix}Spy neutralized — District secure.";
+                objective = $"{chapterPrefix}\u0e01\u0e33\u0e08\u0e31\u0e14\u0e2a\u0e32\u0e22\u0e25\u0e31\u0e1a\u0e41\u0e25\u0e30\u0e2a\u0e48\u0e07\u0e02\u0e48\u0e32\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e25\u0e2d\u0e21\u0e41\u0e25\u0e49\u0e27 \u0e40\u0e02\u0e15\u0e1b\u0e25\u0e2d\u0e14\u0e20\u0e31\u0e22";
+            }
+            else if (CurrentPhase == GamePhase.PlantingFakeIntel)
+            {
+                objective = $"{chapterPrefix}\u0e44\u0e1b\u0e22\u0e31\u0e07\u0e08\u0e38\u0e14\u0e2a\u0e48\u0e07\u0e02\u0e48\u0e32\u0e27\u0e43\u0e19\u0e15\u0e23\u0e2d\u0e01\u0e2b\u0e25\u0e31\u0e07\u0e1a\u0e49\u0e32\u0e19 [E] \u0e40\u0e1e\u0e37\u0e48\u0e2d\u0e2a\u0e48\u0e07\u0e02\u0e48\u0e32\u0e27\u0e01\u0e23\u0e2d\u0e07\u0e1b\u0e25\u0e2d\u0e21";
+            }
+            else if (CurrentPhase == GamePhase.LureLeadingToAlley)
+            {
+                objective = $"{chapterPrefix}\u0e1e\u0e32\u0e1c\u0e39\u0e49\u0e15\u0e49\u0e2d\u0e07\u0e2a\u0e07\u0e2a\u0e31\u0e22\u0e40\u0e14\u0e34\u0e19\u0e44\u0e1b\u0e22\u0e31\u0e07\u0e15\u0e23\u0e2d\u0e01\u0e2b\u0e25\u0e31\u0e07\u0e1a\u0e49\u0e32\u0e19\u0e01\u0e48\u0e2d\u0e19\u0e04\u0e27\u0e32\u0e21\u0e23\u0e30\u0e41\u0e27\u0e07\u0e16\u0e36\u0e07 100";
             }
             else if (CurrentPhase == GamePhase.AlleyCombat)
             {
-                objective = $"{chapterPrefix}Neutralize the suspect in Back Alley 1v1 combat.";
+                objective = $"{chapterPrefix}\u0e40\u0e2d\u0e32\u0e0a\u0e19\u0e30\u0e1c\u0e39\u0e49\u0e15\u0e49\u0e2d\u0e07\u0e2a\u0e07\u0e2a\u0e31\u0e22\u0e43\u0e19\u0e01\u0e32\u0e23\u0e15\u0e48\u0e2d\u0e2a\u0e39\u0e49\u0e15\u0e31\u0e27\u0e15\u0e48\u0e2d\u0e15\u0e31\u0e27\u0e17\u0e35\u0e48\u0e15\u0e23\u0e2d\u0e01\u0e2b\u0e25\u0e31\u0e07\u0e1a\u0e49\u0e32\u0e19";
             }
             else if (spyIdentified)
             {
-                objective = $"{chapterPrefix}Spy identified ({identifiedSpyName}) — Lure into the Back Alley.";
+                objective = $"{chapterPrefix}\u0e23\u0e30\u0e1a\u0e38\u0e15\u0e31\u0e27\u0e2a\u0e32\u0e22\u0e25\u0e31\u0e1a\u0e44\u0e14\u0e49 ({identifiedSpyName}) — \u0e25\u0e48\u0e2d\u0e41\u0e25\u0e30\u0e1e\u0e32\u0e44\u0e1b\u0e22\u0e31\u0e07\u0e15\u0e23\u0e2d\u0e01\u0e2b\u0e25\u0e31\u0e07\u0e1a\u0e49\u0e32\u0e19";
             }
             else
             {
-                objective = $"{chapterPrefix}Observe crowd & sneak behind ([F]/[R]) to expose the Spy.";
+                objective = $"{chapterPrefix}\u0e2a\u0e31\u0e07\u0e40\u0e01\u0e15\u0e0a\u0e32\u0e27\u0e40\u0e21\u0e37\u0e2d\u0e07 \u0e40\u0e01\u0e47\u0e1a\u0e40\u0e2a\u0e49\u0e19\u0e1c\u0e21 [F] \u0e43\u0e0a\u0e49\u0e17\u0e48\u0e32\u0e17\u0e35\u0e40\u0e1b\u0e47\u0e19\u0e18\u0e23\u0e23\u0e21\u0e0a\u0e32\u0e15\u0e34 [Space] \u0e41\u0e25\u0e30\u0e40\u0e1b\u0e34\u0e14\u0e42\u0e1b\u0e07\u0e2a\u0e32\u0e22\u0e25\u0e31\u0e1a";
             }
 
             return new MissionStatusSnapshot
@@ -1050,6 +1530,129 @@ namespace MindGame.Gameplay
         public IReadOnlyList<MindReadLogEntry> GetCollectedIntel()
         {
             return collectedIntel;
+        }
+
+        public EscortStatusSnapshot GetEscortSnapshot()
+        {
+            return currentEscortSnapshot;
+        }
+
+        public PostPluckScrutinySnapshot GetScrutinySnapshot()
+        {
+            if (npcAgents != null)
+            {
+                for (int i = 0; i < npcAgents.Length; i++)
+                {
+                    TownNpcAgent agent = npcAgents[i];
+                    if (agent != null && agent.CurrentScrutinySnapshot.isActive)
+                    {
+                        return agent.CurrentScrutinySnapshot;
+                    }
+                }
+            }
+
+            return default;
+        }
+
+        public FakeIntelStageSnapshot GetFakeIntelSnapshot()
+        {
+            return currentFakeIntelSnapshot;
+        }
+
+        public void SetPlayerActingCasual(bool actingCasual)
+        {
+            playerController?.SetActingCasual(actingCasual);
+        }
+
+        public void SetResidentIntelVerdict(string npcId, IntelVerdictTag verdict)
+        {
+            if (string.IsNullOrEmpty(npcId))
+            {
+                return;
+            }
+
+            for (int i = 0; i < verdictCount; i++)
+            {
+                if (string.Equals(verdictNpcIds[i], npcId, StringComparison.Ordinal))
+                {
+                    verdictTags[i] = verdict;
+                    GameEvents.RaiseIntelVerdictTagged(npcId, verdict);
+                    return;
+                }
+            }
+
+            if (verdictCount < MaxTrackedVerdicts)
+            {
+                verdictNpcIds[verdictCount] = npcId;
+                verdictTags[verdictCount] = verdict;
+                verdictCount++;
+                GameEvents.RaiseIntelVerdictTagged(npcId, verdict);
+            }
+        }
+
+        public IntelVerdictTag GetResidentIntelVerdict(string npcId)
+        {
+            if (string.IsNullOrEmpty(npcId))
+            {
+                return IntelVerdictTag.Unverified;
+            }
+
+            for (int i = 0; i < verdictCount; i++)
+            {
+                if (string.Equals(verdictNpcIds[i], npcId, StringComparison.Ordinal))
+                {
+                    return verdictTags[i];
+                }
+            }
+
+            return IntelVerdictTag.Unverified;
+        }
+
+        public void SetPlayerNearDeadDrop(bool isNear)
+        {
+            if (CurrentPhase != GamePhase.PlantingFakeIntel || !currentFakeIntelSnapshot.isActive)
+            {
+                return;
+            }
+
+            if (currentFakeIntelSnapshot.isNearDeadDrop == isNear)
+            {
+                return;
+            }
+
+            currentFakeIntelSnapshot.isNearDeadDrop = isNear;
+            GameEvents.RaiseFakeIntelStageUpdated(currentFakeIntelSnapshot);
+        }
+
+        public void TransmitFakeIntel()
+        {
+            if (CurrentPhase != GamePhase.PlantingFakeIntel)
+            {
+                return;
+            }
+
+            ClearFakeIntelSnapshotIfActive();
+
+            if (playerController != null)
+            {
+                playerController.SetActingCasual(false);
+                playerController.SetConfinedToBackAlley(false);
+                playerController.SetMovementLocked(true);
+            }
+
+            PlayAudio(AudioCueType.FakeIntelSent);
+            PlayAudio(AudioCueType.Victory);
+
+            HasActiveOperation = false;
+            pausedOperationPhase = GamePhase.TownExploration;
+            CurrentPhase = GamePhase.GameOverWin;
+            GameEvents.RaisePhaseChanged(CurrentPhase);
+            GameEvents.RaiseMenuStateChanged(CurrentPhase);
+            GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
+            GameEvents.RaiseGameEnded(
+                true,
+                GameEndReason.AllThreatsNeutralized,
+                "Mission Complete! Enemy spy neutralized AND fake intelligence planted to enemy command!");
         }
 
         private void EnterBootMainMenu()
@@ -1072,6 +1675,7 @@ namespace MindGame.Gameplay
 
             GameEvents.RaiseHeldShelfItemChanged(ShelfItemType.None);
             GameEvents.RaisePlayerCrouchChanged(false);
+            GameEvents.RaisePlayerActCasualChanged(false);
             GameEvents.RaiseDialogueOverlayUpdated(BuildClosedDialogueSnapshot());
             GameEvents.RaiseZoneChanged(CurrentZone);
             GameEvents.RaisePhaseChanged(CurrentPhase);
@@ -1092,6 +1696,14 @@ namespace MindGame.Gameplay
             collectedIntel.Clear();
             townNpcInterfaces.Clear();
             activeCombatNpc = null;
+            activeEscortNpc = null;
+            successfulEscapes = 0;
+            policePursuitActive = false;
+            policeReportNpc = null;
+            activeQteNpc = null;
+            pursuitEscapeProgress = 0f;
+            GameEvents.RaiseTheftQteUpdated(default);
+            GameEvents.RaisePolicePursuitUpdated(default);
             ActiveDialogueNpcId = string.Empty;
             IsShowingLureBaits = false;
             activeDialogueLine = string.Empty;
@@ -1099,6 +1711,21 @@ namespace MindGame.Gameplay
             SpiesEliminatedCount = 0;
             spyIdentified = false;
             identifiedSpyName = string.Empty;
+            pausedOperationPhase = GamePhase.TownExploration;
+
+            escortElapsedSeconds = 0f;
+            escortMilestone50Sent = false;
+            escortMilestone75Sent = false;
+            escortSeparationWhisperCooldown = 0f;
+            escortSnapshotTimer = 0f;
+            lastEscortSuspicion = -1;
+            lastEscortTooFar = false;
+            lastEscortShady = false;
+
+            ClearEscortSnapshotIfActive();
+            ClearFakeIntelSnapshotIfActive();
+            ClearAllNpcScrutiny();
+            ClearVerdictTags();
 
             NpcQueueConfigSO townCfg = ResolveTownConfig();
             List<NpcProfileData> profiles = ResolveTownProfilesForChapter(townCfg, chapter);
@@ -1147,8 +1774,10 @@ namespace MindGame.Gameplay
             {
                 Vector3 spawnPos = playerSpawnPoint != null ? playerSpawnPoint.position : DefaultPlayerSpawn;
                 float spawnYaw = playerSpawnPoint != null ? playerSpawnPoint.eulerAngles.y : 0f;
+                playerController.SetConfinedToBackAlley(false);
                 playerController.SetAlleyGateUnlocked(false);
                 playerController.SetCrouching(false);
+                playerController.SetActingCasual(false);
                 playerController.SetHeldPropVisual(ShelfItemType.None);
                 playerController.TeleportTo(spawnPos, spawnYaw);
                 playerController.SetMovementLocked(lockPlayer);
@@ -1219,6 +1848,262 @@ namespace MindGame.Gameplay
                 activeDialogueLine = string.Empty;
                 GameEvents.RaiseDialogueOverlayUpdated(BuildClosedDialogueSnapshot());
             }
+        }
+
+        private void RecordPausedOperationPhaseIfApplicable()
+        {
+            if (CurrentPhase == GamePhase.TheftQuickTimeEvent ||
+                CurrentPhase == GamePhase.PolicePursuit ||
+                CurrentPhase == GamePhase.LureLeadingToAlley ||
+                CurrentPhase == GamePhase.AlleyCombat ||
+                CurrentPhase == GamePhase.PlantingFakeIntel)
+            {
+                pausedOperationPhase = CurrentPhase;
+            }
+            else if (CurrentPhase == GamePhase.TownExploration ||
+                     CurrentPhase == GamePhase.DialogueOverlay)
+            {
+                pausedOperationPhase = GamePhase.TownExploration;
+            }
+        }
+
+        private void TickEscortSession(float deltaTime)
+        {
+            TownNpcAgent npc = activeEscortNpc;
+            if (npc == null || npc.Profile == null || npc.IsEliminated)
+            {
+                ClearEscortSnapshotIfActive();
+                activeEscortNpc = null;
+                return;
+            }
+
+            NpcQueueConfigSO cfg = ResolveTownConfig();
+            escortElapsedSeconds += deltaTime;
+            escortSnapshotTimer += deltaTime;
+            if (escortSeparationWhisperCooldown > 0f)
+            {
+                escortSeparationWhisperCooldown = Mathf.Max(0f, escortSeparationWhisperCooldown - deltaTime);
+            }
+
+            float rate = cfg.escortBaseSuspicionRatePerSec + cfg.escortSuspicionAccelPerSec * escortElapsedSeconds;
+            Vector3 playerPos = playerController != null ? playerController.WorldPosition : npc.WorldPosition;
+            Vector3 npcPos = npc.WorldPosition;
+            float dx = playerPos.x - npcPos.x;
+            float dz = playerPos.z - npcPos.z;
+            float distSq = dx * dx + dz * dz;
+            float maxSep = cfg.escortMaxSeparationDistance > 0f ? cfg.escortMaxSeparationDistance : 5.5f;
+            bool isTooFar = distSq > maxSep * maxSep;
+            bool isShady = playerController != null && playerController.IsCrouching;
+            if (isTooFar || isShady)
+            {
+                rate *= cfg.escortSeparatedSuspicionMultiplier;
+            }
+
+            npc.AddContinuousSuspicion(rate * deltaTime, triggerSuspicionMaxed: true);
+            if (CurrentPhase != GamePhase.LureLeadingToAlley || activeEscortNpc == null)
+            {
+                return;
+            }
+
+            if (!escortMilestone75Sent && npc.Suspicion >= 75)
+            {
+                escortMilestone75Sent = true;
+                escortMilestone50Sent = true;
+                PlayAudio(AudioCueType.SuspicionAlert);
+                GameEvents.RaiseWhisperMessage(new WhisperMessage
+                {
+                    speaker = npc.Profile.displayName,
+                    text = EscortMilestone75Text,
+                    isMindRead = false,
+                    isWarning = true,
+                    durationSeconds = 3.8f
+                });
+            }
+            else if (!escortMilestone50Sent && npc.Suspicion >= 50)
+            {
+                escortMilestone50Sent = true;
+                GameEvents.RaiseWhisperMessage(new WhisperMessage
+                {
+                    speaker = npc.Profile.displayName,
+                    text = EscortMilestone50Text,
+                    isMindRead = false,
+                    isWarning = true,
+                    durationSeconds = 3.5f
+                });
+            }
+
+            if (isTooFar && escortSeparationWhisperCooldown <= 0f)
+            {
+                escortSeparationWhisperCooldown = 3.5f;
+                GameEvents.RaiseWhisperMessage(new WhisperMessage
+                {
+                    speaker = EscortWhisperSpeaker,
+                    text = EscortTooFarText,
+                    isMindRead = false,
+                    isWarning = true,
+                    durationSeconds = 3.2f
+                });
+            }
+
+            float entryPlayerX = cfg.alleyEntryPlayerX > 0f ? cfg.alleyEntryPlayerX : 13.8f;
+            float entryNpcX = cfg.alleyEntryNpcX > 0f ? cfg.alleyEntryNpcX : 13.6f;
+            if (playerPos.x >= entryPlayerX && npcPos.x >= entryNpcX)
+            {
+                CompleteEscortAndEnterAlleyCombat();
+                return;
+            }
+
+            float distToGate = ComputeDistanceToAlleyGate(cfg, playerPos);
+            PublishEscortSnapshot(npc, rate, isTooFar, isShady, distToGate, force: false);
+        }
+
+        private void CompleteEscortAndEnterAlleyCombat()
+        {
+            TownNpcAgent npc = activeEscortNpc;
+            activeEscortNpc = null;
+            ClearEscortSnapshotIfActive();
+
+            if (npc == null || npc.Profile == null)
+            {
+                return;
+            }
+
+            IDoorController door = ResolveDoor();
+            door?.SetDoorState(false, true);
+            PlayAudio(AudioCueType.DoorLock);
+
+            CombatConfigSO combatCfg = ResolveCombatConfig();
+            Vector3 playerAlleyPos = alleyPlayerSpawnPoint != null
+                ? alleyPlayerSpawnPoint.position
+                : combatCfg.alleyPlayerSpawn;
+            Vector3 enemyAlleyPos = alleyEnemySpawnPoint != null
+                ? alleyEnemySpawnPoint.position
+                : combatCfg.alleyEnemySpawn;
+
+            if (playerController != null)
+            {
+                playerController.SetCrouching(false);
+                playerController.SetActingCasual(false);
+                playerController.SetConfinedToBackAlley(false);
+                playerController.SetAlleyGateUnlocked(true);
+                playerController.TeleportTo(playerAlleyPos, 90f);
+                playerController.SetAlleyGateUnlocked(false);
+                playerController.SetMovementLocked(true);
+            }
+
+            activeCombatNpc = npc;
+            npc.EnterAlleyCombat(enemyAlleyPos);
+            backroomCombatController?.PositionCombatantsAtSpawns(playerAlleyPos, enemyAlleyPos);
+
+            CurrentZone = GameZone.BackAlley;
+            GameEvents.RaiseZoneChanged(CurrentZone);
+
+            ResolveCameraController()?.EnterAlleyCombatFraming();
+
+            CurrentPhase = GamePhase.AlleyCombat;
+            pausedOperationPhase = GamePhase.AlleyCombat;
+            GameEvents.RaisePhaseChanged(CurrentPhase);
+            GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
+            backroomCombatController?.StartCombat(npc.Profile, npc.HasTier3CombatBuff);
+        }
+
+        private void PublishEscortSnapshot(
+            TownNpcAgent npc,
+            float rate,
+            bool isTooFar,
+            bool isShady,
+            float distToGate,
+            bool force)
+        {
+            if (!force &&
+                currentEscortSnapshot.isActive &&
+                lastEscortSuspicion == npc.Suspicion &&
+                lastEscortTooFar == isTooFar &&
+                lastEscortShady == isShady &&
+                escortSnapshotTimer < 0.1f)
+            {
+                return;
+            }
+
+            escortSnapshotTimer = 0f;
+            lastEscortSuspicion = npc.Suspicion;
+            lastEscortTooFar = isTooFar;
+            lastEscortShady = isShady;
+
+            currentEscortSnapshot = new EscortStatusSnapshot
+            {
+                isActive = true,
+                npcId = npc.Profile != null ? npc.Profile.npcId : string.Empty,
+                npcName = npc.Profile != null ? npc.Profile.displayName : string.Empty,
+                suspicion = npc.Suspicion,
+                elapsedSeconds = escortElapsedSeconds,
+                currentRatePerSec = rate,
+                isTooFar = isTooFar,
+                isPlayerActingShady = isShady,
+                distanceToGate = distToGate
+            };
+
+            GameEvents.RaiseEscortStatusChanged(currentEscortSnapshot);
+        }
+
+        private void ClearEscortSnapshotIfActive()
+        {
+            if (currentEscortSnapshot.isActive)
+            {
+                currentEscortSnapshot = default;
+                GameEvents.RaiseEscortStatusChanged(currentEscortSnapshot);
+            }
+        }
+
+        private void ClearFakeIntelSnapshotIfActive()
+        {
+            if (currentFakeIntelSnapshot.isActive)
+            {
+                currentFakeIntelSnapshot = default;
+                GameEvents.RaiseFakeIntelStageUpdated(currentFakeIntelSnapshot);
+            }
+        }
+
+        private void ClearAllNpcScrutiny()
+        {
+            if (npcAgents == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < npcAgents.Length; i++)
+            {
+                npcAgents[i]?.ClearPostPluckScrutinyIfActive();
+            }
+        }
+
+        private void ClearVerdictTags()
+        {
+            for (int i = 0; i < verdictCount; i++)
+            {
+                string clearedId = verdictNpcIds[i];
+                verdictNpcIds[i] = null;
+                verdictTags[i] = IntelVerdictTag.Unverified;
+                if (!string.IsNullOrEmpty(clearedId))
+                {
+                    GameEvents.RaiseIntelVerdictTagged(clearedId, IntelVerdictTag.Unverified);
+                }
+            }
+
+            verdictCount = 0;
+        }
+
+        private static float ComputeDistanceToAlleyGate(NpcQueueConfigSO cfg, Vector3 playerPos)
+        {
+            float entryX = cfg != null && cfg.alleyEntryPlayerX > 0f ? cfg.alleyEntryPlayerX : 13.8f;
+            if (playerPos.x >= entryX)
+            {
+                return Mathf.Abs(playerPos.z);
+            }
+
+            float gx = entryX - playerPos.x;
+            float gz = -playerPos.z;
+            return Mathf.Sqrt(gx * gx + gz * gz);
         }
 
         private void RaiseBriefingWhisperForActiveChapter()

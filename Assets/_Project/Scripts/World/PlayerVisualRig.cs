@@ -33,6 +33,10 @@ namespace MindGame.World
         private ITownPlayerController playerController;
         private bool isCrouchingVisual;
         private float crouchBlend = -1f;
+        private bool isActingCasualVisual;
+        private float casualTimer;
+        private float casualBlend;
+        private bool casualPoseDirty;
 
         private ShelfItemType currentHeldProp = ShelfItemType.None;
         private StealthActionType activeGesture = StealthActionType.None;
@@ -42,9 +46,15 @@ namespace MindGame.World
         private Vector3 rightArmDefaultLocalPos;
         private Quaternion rightArmDefaultLocalRot = Quaternion.identity;
         private bool armDefaultCaptured;
+        private Quaternion headDefaultLocalRot = Quaternion.identity;
+        private bool headDefaultCaptured;
         private bool isVisibleInZone = true;
+        private GameZone currentZone = GameZone.TownDistrict;
+        private GamePhase currentPhase = GamePhase.TownExploration;
 
         public bool IsCrouchingVisual => isCrouchingVisual;
+        public bool IsActingCasualVisual => isActingCasualVisual;
+        public bool IsVisibleInZone => isVisibleInZone;
         public ShelfItemType CurrentHeldProp => currentHeldProp;
         public bool IsPlayingStealthGesture => gestureTimer > 0f;
         public StealthActionType ActiveStealthGesture => activeGesture;
@@ -52,7 +62,7 @@ namespace MindGame.World
         private void Awake()
         {
             ResolvePlayerController();
-            CaptureArmDefaultPose();
+            CaptureDefaultPoses();
             ApplyCrouchPose(0f);
             SetHeldPropVisual(ShelfItemType.None);
         }
@@ -62,6 +72,26 @@ namespace MindGame.World
             GameEvents.OnHeldShelfItemChanged += HandleHeldShelfItemChanged;
             GameEvents.OnStealthActionResolved += HandleStealthActionResolved;
             GameEvents.OnZoneChanged += HandleZoneChanged;
+            GameEvents.OnPhaseChanged += HandlePhaseChanged;
+            GameEvents.OnPlayerActCasualChanged += HandlePlayerActCasualChanged;
+
+            if (playerController == null)
+            {
+                ResolvePlayerController();
+            }
+
+            if (playerController != null)
+            {
+                isActingCasualVisual = playerController.IsActingCasual;
+                isCrouchingVisual = playerController.IsCrouching;
+            }
+
+            if (ServiceRegistry.TryGet(out ITownSessionController session))
+            {
+                currentZone = session.CurrentZone;
+                currentPhase = session.CurrentPhase;
+                RefreshVisibility();
+            }
         }
 
         private void OnDisable()
@@ -69,6 +99,8 @@ namespace MindGame.World
             GameEvents.OnHeldShelfItemChanged -= HandleHeldShelfItemChanged;
             GameEvents.OnStealthActionResolved -= HandleStealthActionResolved;
             GameEvents.OnZoneChanged -= HandleZoneChanged;
+            GameEvents.OnPhaseChanged -= HandlePhaseChanged;
+            GameEvents.OnPlayerActCasualChanged -= HandlePlayerActCasualChanged;
         }
 
         private void Update()
@@ -82,9 +114,19 @@ namespace MindGame.World
             if (playerController != null)
             {
                 isCrouchingVisual = playerController.IsCrouching;
+                bool controllerCasual = playerController.IsActingCasual;
+                if (controllerCasual != isActingCasualVisual)
+                {
+                    if (controllerCasual)
+                    {
+                        casualTimer = 0f;
+                    }
+
+                    isActingCasualVisual = controllerCasual;
+                }
             }
 
-            float targetBlend = isCrouchingVisual ? 1f : 0f;
+            float targetBlend = (isCrouchingVisual && !isActingCasualVisual) ? 1f : 0f;
             if (!Mathf.Approximately(crouchBlend, targetBlend))
             {
                 float current = crouchBlend < 0f ? targetBlend : crouchBlend;
@@ -116,7 +158,7 @@ namespace MindGame.World
                 }
                 else if (gestureDirty)
                 {
-                    if (armDefaultCaptured)
+                    if (!isActingCasualVisual && casualBlend <= 0f && armDefaultCaptured)
                     {
                         rightArmPivot.localPosition = rightArmDefaultLocalPos;
                         rightArmPivot.localRotation = rightArmDefaultLocalRot;
@@ -124,6 +166,65 @@ namespace MindGame.World
 
                     activeGesture = StealthActionType.None;
                     gestureDirty = false;
+                }
+            }
+
+            if (isActingCasualVisual)
+            {
+                casualTimer += dt;
+                casualBlend = Mathf.MoveTowards(casualBlend, 1f, 8f * dt);
+
+                if (headPivot != null)
+                {
+                    float glanceYaw = Mathf.Sin(casualTimer * 2.4f) * 28f * casualBlend;
+                    float headTilt = Mathf.Sin(casualTimer * 1.2f) * 4f * casualBlend;
+                    headPivot.localRotation = headDefaultLocalRot * Quaternion.Euler(-4f * casualBlend, glanceYaw, headTilt);
+                }
+
+                if (rightArmPivot != null && gestureTimer <= 0f)
+                {
+                    float armSway = Mathf.Sin(casualTimer * 1.8f) * 4f;
+                    rightArmPivot.localPosition = rightArmDefaultLocalPos + new Vector3(-0.07f * casualBlend, 0.04f * casualBlend, 0.10f * casualBlend);
+                    rightArmPivot.localRotation = rightArmDefaultLocalRot * Quaternion.Euler((-46f + armSway) * casualBlend, -16f * casualBlend, -22f * casualBlend);
+                }
+
+                casualPoseDirty = true;
+            }
+            else if (casualBlend > 0f || casualPoseDirty)
+            {
+                casualBlend = Mathf.MoveTowards(casualBlend, 0f, 10f * dt);
+                if (casualBlend > 0.001f)
+                {
+                    if (headPivot != null)
+                    {
+                        float glanceYaw = Mathf.Sin(casualTimer * 2.4f) * 28f * casualBlend;
+                        float headTilt = Mathf.Sin(casualTimer * 1.2f) * 4f * casualBlend;
+                        headPivot.localRotation = headDefaultLocalRot * Quaternion.Euler(-4f * casualBlend, glanceYaw, headTilt);
+                    }
+
+                    if (rightArmPivot != null && gestureTimer <= 0f)
+                    {
+                        rightArmPivot.localPosition = rightArmDefaultLocalPos + new Vector3(-0.07f * casualBlend, 0.04f * casualBlend, 0.10f * casualBlend);
+                        rightArmPivot.localRotation = rightArmDefaultLocalRot * Quaternion.Euler(-46f * casualBlend, -16f * casualBlend, -22f * casualBlend);
+                    }
+                }
+                else
+                {
+                    casualBlend = 0f;
+                    casualTimer = 0f;
+
+                    if (headPivot != null && headDefaultCaptured)
+                    {
+                        headPivot.localRotation = headDefaultLocalRot;
+                    }
+
+                    if (rightArmPivot != null && gestureTimer <= 0f && armDefaultCaptured)
+                    {
+                        rightArmPivot.localPosition = rightArmDefaultLocalPos;
+                        rightArmPivot.localRotation = rightArmDefaultLocalRot;
+                    }
+
+                    casualPoseDirty = false;
                 }
             }
         }
@@ -152,15 +253,36 @@ namespace MindGame.World
             visualRenderers = allVisualRenderers;
 
             armDefaultCaptured = false;
-            CaptureArmDefaultPose();
+            headDefaultCaptured = false;
+            CaptureDefaultPoses();
             isCrouchingVisual = false;
             crouchBlend = -1f;
             ApplyCrouchPose(0f);
 
+            isActingCasualVisual = false;
+            casualTimer = 0f;
+            casualBlend = 0f;
+            casualPoseDirty = false;
+
             gestureTimer = 0f;
             gestureDirty = false;
             activeGesture = StealthActionType.None;
+            currentZone = GameZone.TownDistrict;
+            currentPhase = GamePhase.TownExploration;
             isVisibleInZone = true;
+
+            if (visualRenderers != null)
+            {
+                for (int i = 0; i < visualRenderers.Length; i++)
+                {
+                    Renderer rend = visualRenderers[i];
+                    if (rend != null && !rend.enabled)
+                    {
+                        rend.enabled = true;
+                    }
+                }
+            }
+
             SetHeldPropVisual(ShelfItemType.None);
         }
 
@@ -170,6 +292,19 @@ namespace MindGame.World
         public void SetCrouchingVisual(bool crouching)
         {
             isCrouchingVisual = crouching;
+        }
+
+        /// <summary>
+        /// Sets the nonchalant Act Casual posture state manually (also synced from ITownPlayerController / GameEvents).
+        /// </summary>
+        public void SetActingCasualVisual(bool actingCasual)
+        {
+            if (actingCasual && !isActingCasualVisual)
+            {
+                casualTimer = 0f;
+            }
+
+            isActingCasualVisual = actingCasual;
         }
 
         /// <summary>
@@ -189,7 +324,7 @@ namespace MindGame.World
         /// </summary>
         public void PlayStealthGesture(StealthActionType action)
         {
-            CaptureArmDefaultPose();
+            CaptureDefaultPoses();
             activeGesture = action;
             if (action == StealthActionType.None)
             {
@@ -234,9 +369,35 @@ namespace MindGame.World
             }
         }
 
+        private void HandlePlayerActCasualChanged(bool actingCasual)
+        {
+            if (actingCasual && !isActingCasualVisual)
+            {
+                casualTimer = 0f;
+            }
+
+            isActingCasualVisual = actingCasual;
+        }
+
         private void HandleZoneChanged(GameZone zone)
         {
-            bool visible = zone == GameZone.TownDistrict || zone == GameZone.Checkpoint;
+            currentZone = zone;
+            RefreshVisibility();
+        }
+
+        private void HandlePhaseChanged(GamePhase phase)
+        {
+            currentPhase = phase;
+            RefreshVisibility();
+        }
+
+        private void RefreshVisibility()
+        {
+            bool isCombatPhase = currentPhase == GamePhase.AlleyCombat || currentPhase == GamePhase.BackroomCombat;
+            bool visible = !isCombatPhase &&
+                           (currentZone == GameZone.TownDistrict ||
+                            currentZone == GameZone.Checkpoint ||
+                            currentPhase == GamePhase.PlantingFakeIntel);
             isVisibleInZone = visible;
 
             if (visualRenderers != null)
@@ -272,16 +433,20 @@ namespace MindGame.World
             }
         }
 
-        private void CaptureArmDefaultPose()
+        private void CaptureDefaultPoses()
         {
-            if (armDefaultCaptured || rightArmPivot == null)
+            if (!armDefaultCaptured && rightArmPivot != null)
             {
-                return;
+                rightArmDefaultLocalPos = rightArmPivot.localPosition;
+                rightArmDefaultLocalRot = rightArmPivot.localRotation;
+                armDefaultCaptured = true;
             }
 
-            rightArmDefaultLocalPos = rightArmPivot.localPosition;
-            rightArmDefaultLocalRot = rightArmPivot.localRotation;
-            armDefaultCaptured = true;
+            if (!headDefaultCaptured && headPivot != null)
+            {
+                headDefaultLocalRot = headPivot.localRotation;
+                headDefaultCaptured = true;
+            }
         }
 
         private static void SetActiveIfChanged(GameObject target, bool active)

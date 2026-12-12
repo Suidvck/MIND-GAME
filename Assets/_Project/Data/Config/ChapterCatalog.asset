@@ -39,18 +39,18 @@ MonoBehaviour:
       cameraFov: 50
       optionalArtResourcePath: Art/Cutscene/Cutscene_01_Square
     - locationStamp: "PUBLIC PLAZA \xB7 STRICT NO-FIREARM ZONE"
-      narrationText: "Six citizens walk the square under watchful eyes. Do not draw
-        attention in front of them \u2014 crouch, distract them with cravings, and
-        approach unseen from behind."
+      narrationText: "Six citizens walk the square under watchful eyes. Do not stare
+        or tail inside sightlines for too long \u2014 and after plucking hair [F],
+        press [Space] to act casual before they turn."
       durationSeconds: 4
       cameraPosition: {x: 7.5, y: 4.2, z: -9.5}
       cameraLookAt: {x: -2, y: 1.2, z: 2.5}
       cameraFov: 48
       optionalArtResourcePath: Art/Cutscene/Cutscene_02_Crowd
     - locationStamp: "OLD FOUNDRY \xB7 EASTERN IRON GATE"
-      narrationText: Pluck a strand of hair [F] to read surface cravings, pickpocket
-        [R] for proof, then lure the spy alone behind the Iron Gate to finish the
-        job.
+      narrationText: "Analyze clues in [Tab] (REAL/FAKE), lure the spy, and walk
+        together into the Back Alley before suspicion peaks \u2014 defeat them and
+        plant FAKE intel at the dead-drop."
       durationSeconds: 4
       cameraPosition: {x: 8.5, y: 3, z: 3.8}
       cameraLookAt: {x: 13.5, y: 1.4, z: 0}
@@ -90,16 +90,17 @@ MonoBehaviour:
       cameraFov: 50
       optionalArtResourcePath: Art/Chapters/Ch2_WinterCourier
     - locationStamp: "NORTH-EAST PLAZA \xB7 HEIGHTENED VIGILANCE"
-      narrationText: Patrols scan wider across the freezing plaza. Wait out suspicion
-        in the shadows if spotted, and strike only when their backs are turned.
+      narrationText: Patrols scan wider and notice prolonged staring or tailing.
+        Pluck hair [F], immediately press [Space] to act casual on turnaround, and
+        cool suspicion out of sight.
       durationSeconds: 4
       cameraPosition: {x: 3, y: 3.6, z: 11.5}
       cameraLookAt: {x: 8.5, y: 1.3, z: 6.5}
       cameraFov: 48
       optionalArtResourcePath: Art/Cutscene/Cutscene_02_Crowd
     - locationStamp: "OLD FOUNDRY \xB7 DEAD-DROP RENDEZVOUS"
-      narrationText: Verify every cover story, expose the courier's cipher ribbon,
-        and settle matters behind the iron gate.
+      narrationText: Stamp REAL/FAKE intel in [Tab], walk the courier through the
+        eastern gate without stalling, neutralize the threat, and transmit FAKE disinformation.
       durationSeconds: 3.5
       cameraPosition: {x: 7, y: 3.2, z: -4.5}
       cameraLookAt: {x: 13, y: 1.4, z: 0}

@@ -57,16 +57,16 @@ namespace MindGame.Gameplay
                     npc != null && npc.Profile != null ? npc.Profile.npcId : string.Empty,
                     StealthActionType.PluckHair,
                     StealAttemptOutcome.InvalidState,
-                    "Cannot pluck hair right now.");
+                    "\u0e22\u0e31\u0e07\u0e40\u0e01\u0e47\u0e1a\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e2a\u0e49\u0e19\u0e1c\u0e21\u0e15\u0e2d\u0e19\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49");
                 return StealAttemptOutcome.InvalidState;
             }
 
             if (npc.HairPlucked)
             {
-                string alreadyMsg = $"Already extracted hair sample from {npc.Profile.displayName}.";
+                string alreadyMsg = $"\u0e40\u0e01\u0e47\u0e1a\u0e15\u0e31\u0e27\u0e2d\u0e22\u0e48\u0e32\u0e07\u0e40\u0e2a\u0e49\u0e19\u0e1c\u0e21\u0e08\u0e32\u0e01 {npc.Profile.displayName} \u0e41\u0e25\u0e49\u0e27";
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
-                    speaker = "Mind-Read",
+                    speaker = "\u0e2d\u0e48\u0e32\u0e19\u0e43\u0e08",
                     text = alreadyMsg,
                     isMindRead = false,
                     isWarning = false,
@@ -80,6 +80,11 @@ namespace MindGame.Gameplay
                 return StealAttemptOutcome.AlreadyStolen;
             }
 
+            if (sessionController != null && sessionController.PlayerController != null)
+            {
+                sessionController.PlayerController.SetActingCasual(false);
+            }
+
             float reach = cfg != null ? cfg.stealthReachRange : 2.25f;
             bool isBehind = npc.IsPointInBehindStealthArc(playerPos, reach);
             bool inVision = npc.IsPointInVisionCone(playerPos, crouchMultiplier);
@@ -87,7 +92,7 @@ namespace MindGame.Gameplay
             if (!isBehind || inVision)
             {
                 int penalty = cfg != null ? cfg.caughtPluckHairSuspicion : 25;
-                string caughtMsg = $"{npc.Profile.displayName} caught you reaching! (+{penalty} Suspicion)";
+                string caughtMsg = $"{npc.Profile.displayName} \u0e08\u0e31\u0e1a\u0e44\u0e14\u0e49\u0e27\u0e48\u0e32\u0e04\u0e38\u0e13\u0e40\u0e2d\u0e37\u0e49\u0e2d\u0e21\u0e21\u0e37\u0e2d\u0e44\u0e1b\u0e2b\u0e32! (+{penalty} \u0e23\u0e30\u0e41\u0e27\u0e07)";
 
                 npc.TriggerAlertToward(playerPos);
                 PlayAudio(AudioCueType.SuspicionAlert);
@@ -110,7 +115,7 @@ namespace MindGame.Gameplay
 
             string sampleName = !string.IsNullOrEmpty(npc.Profile.hairSampleName)
                 ? npc.Profile.hairSampleName
-                : (npc.Profile.tier1Item != null ? npc.Profile.tier1Item.itemName : "Hair Strand");
+                : (npc.Profile.tier1Item != null ? npc.Profile.tier1Item.itemName : "\u0e40\u0e2a\u0e49\u0e19\u0e1c\u0e21");
             string mindText = !string.IsNullOrEmpty(npc.Profile.hairMindReadText)
                 ? npc.Profile.hairMindReadText
                 : (npc.Profile.tier1Item != null ? npc.Profile.tier1Item.mindReadText : string.Empty);
@@ -125,7 +130,7 @@ namespace MindGame.Gameplay
                 tier = MindReadTier.Tier1Surface,
                 itemName = sampleName,
                 mindReadText = mindText,
-                statusTag = "TIER 1 - CRAVING (HAIR)",
+                statusTag = "\u0e23\u0e30\u0e14\u0e31\u0e1a 1 - \u0e04\u0e27\u0e32\u0e21\u0e15\u0e49\u0e2d\u0e07\u0e01\u0e32\u0e23 (\u0e40\u0e2a\u0e49\u0e19\u0e1c\u0e21)",
                 sourceAction = StealthActionType.PluckHair
             };
             entryCreated = true;
@@ -133,7 +138,7 @@ namespace MindGame.Gameplay
             GameEvents.RaiseMindReadLogAdded(createdEntry);
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
-                speaker = $"Mind-Read ({npc.Profile.displayName})",
+                speaker = $"\u0e2d\u0e48\u0e32\u0e19\u0e43\u0e08 ({npc.Profile.displayName})",
                 text = mindText,
                 isMindRead = true,
                 isWarning = false,
@@ -143,7 +148,13 @@ namespace MindGame.Gameplay
                 npc.Profile.npcId,
                 StealthActionType.PluckHair,
                 StealAttemptOutcome.Success,
-                $"Plucked {sampleName}");
+                $"เก็บตัวอย่าง {sampleName} แล้ว");
+
+            float scrutinyDuration = cfg != null && cfg.postPluckScrutinyDuration > 0f
+                ? cfg.postPluckScrutinyDuration
+                : 3.2f;
+            npc.TriggerPostPluckTurnAround(playerPos, scrutinyDuration);
+            PlayAudio(AudioCueType.NpcStartledTurn);
 
             return StealAttemptOutcome.Success;
         }
@@ -186,16 +197,16 @@ namespace MindGame.Gameplay
                     npc != null && npc.Profile != null ? npc.Profile.npcId : string.Empty,
                     StealthActionType.Pickpocket,
                     StealAttemptOutcome.InvalidState,
-                    "Cannot pickpocket right now.");
+                    "\u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32\u0e15\u0e2d\u0e19\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e44\u0e14\u0e49");
                 return StealAttemptOutcome.InvalidState;
             }
 
             if (npc.PocketEvidenceStolen && npc.WeaponIntelStolen)
             {
-                string doneMsg = $"All pocket intel already stolen from {npc.Profile.displayName}.";
+                string doneMsg = $"\u0e02\u0e42\u0e21\u0e22\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e43\u0e19\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32\u0e02\u0e2d\u0e07 {npc.Profile.displayName} \u0e04\u0e23\u0e1a\u0e41\u0e25\u0e49\u0e27";
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
-                    speaker = "Pickpocket",
+                        speaker = "\u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32",
                     text = doneMsg,
                     isMindRead = false,
                     isWarning = false,
@@ -209,6 +220,11 @@ namespace MindGame.Gameplay
                 return StealAttemptOutcome.AlreadyStolen;
             }
 
+            if (sessionController != null && sessionController.PlayerController != null)
+            {
+                sessionController.PlayerController.SetActingCasual(false);
+            }
+
             float reach = cfg != null ? cfg.stealthReachRange : 2.25f;
             bool isBehind = npc.IsPointInBehindStealthArc(playerPos, reach);
             bool inVision = npc.IsPointInVisionCone(playerPos, crouchMultiplier);
@@ -216,7 +232,7 @@ namespace MindGame.Gameplay
             if (!isBehind || inVision)
             {
                 int penalty = cfg != null ? cfg.caughtPickpocketSuspicion : 35;
-                string caughtMsg = $"{npc.Profile.displayName} caught your hand! (+{penalty} Suspicion)";
+                string caughtMsg = $"{npc.Profile.displayName} \u0e08\u0e31\u0e1a\u0e21\u0e37\u0e2d\u0e04\u0e38\u0e13\u0e44\u0e14\u0e49! (+{penalty} \u0e23\u0e30\u0e41\u0e27\u0e07)";
 
                 npc.TriggerAlertToward(playerPos);
                 PlayAudio(AudioCueType.SuspicionAlert);
@@ -242,11 +258,11 @@ namespace MindGame.Gameplay
                 if (!npc.CanPickpocketTier2(cfg))
                 {
                     int t2Trust = cfg != null ? cfg.tier2TrustThreshold : 30;
-                    string lockedMsg = $"Locked: Build Trust >= {t2Trust} or distract {npc.Profile.displayName} with their craving first.";
+                    string lockedMsg = $"\u0e22\u0e31\u0e07\u0e25\u0e47\u0e2d\u0e01\u0e2d\u0e22\u0e39\u0e48: \u0e40\u0e1e\u0e34\u0e48\u0e21\u0e04\u0e27\u0e32\u0e21\u0e44\u0e27\u0e49\u0e43\u0e08\u0e43\u0e2b\u0e49\u0e16\u0e36\u0e07 {t2Trust} \u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e1a\u0e35\u0e48\u0e22\u0e07\u0e40\u0e1a\u0e19\u0e04\u0e27\u0e32\u0e21\u0e2a\u0e19\u0e43\u0e08\u0e02\u0e2d\u0e07 {npc.Profile.displayName} \u0e01\u0e48\u0e2d\u0e19";
                     PlayAudio(AudioCueType.ItemGiveReject);
                     GameEvents.RaiseWhisperMessage(new WhisperMessage
                     {
-                        speaker = "Pickpocket",
+                        speaker = "\u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32",
                         text = lockedMsg,
                         isMindRead = false,
                         isWarning = true,
@@ -261,11 +277,11 @@ namespace MindGame.Gameplay
                 }
 
                 StealableItemData tier2 = npc.Profile.GetItem(MindReadTier.Tier2Personal);
-                string itemName = tier2 != null ? tier2.itemName : "Personal Evidence";
+                string itemName = tier2 != null ? tier2.itemName : "\u0e2b\u0e25\u0e31\u0e01\u0e10\u0e32\u0e19\u0e2a\u0e48\u0e27\u0e19\u0e15\u0e31\u0e27";
                 string mindText = tier2 != null ? tier2.mindReadText : string.Empty;
                 string statusTag = npc.Profile.role == NpcRole.Spy
-                    ? "TIER 2 - CONFIRMED SPY"
-                    : "TIER 2 - CONFIRMED CIVILIAN";
+                    ? "\u0e23\u0e30\u0e14\u0e31\u0e1a 2 - \u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e27\u0e48\u0e32\u0e40\u0e1b\u0e47\u0e19\u0e2a\u0e32\u0e22\u0e25\u0e31\u0e1a"
+                    : "\u0e23\u0e30\u0e14\u0e31\u0e1a 2 - \u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e27\u0e48\u0e32\u0e40\u0e1b\u0e47\u0e19\u0e1e\u0e25\u0e40\u0e21\u0e37\u0e2d\u0e07";
 
                 npc.MarkPocketEvidenceStolen();
                 PlayAudio(AudioCueType.PickpocketSuccess);
@@ -285,7 +301,7 @@ namespace MindGame.Gameplay
                 GameEvents.RaiseMindReadLogAdded(createdEntry);
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
-                    speaker = $"Pickpocket ({npc.Profile.displayName})",
+                    speaker = $"\u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32 ({npc.Profile.displayName})",
                     text = mindText,
                     isMindRead = true,
                     isWarning = false,
@@ -295,7 +311,7 @@ namespace MindGame.Gameplay
                     npc.Profile.npcId,
                     StealthActionType.Pickpocket,
                     StealAttemptOutcome.Success,
-                    $"Stole {itemName}");
+                    $"ขโมย {itemName} แล้ว");
                 return StealAttemptOutcome.Success;
             }
 
@@ -303,11 +319,11 @@ namespace MindGame.Gameplay
             {
                 int t3Trust = cfg != null ? cfg.tier3TrustThreshold : 60;
                 int t3DistractedTrust = cfg != null ? cfg.tier3DistractedTrustThreshold : 40;
-                string lockedMsg = $"Deep Pocket Locked: Needs Trust >= {t3Trust} or (Distracted & Trust >= {t3DistractedTrust}).";
+                string lockedMsg = $"\u0e0a\u0e48\u0e2d\u0e07\u0e25\u0e31\u0e1a\u0e22\u0e31\u0e07\u0e25\u0e47\u0e2d\u0e01\u0e2d\u0e22\u0e39\u0e48: \u0e15\u0e49\u0e2d\u0e07\u0e21\u0e35\u0e04\u0e27\u0e32\u0e21\u0e44\u0e27\u0e49\u0e43\u0e08 {t3Trust} \u0e02\u0e36\u0e49\u0e19\u0e44\u0e1b \u0e2b\u0e23\u0e37\u0e2d\u0e01\u0e33\u0e25\u0e31\u0e07\u0e40\u0e2a\u0e35\u0e22\u0e2a\u0e21\u0e32\u0e18\u0e34\u0e41\u0e25\u0e30\u0e44\u0e27\u0e49\u0e43\u0e08 {t3DistractedTrust} \u0e02\u0e36\u0e49\u0e19\u0e44\u0e1b";
                 PlayAudio(AudioCueType.ItemGiveReject);
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
-                    speaker = "Pickpocket",
+                        speaker = "\u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32",
                     text = lockedMsg,
                     isMindRead = false,
                     isWarning = true,
@@ -322,11 +338,11 @@ namespace MindGame.Gameplay
             }
 
             StealableItemData tier3 = npc.Profile.GetItem(MindReadTier.Tier3Core);
-            string tier3Name = tier3 != null ? tier3.itemName : "Hidden Weapon Intel";
+            string tier3Name = tier3 != null ? tier3.itemName : "\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e2d\u0e32\u0e27\u0e38\u0e18\u0e17\u0e35\u0e48\u0e0b\u0e48\u0e2d\u0e19\u0e44\u0e27\u0e49";
             string tier3Text = tier3 != null ? tier3.mindReadText : string.Empty;
             string tier3Tag = tier3 != null && !string.IsNullOrEmpty(tier3.combatWeaknessLabel)
-                ? $"TIER 3 BUFF - {tier3.combatWeaknessLabel}"
-                : "TIER 3 - COMBAT BUFF";
+                ? $"ระดับ 3 เพิ่มความได้เปรียบในการต่อสู้ - {tier3.combatWeaknessLabel}"
+                : "\u0e23\u0e30\u0e14\u0e31\u0e1a 3 - \u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e0a\u0e48\u0e27\u0e22\u0e15\u0e48\u0e2d\u0e2a\u0e39\u0e49";
 
             npc.MarkWeaponIntelStolen();
             PlayAudio(AudioCueType.PickpocketSuccess);
@@ -346,7 +362,7 @@ namespace MindGame.Gameplay
             GameEvents.RaiseMindReadLogAdded(createdEntry);
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
-                speaker = $"Combat Intel ({npc.Profile.displayName})",
+                speaker = $"\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25\u0e15\u0e48\u0e2d\u0e2a\u0e39\u0e49 ({npc.Profile.displayName})",
                 text = tier3Text,
                 isMindRead = true,
                 isWarning = false,
@@ -356,7 +372,7 @@ namespace MindGame.Gameplay
                 npc.Profile.npcId,
                 StealthActionType.Pickpocket,
                 StealAttemptOutcome.Success,
-                $"Stole {tier3Name}");
+                $"ขโมย {tier3Name} แล้ว");
             return StealAttemptOutcome.Success;
         }
 

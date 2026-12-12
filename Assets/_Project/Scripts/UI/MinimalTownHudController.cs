@@ -16,12 +16,16 @@ namespace MindGame.UI
         private const float DefaultWhisperDuration = 4.5f;
         private const float FadeOutDuration = 0.6f;
 
-        private const string DefaultObjectiveLine = "Roam plaza: observe residents & sneak behind to expose the Spy.";
-        private const string DefaultControlsLegend = "WASD  C Crouch  Tab Notes";
+        private const string DefaultObjectiveLine = "สำรวจลาน สังเกตชาวเมือง แล้วลอบเข้าไปด้านหลังเพื่อเปิดโปงสายลับ";
+        private const string DefaultControlsLegend = "WASD เดิน  C ย่อตัว  Space ทำตัวปกติ  Tab แฟ้มข้อมูล";
+        private static readonly string[] PercentStrings = BuildPercentStrings();
+        private static readonly string[] EscortDetailStrings = BuildEscortDetailStrings();
+        private static readonly Color SuspicionAmber = new Color(0.90f, 0.62f, 0.18f, 1f);
+        private static readonly Color SuspicionCrimson = new Color(0.82f, 0.12f, 0.16f, 1f);
 
-        private const string HeldCoffeeLabel = "Holding: Hot Coffee";
-        private const string HeldCigaretteLabel = "Holding: Cigarette";
-        private const string HeldNewspaperLabel = "Holding: Newspaper";
+        private const string HeldCoffeeLabel = "กำลังถือ: กาแฟร้อน";
+        private const string HeldCigaretteLabel = "กำลังถือ: บุหรี่";
+        private const string HeldNewspaperLabel = "กำลังถือ: หนังสือพิมพ์";
 
         private static readonly Color AccentCoffeeColor = new Color(0.58f, 0.36f, 0.18f, 1f);
         private static readonly Color AccentCigaretteColor = new Color(0.76f, 0.54f, 0.24f, 1f);
@@ -43,6 +47,18 @@ namespace MindGame.UI
         [SerializeField] private Text missionObjectiveText;
         [SerializeField] private Text controlsLegendText;
         [SerializeField] private GameObject crouchIndicatorRoot;
+        [SerializeField] private GameObject actingCasualIndicatorRoot;
+        [SerializeField] private GameObject escortStatusRoot;
+        [SerializeField] private Text escortStatusTitleText;
+        [SerializeField] private Text escortStatusDetailText;
+        [SerializeField] private RectTransform escortSuspicionFill;
+        [SerializeField] private Image escortSuspicionFillImage;
+        [SerializeField] private GameObject scrutinyPromptRoot;
+        [SerializeField] private Text scrutinyTitleText;
+        [SerializeField] private Text scrutinyHintText;
+        [SerializeField] private RectTransform scrutinyCountdownFill;
+        [SerializeField] private GameObject fakeIntelPanelRoot;
+        [SerializeField] private Button transmitFakeIntelButton;
 
         [Header("Held Prop Chip (Bottom-Left)")]
         [SerializeField] private GameObject heldPropChipRoot;
@@ -72,6 +88,15 @@ namespace MindGame.UI
         private string lastSecondaryPrompt = string.Empty;
         private bool lastPromptBehindState;
         private float whisperRemaining;
+        private GamePhase currentPhase = GamePhase.TownExploration;
+        private EscortStatusSnapshot escortSnapshot;
+        private PostPluckScrutinySnapshot scrutinySnapshot;
+        private FakeIntelStageSnapshot fakeIntelSnapshot;
+        private string lastEscortName;
+        private int lastEscortSuspicion=-1;
+        private int lastEscortWarning=-1;
+        private int lastScrutinyTextState=-1;
+        private bool transmitListenerBound;
 
         public GameObject MissionBriefRoot => missionBriefRoot;
         public Text MissionObjectiveText => missionObjectiveText;
@@ -87,6 +112,17 @@ namespace MindGame.UI
         public Text WhisperSpeakerText => whisperSpeakerText;
         public Text WhisperBodyText => whisperBodyText;
         public bool IsWhisperVisible => whisperRoot != null && whisperRoot.activeSelf;
+        public GameObject EscortStatusRoot => escortStatusRoot;
+        public bool IsEscortStatusVisible => escortStatusRoot != null && escortStatusRoot.activeSelf;
+        public Text EscortStatusTitleText => escortStatusTitleText;
+        public Text EscortStatusDetailText => escortStatusDetailText;
+        public GameObject ScrutinyPromptRoot => scrutinyPromptRoot;
+        public bool IsScrutinyPromptVisible => scrutinyPromptRoot != null && scrutinyPromptRoot.activeSelf;
+        public Text ScrutinyTitleText => scrutinyTitleText;
+        public Text ScrutinyHintText => scrutinyHintText;
+        public GameObject FakeIntelPanelRoot => fakeIntelPanelRoot;
+        public bool IsFakeIntelPanelVisible => fakeIntelPanelRoot != null && fakeIntelPanelRoot.activeSelf;
+        public Button TransmitFakeIntelButton => transmitFakeIntelButton;
 
         /// <summary>
         /// Wires all minimal Town HUD UI references from UISceneBuilder or tests.
@@ -126,6 +162,18 @@ namespace MindGame.UI
         }
 
         public void ConfigureCrouchIndicator(GameObject indicator, RawImage propIcon = null) { crouchIndicatorRoot = indicator; heldPropIcon=propIcon; }
+        public void ConfigureV4Panels(GameObject casualIndicator, GameObject escortRoot, Text escortTitle, Text escortDetail, RectTransform escortFill, Image escortFillGraphic,
+            GameObject scrutinyRoot, Text scrutinyTitle, Text scrutinyHint, RectTransform scrutinyFill,
+            GameObject fakeRoot, Button transmitButton)
+        {
+            actingCasualIndicatorRoot=casualIndicator; escortStatusRoot=escortRoot; escortStatusTitleText=escortTitle;
+            escortStatusDetailText=escortDetail; escortSuspicionFill=escortFill; escortSuspicionFillImage=escortFillGraphic; scrutinyPromptRoot=scrutinyRoot;
+            scrutinyTitleText=scrutinyTitle; scrutinyHintText=scrutinyHint; scrutinyCountdownFill=scrutinyFill;
+            fakeIntelPanelRoot=fakeRoot; transmitFakeIntelButton=transmitButton;
+        }
+
+        private void Awake(){BindTransmitListener();}
+        private void BindTransmitListener(){if(transmitListenerBound||transmitFakeIntelButton==null)return;transmitFakeIntelButton.onClick.AddListener(TransmitFakeIntel);transmitListenerBound=true;}
 
         private void OnEnable()
         {
@@ -136,6 +184,10 @@ namespace MindGame.UI
             GameEvents.OnWhisperMessage += HandleWhisperMessage;
             GameEvents.OnGameEnded += HandleGameEnded;
             GameEvents.OnPlayerCrouchChanged += HandleCrouchChanged;
+            GameEvents.OnPlayerActCasualChanged += HandleActCasualChanged;
+            GameEvents.OnEscortStatusChanged += HandleEscortStatusChanged;
+            GameEvents.OnPostPluckScrutinyUpdated += HandleScrutinyUpdated;
+            GameEvents.OnFakeIntelStageUpdated += HandleFakeIntelUpdated;
         }
 
         private void OnDisable()
@@ -147,6 +199,10 @@ namespace MindGame.UI
             GameEvents.OnWhisperMessage -= HandleWhisperMessage;
             GameEvents.OnGameEnded -= HandleGameEnded;
             GameEvents.OnPlayerCrouchChanged -= HandleCrouchChanged;
+            GameEvents.OnPlayerActCasualChanged -= HandleActCasualChanged;
+            GameEvents.OnEscortStatusChanged -= HandleEscortStatusChanged;
+            GameEvents.OnPostPluckScrutinyUpdated -= HandleScrutinyUpdated;
+            GameEvents.OnFakeIntelStageUpdated -= HandleFakeIntelUpdated;
         }
 
         private void Start()
@@ -161,6 +217,9 @@ namespace MindGame.UI
                 HandlePhaseChanged(session.CurrentPhase);
                 HandleMissionStatusChanged(session.GetMissionSnapshot());
                 HandleHeldItemChanged(session.HeldPropItem);
+                HandleEscortStatusChanged(session.GetEscortSnapshot());
+                HandleScrutinyUpdated(session.GetScrutinySnapshot());
+                HandleFakeIntelUpdated(session.GetFakeIntelSnapshot());
             }
             else
             {
@@ -173,6 +232,11 @@ namespace MindGame.UI
 
                 SetActiveIfChanged(heldPropChipRoot, false);
                 SetActiveIfChanged(worldPromptRoot, false);
+                SetActiveIfChanged(crouchIndicatorRoot,false);
+                SetActiveIfChanged(actingCasualIndicatorRoot,false);
+                SetActiveIfChanged(escortStatusRoot,false);
+                SetActiveIfChanged(scrutinyPromptRoot,false);
+                SetActiveIfChanged(fakeIntelPanelRoot,false);
                 ClearWhisper();
             }
         }
@@ -226,18 +290,23 @@ namespace MindGame.UI
 
             hasSyncedPhase = true;
             lastPhase = phase;
+            currentPhase = phase;
 
-            bool showMissionBrief = phase == GamePhase.TownExploration;
+            bool showMissionBrief = phase == GamePhase.TownExploration || phase == GamePhase.LureLeadingToAlley || phase == GamePhase.PlantingFakeIntel;
             SetActiveIfChanged(missionBriefRoot, showMissionBrief);
-            SetActiveIfChanged(crouchIndicatorRoot, showMissionBrief && IsPlayerCrouching);
+            bool crouchBadgePhase=phase==GamePhase.TownExploration||phase==GamePhase.LureLeadingToAlley;
+            SetActiveIfChanged(crouchIndicatorRoot, crouchBadgePhase && IsPlayerCrouching);
+            SetActiveIfChanged(worldPromptRoot, false);
+            SetActiveIfChanged(actingCasualIndicatorRoot, showMissionBrief && IsActingCasual && (phase==GamePhase.TownExploration || phase==GamePhase.LureLeadingToAlley));
+            RefreshV4PanelVisibility();
 
-            if (phase != GamePhase.TownExploration)
+            if (phase != GamePhase.TownExploration && phase != GamePhase.LureLeadingToAlley && phase != GamePhase.PlantingFakeIntel)
             {
                 SetActiveIfChanged(worldPromptRoot, false);
                 ClearWhisper();
             }
 
-            bool allowHeldChip = phase == GamePhase.TownExploration;
+            bool allowHeldChip = phase == GamePhase.TownExploration || phase == GamePhase.LureLeadingToAlley || phase == GamePhase.PlantingFakeIntel;
             if (!allowHeldChip)
             {
                 SetActiveIfChanged(heldPropChipRoot, false);
@@ -249,11 +318,63 @@ namespace MindGame.UI
         }
 
         private bool IsPlayerCrouching { get; set; }
+        private bool IsActingCasual { get; set; }
         private void HandleCrouchChanged(bool crouching)
         {
             IsPlayerCrouching = crouching;
-            SetActiveIfChanged(crouchIndicatorRoot, hasSyncedPhase && lastPhase == GamePhase.TownExploration && crouching);
+            SetActiveIfChanged(crouchIndicatorRoot, hasSyncedPhase && (lastPhase == GamePhase.TownExploration || lastPhase == GamePhase.LureLeadingToAlley) && crouching);
         }
+
+        private void HandleActCasualChanged(bool acting)
+        {
+            IsActingCasual=acting;
+            SetActiveIfChanged(actingCasualIndicatorRoot, acting && (currentPhase==GamePhase.TownExploration || currentPhase==GamePhase.LureLeadingToAlley));
+        }
+
+        private void HandleEscortStatusChanged(EscortStatusSnapshot snapshot)
+        {
+            escortSnapshot=snapshot;
+            if(!snapshot.isActive){RefreshV4PanelVisibility();return;}
+            string npcName=snapshot.npcName??string.Empty;
+            if(escortStatusTitleText!=null&&!string.Equals(lastEscortName,npcName,StringComparison.Ordinal)){lastEscortName=npcName;escortStatusTitleText.text="พา "+npcName+" ไปยังตรอกหลังโรงหล่อ";}
+            int suspicion=Mathf.Clamp(snapshot.suspicion,0,100);
+            int warning=snapshot.isPlayerActingShady?2:snapshot.isTooFar?1:0;
+            if(escortStatusDetailText!=null&&(lastEscortSuspicion!=suspicion||lastEscortWarning!=warning))
+            {
+                escortStatusDetailText.text=EscortDetailStrings[warning*101+suspicion];
+                lastEscortSuspicion=suspicion;lastEscortWarning=warning;
+            }
+            if(escortSuspicionFill!=null){Vector3 s=escortSuspicionFill.localScale;s.x=suspicion/100f;escortSuspicionFill.localScale=s;}
+            if(escortSuspicionFillImage!=null)escortSuspicionFillImage.color=Color.Lerp(SuspicionAmber,SuspicionCrimson,suspicion/100f);
+            RefreshV4PanelVisibility();
+        }
+
+        private void HandleScrutinyUpdated(PostPluckScrutinySnapshot snapshot)
+        {
+            scrutinySnapshot=snapshot;
+            int state=snapshot.isBreached?2:snapshot.isPlayerActingCasual?1:0;
+            if(state!=lastScrutinyTextState)
+            {
+                if(scrutinyTitleText!=null) scrutinyTitleText.text=state==2?"เริ่มสงสัยแล้ว!":state==1?"ทำตัวให้เป็นปกติ — อย่ามีพิรุธ":"เป้าหมายหันกลับมาแล้ว!";
+                if(scrutinyHintText!=null) scrutinyHintText.text=state==2?"กด [เว้นวรรค] ทันที!":state==1?"กลมกลืนไปจนกว่าเป้าหมายจะหันไปทางอื่น…":"กด [เว้นวรรค] เพื่อทำตัวให้เป็นปกติ!";
+                lastScrutinyTextState=state;
+            }
+            if(scrutinyCountdownFill!=null){Vector3 s=scrutinyCountdownFill.localScale;s.x=snapshot.totalDuration>0f?Mathf.Clamp01(snapshot.timeRemaining/snapshot.totalDuration):0f;scrutinyCountdownFill.localScale=s;}
+            RefreshV4PanelVisibility();
+        }
+
+        private void HandleFakeIntelUpdated(FakeIntelStageSnapshot snapshot){fakeIntelSnapshot=snapshot;RefreshV4PanelVisibility();}
+
+        private void RefreshV4PanelVisibility()
+        {
+            SetActiveIfChanged(escortStatusRoot,currentPhase==GamePhase.LureLeadingToAlley&&escortSnapshot.isActive);
+            SetActiveIfChanged(scrutinyPromptRoot,currentPhase==GamePhase.TownExploration&&scrutinySnapshot.isActive);
+            SetActiveIfChanged(fakeIntelPanelRoot,currentPhase==GamePhase.PlantingFakeIntel&&fakeIntelSnapshot.isActive);
+        }
+
+        private void TransmitFakeIntel(){if(ServiceRegistry.TryGet(out ITownSessionController session))session.TransmitFakeIntel();}
+        private static string[] BuildPercentStrings(){string[] result=new string[101];for(int i=0;i<result.Length;i++)result[i]=i.ToString(System.Globalization.CultureInfo.InvariantCulture)+"%";return result;}
+        private static string[] BuildEscortDetailStrings(){string[] result=new string[303];string[] warnings={"ความระแวงเพิ่มขึ้น — เดินไปที่ประตูตะวันออก","อยู่ห่างเกินไป — เดินไปพร้อมเป้าหมาย!","ยืนขึ้น — หยุดย่อตัว!"};for(int w=0;w<3;w++)for(int i=0;i<101;i++)result[w*101+i]=PercentStrings[i]+"  ·  "+warnings[w];return result;}
 
         private void HandleMissionStatusChanged(MissionStatusSnapshot snapshot)
         {
@@ -275,7 +396,7 @@ namespace MindGame.UI
 
         private void HandleHeldItemChanged(ShelfItemType itemType)
         {
-            bool phaseBlocksChip = hasSyncedPhase && lastPhase != GamePhase.TownExploration;
+            bool phaseBlocksChip = hasSyncedPhase && lastPhase != GamePhase.TownExploration && lastPhase != GamePhase.LureLeadingToAlley && lastPhase != GamePhase.PlantingFakeIntel;
 
             if (hasSyncedHeldItem && lastHeldItem == itemType)
             {
@@ -334,7 +455,8 @@ namespace MindGame.UI
 
         private void HandleInteractionPromptChanged(InteractionPromptSnapshot snapshot)
         {
-            if (!snapshot.hasPrompt || (hasSyncedPhase && lastPhase != GamePhase.TownExploration))
+            bool allowedPhase=currentPhase==GamePhase.TownExploration||currentPhase==GamePhase.PlantingFakeIntel;
+            if (!snapshot.hasPrompt || !allowedPhase)
             {
                 SetActiveIfChanged(worldPromptRoot, false);
                 return;
@@ -386,7 +508,7 @@ namespace MindGame.UI
                 return;
             }
 
-            if (hasSyncedPhase && lastPhase != GamePhase.TownExploration)
+            if (hasSyncedPhase && lastPhase != GamePhase.TownExploration && lastPhase != GamePhase.LureLeadingToAlley && lastPhase != GamePhase.PlantingFakeIntel)
             {
                 return;
             }
@@ -425,6 +547,9 @@ namespace MindGame.UI
             SetActiveIfChanged(missionBriefRoot, false);
             SetActiveIfChanged(heldPropChipRoot, false);
             SetActiveIfChanged(worldPromptRoot, false);
+            SetActiveIfChanged(escortStatusRoot,false);
+            SetActiveIfChanged(scrutinyPromptRoot,false);
+            SetActiveIfChanged(fakeIntelPanelRoot,false);
             ClearWhisper();
         }
 

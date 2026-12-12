@@ -337,10 +337,10 @@ namespace MindGame.Tests.EditMode
             }
             Assert.AreEqual(40, viktor.Suspicion);
 
-            // Resume TownExploration, move player behind Viktor, wait out alert + full decay down to floor 0
+            // Resume TownExploration, move player out of sight/patrol sweep, wait out alert + full decay down to floor 0
             rig.Session.ResumeActiveOperation();
             viktor.SetPoseForTest(new Vector3(5.8f, 0f, 0.5f), 0f);
-            rig.Player.TeleportTo(new Vector3(5.8f, 0f, -2.0f), 0f);
+            rig.Player.TeleportTo(new Vector3(0.0f, 0f, -11.5f), 0f);
             for (int i = 0; i < 250; i++)
             {
                 viktor.Tick(0.1f);
@@ -484,12 +484,13 @@ namespace MindGame.Tests.EditMode
             };
 
             rig.Session.OpenDialogueWithNpc("npc_spy_viktor");
-            rig.Session.SelectLureBaitForActiveNpc(1); // Viktor match
+            rig.Session.SelectLureBaitForActiveNpc(1); // Viktor match -> escort walk
+            WalkEscortIntoAlley(viktor);
             rig.Session.CompleteAlleyCombat(true);
             Assert.IsFalse(won);
             Assert.AreEqual(GameEndReason.KilledCivilian, endReason);
 
-            // Restart in Ch.2 preserves Ch.2 Spy Elena, and defeating Elena triggers Win!
+            // Restart in Ch.2 preserves Ch.2 Spy Elena, and defeating Elena + planting Fake Intel triggers Win!
             rig.Session.RestartGame();
             Assert.AreEqual("ch2_winter_courier", rig.Session.ActiveChapterId);
             Assert.AreEqual(NpcRole.Spy, rig.Session.GetNpcById("npc_civilian_elena").Profile.role);
@@ -497,8 +498,11 @@ namespace MindGame.Tests.EditMode
             endReason = GameEndReason.None;
             won = false;
             rig.Session.OpenDialogueWithNpc("npc_civilian_elena");
-            rig.Session.SelectLureBaitForActiveNpc(2); // Elena match
+            rig.Session.SelectLureBaitForActiveNpc(2); // Elena match -> escort walk
+            WalkEscortIntoAlley(elena);
             rig.Session.CompleteAlleyCombat(true);
+            Assert.AreEqual(GamePhase.PlantingFakeIntel, rig.Session.CurrentPhase);
+            CompleteDeadDropFakeIntel();
             Assert.IsTrue(won);
             Assert.AreEqual(GameEndReason.AllThreatsNeutralized, endReason);
             Assert.AreEqual(GamePhase.GameOverWin, rig.Session.CurrentPhase);
@@ -542,7 +546,7 @@ namespace MindGame.Tests.EditMode
         }
 
         [Test]
-        public void StealthExtraction_CaughtInFront_SpikesSuspicionAlertsNpcAndHits100Lose()
+        public void SpyCaughtDuringStealth_FailsMissionImmediately()
         {
             rig.Session.RestartGame();
             TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
@@ -558,12 +562,6 @@ namespace MindGame.Tests.EditMode
             Assert.AreEqual(NpcBehaviorState.Alerted, viktor.BehaviorState);
             Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.SuspicionAlert));
 
-            // AttemptPickpocket in front -> Caught (+35 -> 80)
-            StealAttemptOutcome pocketCaught1 = rig.Session.AttemptPickpocket("npc_spy_viktor");
-            Assert.AreEqual(StealAttemptOutcome.FailedCaughtLooking, pocketCaught1);
-            Assert.AreEqual(80, viktor.Suspicion);
-
-            // Second caught pickpocket -> 80 + 35 clamped to 100 -> SuspicionMaxed Lose
             GameEndReason loseReason = GameEndReason.None;
             bool endedWon = true;
             GameEvents.OnGameEnded += (won, reason, _) =>
@@ -571,12 +569,97 @@ namespace MindGame.Tests.EditMode
                 endedWon = won;
                 loseReason = reason;
             };
+            // A failed attempt against the active spy is an immediate mission failure.
+            StealAttemptOutcome pocketCaught1 = rig.Session.AttemptPickpocket("npc_spy_viktor");
+            Assert.AreEqual(StealAttemptOutcome.FailedCaughtLooking, pocketCaught1);
+            Assert.AreEqual(80, viktor.Suspicion);
 
-            StealAttemptOutcome pocketCaught2 = rig.Session.AttemptPickpocket("npc_spy_viktor");
-            Assert.AreEqual(StealAttemptOutcome.FailedCaughtLooking, pocketCaught2);
-            Assert.AreEqual(100, viktor.Suspicion);
             Assert.IsFalse(endedWon);
-            Assert.AreEqual(GameEndReason.SuspicionMaxed, loseReason);
+            Assert.AreEqual(GameEndReason.MissionFailed, loseReason);
+            Assert.AreEqual(GamePhase.GameOverLose, rig.Session.CurrentPhase);
+        }
+
+        [Test]
+        public void PickpocketRequest_ThreeCorrectQteBeats_GrantsAuthorizedTierOnce()
+        {
+            rig.Session.RestartGame();
+            TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            viktor.SetPoseForTest(new Vector3(5.8f, 0f, 0.5f), 0f);
+            viktor.ModifyStats(0, 30);
+            rig.Player.TeleportTo(new Vector3(5.8f, 0f, -0.9f), 0f);
+
+            TheftQteSnapshot snapshot = default;
+            GameEvents.OnTheftQteUpdated += value => snapshot = value;
+            rig.Session.RequestPickpocket("npc_spy_viktor");
+            Assert.AreEqual(GamePhase.TheftQuickTimeEvent, rig.Session.CurrentPhase);
+            Assert.IsTrue(rig.Player.IsMovementLocked);
+
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.IsTrue(snapshot.isActive);
+                string expected = snapshot.expectedDirection;
+                Assert.IsTrue(rig.Session.SubmitTheftQteDirection(expected));
+            }
+            Assert.AreEqual(GamePhase.TownExploration, rig.Session.CurrentPhase);
+            Assert.IsTrue(viktor.PocketEvidenceStolen);
+            Assert.AreEqual(1, rig.Session.GetCollectedIntel().Count);
+            Assert.IsFalse(rig.Player.IsMovementLocked);
+        }
+
+        [Test]
+        public void PickpocketRequest_WrongQteInput_ReportsCivilianAndGrantsNothing()
+        {
+            rig.Session.RestartGame();
+            TownNpcAgent ivan = rig.Session.FindNpcAgentById("npc_civilian_ivan");
+            ivan.SetPoseForTest(new Vector3(-7.2f, 0f, 1.2f), 0f);
+            ivan.ModifyStats(0, 30);
+            rig.Player.TeleportTo(new Vector3(-7.2f, 0f, -0.2f), 0f);
+            TheftQteSnapshot snapshot = default;
+            GameEvents.OnTheftQteUpdated += value => snapshot = value;
+
+            rig.Session.RequestPickpocket("npc_civilian_ivan");
+            Assert.IsTrue(snapshot.isActive);
+            string wrong = snapshot.expectedDirection == "up" ? "right" : "up";
+            rig.Session.SubmitTheftQteDirection(wrong);
+            Assert.IsFalse(ivan.PocketEvidenceStolen);
+            Assert.AreEqual(GamePhase.PolicePursuit, rig.Session.CurrentPhase);
+        }
+
+        [Test]
+        public void PickpocketRequest_TimeoutFailsAttemptAndStartsCivilianPursuit()
+        {
+            rig.Session.RestartGame();
+            TownNpcAgent ivan = rig.Session.FindNpcAgentById("npc_civilian_ivan");
+            ivan.SetPoseForTest(new Vector3(-7.2f, 0f, 1.2f), 0f);
+            ivan.ModifyStats(0, 30);
+            rig.Player.TeleportTo(new Vector3(-7.2f, 0f, -0.2f), 0f);
+
+            rig.Session.RequestPickpocket("npc_civilian_ivan");
+            rig.Session.TickSession(0.81f);
+            Assert.IsFalse(ivan.PocketEvidenceStolen);
+            Assert.AreEqual(GamePhase.PolicePursuit, rig.Session.CurrentPhase);
+        }
+
+        [Test]
+        public void CivilianReports_AllowThreeEscapes_ThenNextReportFailsMission()
+        {
+            rig.Session.RestartGame();
+            rig.Player.TeleportTo(new Vector3(-13f, 0f, -13f), 0f);
+            for (int i = 0; i < rig.Session.TownNpcs.Count; i++)
+            {
+                TownNpcAgent npc = (TownNpcAgent)rig.Session.TownNpcs[i];
+                npc.transform.position = Vector3.zero;
+            }
+            TownNpcAgent civilian = rig.Session.FindNpcAgentById("npc_civilian_ivan");
+            for (int escape = 1; escape <= 3; escape++)
+            {
+                rig.Session.HandleNpcSuspicionMaxed(civilian);
+                Assert.AreEqual(GamePhase.PolicePursuit, rig.Session.CurrentPhase);
+                rig.Session.TickSession(6.01f);
+                Assert.AreEqual(GamePhase.TownExploration, rig.Session.CurrentPhase);
+            }
+            Assert.AreEqual(GamePhase.TownExploration, rig.Session.CurrentPhase);
+            rig.Session.HandleNpcSuspicionMaxed(civilian);
             Assert.AreEqual(GamePhase.GameOverLose, rig.Session.CurrentPhase);
         }
 
@@ -683,7 +766,7 @@ namespace MindGame.Tests.EditMode
         }
 
         [Test]
-        public void DialogueAndLure_ObservationCycles_WrongBaitSpikesSuspicion_MatchingBaitStartsAlleyCombat()
+        public void DialogueAndLure_ObservationCycles_WrongBaitSpikesSuspicion_MatchingBaitStartsEscortAndAlleyCombat()
         {
             rig.Session.RestartGame();
             TownNpcAgent nadia = rig.Session.FindNpcAgentById("npc_civilian_nadia");
@@ -712,7 +795,7 @@ namespace MindGame.Tests.EditMode
             Assert.IsFalse(rig.Player.IsMovementLocked);
             Assert.IsFalse(lastDialogue.isOpen);
 
-            // Open Dialogue with Viktor -> Wrong Bait (+30 Suspicion: 20 -> 50) -> Matching Bait -> Alley Combat
+            // Open Dialogue with Viktor -> Wrong Bait (+30 Suspicion: 20 -> 50) -> Matching Bait -> Walk-Along Escort -> Alley Combat
             TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
             rig.Session.OpenDialogueWithNpc("npc_spy_viktor");
             rig.Session.OpenLureSelectionInDialogue();
@@ -723,7 +806,17 @@ namespace MindGame.Tests.EditMode
             Assert.AreEqual(GamePhase.DialogueOverlay, rig.Session.CurrentPhase);
 
             rig.Session.OpenLureSelectionInDialogue();
-            rig.Session.SelectLureBaitForActiveNpc(1); // Match for Viktor
+            rig.Session.SelectLureBaitForActiveNpc(1); // Match for Viktor -> LureLeadingToAlley
+
+            Assert.AreEqual(GameZone.TownDistrict, rig.Session.CurrentZone);
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, rig.Session.CurrentPhase);
+            Assert.IsFalse(rig.Player.IsMovementLocked);
+            Assert.IsTrue(rig.Player.IsAlleyGateUnlocked);
+            Assert.IsTrue(rig.Door.IsOpen);
+            Assert.IsFalse(rig.Door.IsLocked);
+            Assert.AreEqual(NpcBehaviorState.WalkingToAlley, viktor.BehaviorState);
+
+            WalkEscortIntoAlley(viktor);
 
             Assert.AreEqual(GameZone.BackAlley, rig.Session.CurrentZone);
             Assert.AreEqual(GamePhase.AlleyCombat, rig.Session.CurrentPhase);
@@ -771,8 +864,10 @@ namespace MindGame.Tests.EditMode
                 reason = r;
             };
 
+            TownNpcAgent ivan = rig.Session.FindNpcAgentById("npc_civilian_ivan");
             rig.Session.OpenDialogueWithNpc("npc_civilian_ivan");
             rig.Session.SelectLureBaitForActiveNpc(0); // Match for Ivan
+            WalkEscortIntoAlley(ivan);
             Assert.AreEqual(GamePhase.AlleyCombat, rig.Session.CurrentPhase);
 
             // Move player toward enemy at X=21.2 (> legacy 18.0!) and verify player advances past 18.0
@@ -814,6 +909,7 @@ namespace MindGame.Tests.EditMode
 
             rig.Session.OpenDialogueWithNpc("npc_spy_viktor");
             rig.Session.SelectLureBaitForActiveNpc(1); // Match for Viktor
+            WalkEscortIntoAlley(viktor);
             Assert.AreEqual(GamePhase.AlleyCombat, rig.Session.CurrentPhase);
 
             // Verify Tier 3 telegraph duration (0.55 + 0.45 = 1.00s) and 2.0x first hit (16 * 2 = 32 dmg)
@@ -831,7 +927,7 @@ namespace MindGame.Tests.EditMode
             }
             Assert.AreEqual(68, rig.EnemyCombatant.CurrentHp);
 
-            // Finish Viktor off
+            // Finish Viktor off -> enters PlantingFakeIntel, then Dead-Drop -> GameOverWin
             for (int swing = 0; swing < 10 && rig.Session.CurrentPhase == GamePhase.AlleyCombat; swing++)
             {
                 rig.Combat.SubmitPlayerAction(CombatActionType.HeavyAttack);
@@ -841,10 +937,351 @@ namespace MindGame.Tests.EditMode
                 }
             }
 
+            Assert.AreEqual(GamePhase.PlantingFakeIntel, rig.Session.CurrentPhase);
+            Assert.AreEqual(GameZone.BackAlley, rig.Session.CurrentZone);
+            CompleteDeadDropFakeIntel();
+
             Assert.IsTrue(won);
             Assert.AreEqual(GameEndReason.AllThreatsNeutralized, reason);
             Assert.AreEqual(GamePhase.GameOverWin, rig.Session.CurrentPhase);
             Assert.AreEqual(1, rig.Session.SpiesEliminatedCount);
+        }
+
+        [Test]
+        public void WalkAlongEscort_NoWarp_TimeEscalatesSuspicion_SeparationAndCrouchEscalate_StallingTriggersLose_CrossingGateStartsCombat()
+        {
+            rig.Session.RestartGame();
+            TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            viktor.SetPoseForTest(new Vector3(9.5f, 0f, 0.5f), 90f);
+            rig.Player.TeleportTo(new Vector3(8.5f, 0f, 0.5f), 90f);
+
+            EscortStatusSnapshot lastEscort = default;
+            GameEvents.OnEscortStatusChanged += snap => lastEscort = snap;
+            GameEndReason loseReason = GameEndReason.None;
+            GameEvents.OnGameEnded += (_, r, __) => loseReason = r;
+
+            rig.Session.OpenDialogueWithNpc("npc_spy_viktor");
+            rig.Session.SelectLureBaitForActiveNpc(1); // Match
+
+            // Verify NO teleport warp: stays in TownDistrict, gate open, player & camera unlocked
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, rig.Session.CurrentPhase);
+            Assert.AreEqual(GameZone.TownDistrict, rig.Session.CurrentZone);
+            Assert.IsFalse(rig.Player.IsMovementLocked);
+            Assert.IsTrue(rig.Player.IsAlleyGateUnlocked);
+            Assert.IsTrue(rig.Door.IsOpen);
+            Assert.IsFalse(rig.Door.IsLocked);
+            Assert.IsTrue(rig.Camera.IsCameraInputEnabled);
+            Assert.IsFalse(rig.Camera.IsInAlleyFraming);
+            Assert.Less(rig.Player.WorldPosition.x, 12.5f);
+            Assert.AreEqual(NpcBehaviorState.WalkingToAlley, viktor.BehaviorState);
+            Assert.IsTrue(lastEscort.isActive);
+            Assert.AreEqual("npc_spy_viktor", rig.Session.ActiveEscortNpcId);
+
+            // Pause & Resume during LureLeadingToAlley preserves escort state
+            rig.Interaction.TriggerEscapeInTown();
+            Assert.AreEqual(GamePhase.MainMenu, rig.Session.CurrentPhase);
+            Assert.IsTrue(rig.Player.IsMovementLocked);
+            rig.Session.ResumeActiveOperation();
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, rig.Session.CurrentPhase);
+            Assert.IsFalse(rig.Player.IsMovementLocked);
+            Assert.IsTrue(rig.Player.IsAlleyGateUnlocked);
+
+            // Tick 2.0s walking close together: rate accelerates & suspicion climbs (never decays!)
+            int suspBefore = viktor.Suspicion;
+            float baseRate = lastEscort.currentRatePerSec;
+            for (int i = 0; i < 20; i++)
+            {
+                viktor.Tick(0.1f);
+                rig.Session.TickSession(0.1f);
+            }
+            Assert.Greater(viktor.Suspicion, suspBefore);
+            Assert.Greater(lastEscort.currentRatePerSec, baseRate);
+            Assert.IsFalse(lastEscort.isTooFar);
+            Assert.IsFalse(lastEscort.isPlayerActingShady);
+
+            // Crouch + separate > 5.5m -> rate multiplies by 1.85x and flags trigger
+            rig.Player.TeleportTo(new Vector3(-3.0f, 0f, 0.0f), 90f);
+            rig.Player.SetCrouching(true);
+            viktor.Tick(0.2f);
+            rig.Session.TickSession(0.2f);
+            Assert.IsTrue(lastEscort.isTooFar);
+            Assert.IsTrue(lastEscort.isPlayerActingShady);
+            Assert.Greater(lastEscort.currentRatePerSec, baseRate * 1.8f);
+
+            // Stall until suspicion hits 100 -> SuspicionMaxed Lose
+            for (int i = 0; i < 200 && rig.Session.CurrentPhase == GamePhase.LureLeadingToAlley; i++)
+            {
+                viktor.Tick(0.1f);
+                rig.Session.TickSession(0.1f);
+            }
+            Assert.AreEqual(GamePhase.GameOverLose, rig.Session.CurrentPhase);
+            Assert.AreEqual(GameEndReason.SuspicionMaxed, loseReason);
+            Assert.IsFalse(lastEscort.isActive);
+
+            // Restart, test fountain obstacle skirt + physical walk through gate (X >= 13.8 / 13.6) -> AlleyCombat
+            rig.Session.RestartGame();
+            viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            viktor.SetPoseForTest(new Vector3(-3.2f, 0f, 0f), 90f);
+            rig.Player.TeleportTo(new Vector3(4.2f, 0f, 0f), 90f);
+            rig.Session.OpenDialogueWithNpc("npc_spy_viktor");
+            rig.Session.SelectLureBaitForActiveNpc(1);
+
+            for (int i = 0; i < 35; i++)
+            {
+                viktor.Tick(0.1f);
+                float r = new Vector2(viktor.WorldPosition.x, viktor.WorldPosition.z).magnitude;
+                Assert.GreaterOrEqual(r, 2.24f, "Escort NPC must skirt around Central Fountain (r=2.25m).");
+            }
+            Assert.Greater(viktor.WorldPosition.x, 0.5f, "Escort NPC must not stall behind Central Fountain.");
+
+            viktor.SetPoseForTest(new Vector3(11.2f, 0f, 1.4f), 90f);
+            rig.Player.TeleportTo(new Vector3(14.1f, 0f, 0.0f), 90f);
+            for (int i = 0; i < 40 && rig.Session.CurrentPhase == GamePhase.LureLeadingToAlley; i++)
+            {
+                viktor.Tick(0.1f);
+                rig.Session.TickSession(0.1f);
+            }
+
+            Assert.AreEqual(GameZone.BackAlley, rig.Session.CurrentZone);
+            Assert.AreEqual(GamePhase.AlleyCombat, rig.Session.CurrentPhase);
+            Assert.IsTrue(rig.Camera.IsInAlleyFraming);
+            Assert.IsFalse(rig.Door.IsOpen);
+            Assert.IsTrue(rig.Door.IsLocked);
+            Assert.IsFalse(lastEscort.isActive);
+        }
+
+        [Test]
+        public void StaringAndTailingSuspicion_InsideVisionConePastGraceRaisesSuspicion_CrouchMultiplies_ActingCasualAndBehindBackDecayCleanly()
+        {
+            rig.Session.RestartGame();
+            TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            viktor.ModifyStats(-viktor.Suspicion, 0);
+            Assert.AreEqual(0, viktor.Suspicion);
+
+            // First 2.2s grace period standing 3.0m directly inside Viktor's vision cone -> suspicion stays 0
+            for (int i = 0; i < 22; i++)
+            {
+                rig.Player.TeleportTo(viktor.WorldPosition + viktor.Forward * 3.0f, 180f);
+                viktor.Tick(0.1f);
+            }
+            Assert.AreEqual(0, viktor.Suspicion);
+
+            // Next 2.0s staring -> 5.0/s -> +10 -> 10
+            for (int i = 0; i < 20; i++)
+            {
+                rig.Player.TeleportTo(viktor.WorldPosition + viktor.Forward * 3.0f, 180f);
+                viktor.Tick(0.1f);
+            }
+            Assert.AreEqual(10, viktor.Suspicion);
+
+            // Crouch inside cone -> 5.0 * 1.6 = 8.0/s -> +16 in 2.0s -> 26
+            rig.Player.SetCrouching(true);
+            for (int i = 0; i < 20; i++)
+            {
+                rig.Player.TeleportTo(viktor.WorldPosition + viktor.Forward * 3.0f, 180f);
+                viktor.Tick(0.1f);
+            }
+            Assert.AreEqual(26, viktor.Suspicion);
+
+            // Press [Space] Act Casual -> auto-stands up & halts staring suspicion even 3.0m in front!
+            rig.Session.SetPlayerActingCasual(true);
+            Assert.IsTrue(rig.Player.IsActingCasual);
+            Assert.IsFalse(rig.Player.IsCrouching);
+            for (int i = 0; i < 20; i++)
+            {
+                rig.Player.TeleportTo(viktor.WorldPosition + viktor.Forward * 3.0f, 180f);
+                viktor.Tick(0.1f);
+            }
+            Assert.AreEqual(26, viktor.Suspicion);
+
+            // Move out of sight & stop Acting Casual -> after 4.0s delay, Suspicion decays cleanly
+            rig.Session.SetPlayerActingCasual(false);
+            rig.Player.TeleportTo(new Vector3(0.0f, 0f, -11.5f), 0f);
+            for (int i = 0; i < 80; i++)
+            {
+                viktor.Tick(0.1f);
+            }
+            Assert.Less(viktor.Suspicion, 20);
+        }
+
+        [Test]
+        public void PostPluckTurnAround_Instant180DegreeScrutiny_ActCasualBluffsZeroSuspicion_FailingToBluffSpikesSuspicion()
+        {
+            // Branch 1: Behind-back [F] triggers instant 180 turnaround + [Space] Act Casual bluffs cleanly
+            rig.Session.RestartGame();
+            TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            viktor.SetPoseForTest(new Vector3(5.8f, 0f, 0.5f), 0f); // Facing +Z
+            rig.Player.TeleportTo(new Vector3(5.8f, 0f, -1.0f), 0f);
+            rig.Player.SetCrouching(true);
+
+            PostPluckScrutinySnapshot lastScrutiny = default;
+            GameEvents.OnPostPluckScrutinyUpdated += snap => lastScrutiny = snap;
+            bool casualEventReceived = false;
+            GameEvents.OnPlayerActCasualChanged += state => casualEventReceived = state;
+
+            Assert.AreEqual(StealAttemptOutcome.Success, rig.Session.AttemptPluckHair("npc_spy_viktor"));
+            Assert.AreEqual(NpcBehaviorState.PostPluckScrutiny, viktor.BehaviorState);
+            Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.NpcStartledTurn));
+            Assert.IsTrue(lastScrutiny.isActive);
+            Assert.AreEqual("npc_spy_viktor", lastScrutiny.npcId);
+
+            // Instant 180 turnaround facing -Z toward player
+            Vector3 toPlayer = (rig.Player.WorldPosition - viktor.WorldPosition).normalized;
+            Assert.Greater(Vector3.Dot(viktor.Forward, toPlayer), 0.99f);
+
+            // Within 1.1s grace -> suspicion stays 20
+            for (int i = 0; i < 5; i++)
+            {
+                viktor.Tick(0.1f);
+            }
+            Assert.AreEqual(20, viktor.Suspicion);
+
+            // Press [Space] to Act Casual -> auto-stands up, plays ActCasual cue, and stays locked ON during scrutiny
+            rig.Player.TriggerActCasualInput();
+            Assert.IsTrue(rig.Player.IsActingCasual);
+            Assert.IsTrue(casualEventReceived);
+            Assert.IsFalse(rig.Player.IsCrouching);
+            Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.ActCasual));
+
+            rig.Player.TriggerActCasualInput(); // Pressing [Space] again mid-scrutiny must NOT drop cover
+            Assert.IsTrue(rig.Player.IsActingCasual);
+
+            // Casual walk uses playerCasualWalkSpeed = 2.0 m/s
+            rig.Camera.SetYawPitch(0f, 22f);
+            rig.Player.TickMovement(Vector2.up, sprintHeld: true, deltaTime: 0.1f);
+            Assert.AreEqual(2.0f, rig.Player.CurrentSpeed, 0.01f);
+            Assert.IsFalse(rig.Player.IsSprinting);
+
+            // Wait out remaining scrutiny (2.7s -> total 3.2s) -> 0 suspicion added, BluffSuccess cue plays
+            for (int i = 0; i < 27; i++)
+            {
+                viktor.Tick(0.1f);
+            }
+            Assert.AreEqual(20, viktor.Suspicion);
+            Assert.IsFalse(lastScrutiny.isActive);
+            Assert.AreNotEqual(NpcBehaviorState.PostPluckScrutiny, viktor.BehaviorState);
+            Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.BluffSuccess));
+            Assert.IsFalse(rig.Player.IsActingCasual);
+
+            // Branch 2: Failing to Act Casual past 1.1s grace spikes suspicion rapidly at 22.0/s
+            rig.Session.RestartGame();
+            viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            viktor.SetPoseForTest(new Vector3(5.8f, 0f, 0.5f), 0f);
+            rig.Player.TeleportTo(new Vector3(5.8f, 0f, -1.0f), 0f);
+
+            Assert.AreEqual(StealAttemptOutcome.Success, rig.Session.AttemptPluckHair("npc_spy_viktor"));
+            for (int i = 0; i < 11; i++)
+            {
+                viktor.Tick(0.1f); // Exact 1.1s grace -> still 20
+            }
+            Assert.AreEqual(20, viktor.Suspicion);
+
+            for (int i = 0; i < 22; i++)
+            {
+                viktor.Tick(0.1f);
+            }
+            Assert.Greater(viktor.Suspicion, 60);
+            Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.SuspicionAlert));
+            Assert.IsFalse(lastScrutiny.isActive);
+        }
+
+        [Test]
+        public void DossierIntelVerdictTagging_SetsRealFakeUnverified_EmitsEventsAndResetsOnRestart()
+        {
+            rig.Session.RestartGame();
+
+            string lastTaggedNpc = string.Empty;
+            IntelVerdictTag lastTag = IntelVerdictTag.Unverified;
+            int tagEvents = 0;
+            GameEvents.OnIntelVerdictTagged += (id, tag) =>
+            {
+                lastTaggedNpc = id;
+                lastTag = tag;
+                tagEvents++;
+            };
+
+            Assert.AreEqual(IntelVerdictTag.Unverified, rig.Session.GetResidentIntelVerdict("npc_civilian_ivan"));
+            Assert.AreEqual(IntelVerdictTag.Unverified, rig.Session.GetResidentIntelVerdict("npc_spy_viktor"));
+
+            rig.Session.SetResidentIntelVerdict("npc_civilian_ivan", IntelVerdictTag.Real);
+            rig.Session.SetResidentIntelVerdict("npc_spy_viktor", IntelVerdictTag.Fake);
+            Assert.AreEqual(IntelVerdictTag.Real, rig.Session.GetResidentIntelVerdict("npc_civilian_ivan"));
+            Assert.AreEqual(IntelVerdictTag.Fake, rig.Session.GetResidentIntelVerdict("npc_spy_viktor"));
+            Assert.AreEqual("npc_spy_viktor", lastTaggedNpc);
+            Assert.AreEqual(IntelVerdictTag.Fake, lastTag);
+            Assert.AreEqual(2, tagEvents);
+
+            rig.Session.SetResidentIntelVerdict("npc_spy_viktor", IntelVerdictTag.Unverified);
+            Assert.AreEqual(IntelVerdictTag.Unverified, rig.Session.GetResidentIntelVerdict("npc_spy_viktor"));
+
+            rig.Session.RestartGame();
+            Assert.AreEqual(IntelVerdictTag.Unverified, rig.Session.GetResidentIntelVerdict("npc_civilian_ivan"));
+            Assert.AreEqual(IntelVerdictTag.Unverified, rig.Session.GetResidentIntelVerdict("npc_spy_viktor"));
+        }
+
+        [Test]
+        public void PlantingFakeIntel_AfterSpyDefeat_ConfinesToAlley_DeadDropPromptAndTransmitTriggersWin()
+        {
+            rig.Session.RestartGame();
+            TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            rig.Session.OpenDialogueWithNpc("npc_spy_viktor");
+            rig.Session.SelectLureBaitForActiveNpc(1);
+            WalkEscortIntoAlley(viktor);
+
+            FakeIntelStageSnapshot lastFakeIntel = default;
+            GameEvents.OnFakeIntelStageUpdated += snap => lastFakeIntel = snap;
+            InteractionPromptSnapshot lastPrompt = default;
+            GameEvents.OnInteractionPromptChanged += snap => lastPrompt = snap;
+            GameEndReason winReason = GameEndReason.None;
+            bool didWin = false;
+            GameEvents.OnGameEnded += (w, r, _) =>
+            {
+                didWin = w;
+                winReason = r;
+            };
+
+            rig.Session.CompleteAlleyCombat(true);
+
+            Assert.AreEqual(GamePhase.PlantingFakeIntel, rig.Session.CurrentPhase);
+            Assert.AreEqual(GameZone.BackAlley, rig.Session.CurrentZone);
+            Assert.IsTrue(lastFakeIntel.isActive);
+            Assert.IsFalse(lastFakeIntel.isNearDeadDrop);
+            Assert.IsFalse(rig.Player.IsMovementLocked);
+            Assert.IsTrue(rig.Player.IsConfinedToBackAlley);
+            Assert.IsFalse(rig.Camera.IsInAlleyFraming);
+            Assert.IsTrue(rig.Camera.IsCameraInputEnabled);
+
+            // Clamped strictly inside Back Alley [14.0..23.8, -4.2..4.2]
+            rig.Player.TeleportTo(new Vector3(10.0f, 0f, 0f), 90f);
+            Assert.GreaterOrEqual(rig.Player.WorldPosition.x, 14.0f - 0.01f);
+
+            // Pause & Resume restores PlantingFakeIntel cleanly
+            rig.Interaction.TriggerEscapeInTown();
+            Assert.AreEqual(GamePhase.MainMenu, rig.Session.CurrentPhase);
+            rig.Session.ResumeActiveOperation();
+            Assert.AreEqual(GamePhase.PlantingFakeIntel, rig.Session.CurrentPhase);
+            Assert.IsFalse(rig.Player.IsMovementLocked);
+            Assert.IsTrue(rig.Player.IsConfinedToBackAlley);
+
+            // Walk near Back Alley Dead-Drop (23.0, 0, 2.8)
+            rig.Player.TeleportTo(new Vector3(22.2f, 0f, 2.8f), 90f);
+            rig.Interaction.TickInteraction(0.016f);
+            Assert.IsTrue(lastFakeIntel.isNearDeadDrop);
+            Assert.IsTrue(lastPrompt.hasPrompt);
+            Assert.AreEqual(InteractableKind.FakeIntelDeadDrop, lastPrompt.kind);
+            Assert.AreEqual("[E] Plant FAKE Intel", lastPrompt.primaryPrompt);
+
+            // Press [E] -> transmits Fake Intel -> GameOverWin
+            rig.Interaction.TriggerPrimaryInteract();
+            Assert.IsTrue(didWin);
+            Assert.AreEqual(GameEndReason.AllThreatsNeutralized, winReason);
+            Assert.AreEqual(GamePhase.GameOverWin, rig.Session.CurrentPhase);
+            Assert.IsFalse(lastFakeIntel.isActive);
+            Assert.IsTrue(rig.Player.IsMovementLocked);
+            Assert.IsFalse(rig.Player.IsConfinedToBackAlley);
+            Assert.IsFalse(rig.Session.HasActiveOperation);
+            Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.FakeIntelSent));
+            Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.Victory));
         }
 
         [Test]
@@ -862,8 +1299,10 @@ namespace MindGame.Tests.EditMode
 
             rig.Session.OpenDialogueWithNpc("npc_spy_viktor");
             rig.Session.SelectLureBaitForActiveNpc(1);
+            WalkEscortIntoAlley(viktor);
             Assert.AreEqual(GamePhase.AlleyCombat, rig.Session.CurrentPhase);
             Assert.IsTrue(rig.Combat.IsCombatActive);
+            rig.Session.SetResidentIntelVerdict("npc_spy_viktor", IntelVerdictTag.Fake);
 
             // Full restart
             rig.Session.RestartGame();
@@ -873,8 +1312,14 @@ namespace MindGame.Tests.EditMode
             Assert.AreEqual(ShelfItemType.None, rig.Session.HeldPropItem);
             Assert.AreEqual(ShelfItemType.None, rig.Player.HeldPropItem);
             Assert.IsFalse(rig.Player.IsCrouching);
+            Assert.IsFalse(rig.Player.IsActingCasual);
+            Assert.IsFalse(rig.Player.IsConfinedToBackAlley);
             Assert.IsFalse(rig.Player.IsMovementLocked);
             Assert.IsFalse(rig.Player.IsAlleyGateUnlocked);
+            Assert.IsFalse(rig.Session.GetEscortSnapshot().isActive);
+            Assert.IsFalse(rig.Session.GetScrutinySnapshot().isActive);
+            Assert.IsFalse(rig.Session.GetFakeIntelSnapshot().isActive);
+            Assert.AreEqual(IntelVerdictTag.Unverified, rig.Session.GetResidentIntelVerdict("npc_spy_viktor"));
             Assert.Less(Vector3.Distance(rig.Player.WorldPosition, new Vector3(0f, 0f, -11.5f)), 0.05f);
 
             Assert.IsFalse(rig.Door.IsOpen);
@@ -910,6 +1355,33 @@ namespace MindGame.Tests.EditMode
             Assert.Less(Vector3.Distance(resetBoris.WorldPosition, new Vector3(4.5f, 0f, -8.5f)), 0.05f);
             Assert.Less(Vector3.Distance(resetElena.WorldPosition, new Vector3(8.6f, 0f, 7.4f)), 0.05f);
             Assert.Less(Vector3.Distance(resetDmitri.WorldPosition, new Vector3(-4.8f, 0f, -7.8f)), 0.05f);
+        }
+
+        private void WalkEscortIntoAlley(TownNpcAgent npc)
+        {
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, rig.Session.CurrentPhase);
+            Vector3 startPos = npc.WorldPosition;
+            if (startPos.x < 10.5f)
+            {
+                npc.SetPoseForTest(new Vector3(11.0f, 0f, 0.4f), 90f);
+            }
+
+            rig.Player.TeleportTo(new Vector3(14.0f, 0f, 0.0f), 90f);
+            for (int i = 0; i < 60 && rig.Session.CurrentPhase == GamePhase.LureLeadingToAlley; i++)
+            {
+                npc.Tick(0.1f);
+                rig.Session.TickSession(0.1f);
+            }
+
+            Assert.AreEqual(GamePhase.AlleyCombat, rig.Session.CurrentPhase);
+        }
+
+        private void CompleteDeadDropFakeIntel()
+        {
+            Assert.AreEqual(GamePhase.PlantingFakeIntel, rig.Session.CurrentPhase);
+            rig.Player.TeleportTo(new Vector3(22.2f, 0f, 2.8f), 90f);
+            rig.Interaction.TickInteraction(0.016f);
+            rig.Interaction.TriggerPrimaryInteract();
         }
 
         private TownTestRig CreateRig(bool useTownConfig)

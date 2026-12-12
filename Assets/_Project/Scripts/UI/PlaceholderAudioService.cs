@@ -10,7 +10,7 @@ namespace MindGame.UI
     public sealed class PlaceholderAudioService : MonoBehaviour, IAudioService
     {
         private const int SampleRate = 22050;
-        private const int CueCount = 24;
+        private const int CueCount = 28;
 
         [SerializeField] private AudioSource[] audioSourcePool;
         [SerializeField] [Range(0f, 1f)] private float masterVolume = 0.45f;
@@ -233,6 +233,10 @@ namespace MindGame.UI
             cueClips[(int)AudioCueType.MenuHover] = CreateToneClip("Cue_MenuHover", 0.035f, 1080f, 1320f, WaveformType.Sine, 0.20f);
             cueClips[(int)AudioCueType.MenuConfirm] = CreateTwoToneClip("Cue_MenuConfirm", 0.16f, 440f, 880f, WaveformType.Triangle, 0.42f);
             cueClips[(int)AudioCueType.CutsceneBeat] = CreateMetallicRingClip("Cue_CutsceneBeat", 0.30f, 330f, 495f, 0.32f);
+            cueClips[(int)AudioCueType.NpcStartledTurn] = CreateTwoToneClip("Cue_NpcStartledTurn", 0.22f, 1320f, 760f, WaveformType.Square, 0.40f);
+            cueClips[(int)AudioCueType.ActCasual] = CreateTwoToneClip("Cue_ActCasual", 0.52f, 587.33f, 698.46f, WaveformType.Sine, 0.24f);
+            cueClips[(int)AudioCueType.BluffSuccess] = CreateTriadClip("Cue_BluffSuccess", 0.42f, 392f, 493.88f, 587.33f, 0.25f);
+            cueClips[(int)AudioCueType.FakeIntelSent] = CreateFakeIntelSentClip("Cue_FakeIntelSent", 0.58f);
 
             clipsInitialized = true;
         }
@@ -399,6 +403,21 @@ namespace MindGame.UI
             }
 
             return BuildClip(clipName, samples);
+        }
+
+        private static AudioClip CreateFakeIntelSentClip(string clipName, float durationSeconds)
+        {
+            int sampleCount=Mathf.Max(64,Mathf.RoundToInt(durationSeconds*SampleRate));
+            float[] samples=new float[sampleCount];
+            for(int i=0;i<sampleCount;i++)
+            {
+                float t=(float)i/(sampleCount-1);
+                float thud=Mathf.Sin(t*durationSeconds*2f*Mathf.PI*Mathf.Lerp(92f,48f,t))*Mathf.Exp(-t*25f);
+                float ping=Mathf.Sin(t*durationSeconds*2f*Mathf.PI*740f)*Mathf.Exp(-Mathf.Max(0f,t-.22f)*7f)*(t>=.22f?1f:0f);
+                float carrier=Mathf.Sin(t*durationSeconds*2f*Mathf.PI*1180f)*Mathf.Sin(t*durationSeconds*2f*Mathf.PI*37f)*Mathf.Exp(-Mathf.Max(0f,t-.34f)*4f)*(t>=.34f?1f:0f);
+                samples[i]=Mathf.Clamp((thud*.75f+ping*.22f+carrier*.12f)*.48f,-1f,1f);
+            }
+            return BuildClip(clipName,samples);
         }
 
         private static AudioClip CreateNoiseSweepClip(

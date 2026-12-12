@@ -87,7 +87,8 @@ namespace MindGame.Editor
         [MenuItem("MindGame/Build UI Into Active Scene")]
         public static void BuildUIIntoActiveScene()
         {
-            Font legacyFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font legacyFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/_Project/Art/UI/NotoSansThai.ttf");
+            if (legacyFont == null) legacyFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (legacyFont == null)
             {
                 throw new InvalidOperationException("[UISceneBuilder] Failed to load built-in LegacyRuntime.ttf font.");
@@ -163,7 +164,7 @@ namespace MindGame.Editor
                 new Vector2(14f, 2f),
                 new Vector2(-14f, -6f),
                 legacyFont,
-                "Roam plaza: observe residents & sneak behind to expose the Spy.",
+                "สำรวจลาน สังเกตชาวเมือง แล้วลอบเข้าไปด้านหลังเพื่อเปิดโปงสายลับ",
                 16,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
@@ -172,18 +173,20 @@ namespace MindGame.Editor
                 "ControlsLegendText",
                 missionBriefRect,
                 new Vector2(0f, 0f),
-                new Vector2(1f, 0.42f),
+                new Vector2(0.48f, 0.42f),
                 new Vector2(0.5f, 0.5f),
                 new Vector2(14f, 6f),
                 new Vector2(-14f, -2f),
                 legacyFont,
-                "WASD  C Crouch  Tab Notes",
-                13,
+                "WASD เดิน  C ย่อตัว  Space ทำตัวปกติ  Tab แฟ้มข้อมูล",
+                11,
                 FontStyle.Normal,
                 TextAnchor.MiddleLeft,
                 MutedTextColor);
-            Text crouchIndicatorTxt=CreateStretchText("CrouchStealthIndicator",missionBriefRect,new Vector2(0.70f,0.03f),new Vector2(0.98f,0.40f),new Vector2(1f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"CROUCH",12,FontStyle.Bold,TextAnchor.MiddleRight,new Color(0.42f,0.92f,0.96f,1f));
+            Text crouchIndicatorTxt=CreateStretchText("CrouchStealthIndicator",missionBriefRect,new Vector2(0.72f,0.03f),new Vector2(0.98f,0.40f),new Vector2(1f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"ย่อตัว",12,FontStyle.Bold,TextAnchor.MiddleRight,new Color(0.42f,0.92f,0.96f,1f));
             crouchIndicatorTxt.gameObject.SetActive(false);
+            Text actingCasualIndicatorTxt=CreateStretchText("ActingCasualIndicator",missionBriefRect,new Vector2(.52f,.03f),new Vector2(.70f,.40f),new Vector2(1f,.5f),Vector2.zero,Vector2.zero,legacyFont,"ทำตัวปกติ",12,FontStyle.Bold,TextAnchor.MiddleRight,new Color(.78f,.68f,.42f,1f));
+            actingCasualIndicatorTxt.gameObject.SetActive(false);
 
             // 5. HeldPropChip (Bottom-Left, hidden by default unless carrying a physical prop)
             GameObject heldPropChipGo = CreateEdgeAnchoredPanel(
@@ -217,7 +220,7 @@ namespace MindGame.Editor
                 new Vector2(60f, 4f),
                 new Vector2(-10f, -4f),
                 legacyFont,
-                "Holding: Hot Coffee",
+                "กำลังถือ: กาแฟร้อน",
                 16,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
@@ -249,7 +252,7 @@ namespace MindGame.Editor
                 new Vector2(16f, 0f),
                 new Vector2(-16f, -6f),
                 legacyFont,
-                "Mind-Read",
+                "อ่านใจ",
                 14,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
@@ -263,11 +266,37 @@ namespace MindGame.Editor
                 new Vector2(16f, 6f),
                 new Vector2(-16f, 0f),
                 legacyFont,
-                "Subtitle whisper message.",
+                "ข้อความกระซิบ",
                 16,
                 FontStyle.Normal,
                 TextAnchor.MiddleLeft,
                 BodyTextColor);
+
+            GameObject escortPanelGo=CreateEdgeAnchoredPanel("EscortStatusPanel",canvasRect,new Vector2(.5f,1f),new Vector2(.5f,1f),new Vector2(.5f,1f),new Vector2(0f,-16f),new Vector2(620f,86f),PanelBgColor,false);
+            RectTransform escortPanelRect=escortPanelGo.GetComponent<RectTransform>();
+            Text escortTitleTxt=CreateStretchText("EscortStatusTitle",escortPanelRect,new Vector2(.03f,.64f),new Vector2(.97f,.98f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,legacyFont,"พาเป้าหมายไปยังตรอกหลังโรงหล่อ",15,FontStyle.Bold,TextAnchor.MiddleLeft,HeaderTextColor);
+            Text escortDetailTxt=CreateStretchText("EscortStatusDetail",escortPanelRect,new Vector2(.03f,.20f),new Vector2(.97f,.56f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,legacyFont,"0%  ·  ความระแวงเพิ่มขึ้น — เดินไปที่ประตูตะวันออก",13,FontStyle.Bold,TextAnchor.MiddleLeft,new Color(.94f,.72f,.35f,1f));
+            GameObject escortBarGo=CreateEdgeAnchoredPanel("EscortSuspicionBar",escortPanelRect,new Vector2(.03f,.08f),new Vector2(.97f,.08f),new Vector2(0f,.5f),Vector2.zero,new Vector2(0f,5f),new Color(.16f,.18f,.2f,1f),false);
+            Image escortTrackImg=escortBarGo.GetComponent<Image>();escortTrackImg.sprite=null;escortTrackImg.type=Image.Type.Simple;
+            Image escortFillImg=CreateEdgeAnchoredPanel("EscortSuspicionFill",escortBarGo.GetComponent<RectTransform>(),new Vector2(0f,0f),new Vector2(1f,1f),new Vector2(0f,.5f),Vector2.zero,Vector2.zero,new Color(.9f,.62f,.18f,1f),false).GetComponent<Image>();
+            escortFillImg.sprite=null;escortFillImg.type=Image.Type.Simple;
+            RectTransform escortFillRect=escortFillImg.rectTransform;
+
+            GameObject scrutinyPanelGo=CreateEdgeAnchoredPanel("ScrutinyPromptPanel",canvasRect,new Vector2(.5f,1f),new Vector2(.5f,1f),new Vector2(.5f,1f),new Vector2(0f,-16f),new Vector2(620f,86f),PanelBgColor,false);
+            RectTransform scrutinyPanelRect=scrutinyPanelGo.GetComponent<RectTransform>();
+            Text scrutinyTitleTxt=CreateStretchText("ScrutinyPromptTitle",scrutinyPanelRect,new Vector2(.03f,.64f),new Vector2(.97f,.98f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,legacyFont,"เป้าหมายหันกลับมาแล้ว!",16,FontStyle.Bold,TextAnchor.MiddleLeft,new Color(1f,.57f,.38f,1f));
+            Text scrutinyHintTxt=CreateStretchText("ScrutinyPromptHint",scrutinyPanelRect,new Vector2(.03f,.20f),new Vector2(.97f,.56f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,legacyFont,"กด [เว้นวรรค] เพื่อทำตัวให้เป็นปกติ!",13,FontStyle.Bold,TextAnchor.MiddleLeft,BodyTextColor);
+            GameObject scrutinyBarGo=CreateEdgeAnchoredPanel("ScrutinyCountdownBar",scrutinyPanelRect,new Vector2(.03f,.08f),new Vector2(.97f,.08f),new Vector2(0f,.5f),Vector2.zero,new Vector2(0f,5f),new Color(.16f,.18f,.2f,1f),false);
+            Image scrutinyTrackImg=scrutinyBarGo.GetComponent<Image>();scrutinyTrackImg.sprite=null;scrutinyTrackImg.type=Image.Type.Simple;
+            Image scrutinyFillImg=CreateEdgeAnchoredPanel("ScrutinyCountdownFill",scrutinyBarGo.GetComponent<RectTransform>(),new Vector2(0f,0f),new Vector2(1f,1f),new Vector2(0f,.5f),Vector2.zero,Vector2.zero,new Color(.86f,.24f,.2f,1f),false).GetComponent<Image>();
+            scrutinyFillImg.sprite=null;scrutinyFillImg.type=Image.Type.Simple;RectTransform scrutinyFillRect=scrutinyFillImg.rectTransform;
+
+            GameObject fakePanelGo=CreateEdgeAnchoredPanel("FakeIntelPanel",canvasRect,new Vector2(.5f,1f),new Vector2(.5f,1f),new Vector2(.5f,1f),new Vector2(0f,-16f),new Vector2(620f,86f),PanelBgColor,false);
+            RectTransform fakePanelRect=fakePanelGo.GetComponent<RectTransform>();
+            Text fakeTitleTxt=CreateStretchText("FakeIntelPanelTitle",fakePanelRect,new Vector2(.03f,.65f),new Vector2(.97f,.98f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,legacyFont,"ขั้นตอนสุดท้าย — ส่งข่าวกรองปลอม",15,FontStyle.Bold,TextAnchor.MiddleLeft,HeaderTextColor);
+            Text fakeHintTxt=CreateStretchText("FakeIntelPanelHint",fakePanelRect,new Vector2(.03f,.14f),new Vector2(.65f,.52f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,legacyFont,"เดินไปยังจุดส่งของลับในตรอก [E] หรือกดส่ง",12,FontStyle.Normal,TextAnchor.MiddleLeft,BodyTextColor);
+            Button transmitFakeButton=CreateEdgeAnchoredButton("TransmitFakeIntelButton",fakePanelRect,new Vector2(1f,.24f),new Vector2(1f,.24f),new Vector2(1f,.5f),new Vector2(-10f,0f),new Vector2(205f,32f),legacyFont,"ประทับตราและส่งข่าวกรองปลอม",11,ButtonLureColor,out _,out _);
+            escortPanelGo.SetActive(false); scrutinyPanelGo.SetActive(false); fakePanelGo.SetActive(false);
 
             // 7. WorldPromptPill (Lower-Center, hidden when !snapshot.hasPrompt)
             GameObject worldPromptGo = CreateEdgeAnchoredPanel(
@@ -386,10 +415,10 @@ namespace MindGame.Editor
             normalHlg.childForceExpandWidth = true;
             normalHlg.childForceExpandHeight = true;
 
-            Button observeTalkBtn = CreateLayoutButton("Btn_ObserveTalk", normalActionsRect, legacyFont, "[1] Observe & Talk", 16, ButtonActionColor, 54f, out _, out _);
-            Button giveHeldBtn = CreateLayoutButton("Btn_GiveHeldItem", normalActionsRect, legacyFont, "[2] Give Item (None Held)", 15, ButtonActionColor, 54f, out _, out Text giveHeldTxt);
-            Button lureToAlleyBtn = CreateLayoutButton("Btn_LureToAlley", normalActionsRect, legacyFont, "[3] Lure to Back Alley", 16, ButtonLureColor, 54f, out _, out _);
-            Button leaveDialogueBtn = CreateLayoutButton("Btn_LeaveDialogue", normalActionsRect, legacyFont, "[Esc] Leave", 16, ButtonNeutralColor, 54f, out _, out _);
+            Button observeTalkBtn = CreateLayoutButton("Btn_ObserveTalk", normalActionsRect, legacyFont, "[1] สังเกตและพูดคุย", 16, ButtonActionColor, 54f, out _, out _);
+            Button giveHeldBtn = CreateLayoutButton("Btn_GiveHeldItem", normalActionsRect, legacyFont, "[2] มอบสิ่งของ", 15, ButtonActionColor, 54f, out _, out Text giveHeldTxt);
+            Button lureToAlleyBtn = CreateLayoutButton("Btn_LureToAlley", normalActionsRect, legacyFont, "[3] ชวนไปตรอกหลัง", 16, ButtonLureColor, 54f, out _, out _);
+            Button leaveDialogueBtn = CreateLayoutButton("Btn_LeaveDialogue", normalActionsRect, legacyFont, "[Esc] ออกจากบทสนทนา", 16, ButtonNeutralColor, 54f, out _, out _);
             List<Button> normalDialogueButtons = new List<Button>(4)
             {
                 observeTalkBtn,
@@ -422,7 +451,7 @@ namespace MindGame.Editor
             List<Button> lureDialogueButtons = new List<Button>(4);
             for (int i = 0; i < 3; i++)
             {
-                Button baitBtn = CreateLayoutButton($"Btn_DialogueBait_{i}", lureBaitsRect, legacyFont, $"[{i + 1}] Bait Option", 15, ButtonActionColor, 42f, out _, out Text baitTxt);
+                Button baitBtn = CreateLayoutButton($"Btn_DialogueBait_{i}", lureBaitsRect, legacyFont, $"[{i + 1}] เลือกข้ออ้าง", 15, ButtonActionColor, 42f, out _, out Text baitTxt);
                 baitTxt.alignment = TextAnchor.MiddleLeft;
                 StretchFull(baitTxt.rectTransform, 14f, 4f);
                 baitBtns[i] = baitBtn;
@@ -430,7 +459,7 @@ namespace MindGame.Editor
                 lureDialogueButtons.Add(baitBtn);
             }
 
-            Button lureBackBtn = CreateLayoutButton("Btn_DialogueLureBack", lureBaitsRect, legacyFont, "[Esc] Back", 15, ButtonNeutralColor, 34f, out _, out _);
+            Button lureBackBtn = CreateLayoutButton("Btn_DialogueLureBack", lureBaitsRect, legacyFont, "[Esc] ย้อนกลับ", 15, ButtonNeutralColor, 34f, out _, out _);
             lureDialogueButtons.Add(lureBackBtn);
 
             // 9. IntelNotesOverlayRoot (On-demand [Tab] modal, hidden by default)
@@ -453,7 +482,7 @@ namespace MindGame.Editor
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
                 HeaderTextColor);
-            Text residentRosterTxt=CreateStretchText("ResidentDossierRoster",intelCardRect,new Vector2(0f,1f),new Vector2(1f,1f),new Vector2(.5f,1f),new Vector2(20f,-166f),new Vector2(-20f,-76f),legacyFont,"RESIDENT ROSTER",15,FontStyle.Bold,TextAnchor.UpperLeft,BodyTextColor);
+            Text residentRosterTxt=CreateStretchText("ResidentDossierRoster",intelCardRect,new Vector2(0f,1f),new Vector2(1f,1f),new Vector2(.5f,1f),new Vector2(20f,-166f),new Vector2(-20f,-76f),legacyFont,"รายชื่อชาวเมือง",15,FontStyle.Bold,TextAnchor.UpperLeft,BodyTextColor);
             Button intelCloseBtn = CreateEdgeAnchoredButton(
                 "Btn_CloseIntelNotes",
                 intelCardRect,
@@ -463,11 +492,31 @@ namespace MindGame.Editor
                 new Vector2(-20f, -18f),
                 new Vector2(124f, 40f),
                 legacyFont,
-                "[Esc] Close",
+                "[Esc] ปิด",
                 15,
                 ButtonNeutralColor,
                 out _,
                 out _);
+
+            Button[] realStampButtons=new Button[6];
+            Button[] fakeStampButtons=new Button[6];
+            Text[] verdictLabelTexts=new Text[6];
+            Text[] residentNameTexts=new Text[6];
+            List<RectTransform> intelControls=new List<RectTransform>(16){intelHeaderTxt.rectTransform,residentRosterTxt.rectTransform,intelCloseBtn.GetComponent<RectTransform>()};
+            List<RectTransform> verdictRowParents=new List<RectTransform>(6);
+            string[] residentNpcIds={"npc_civilian_ivan","npc_civilian_nadia","npc_spy_viktor","npc_civilian_boris","npc_civilian_elena","npc_civilian_dmitri"};
+            string[] residentDisplayNames={"IVAN PETROV","NADIA MOROZOVA","VIKTOR VOLKOV","BORIS KALININ","ELENA KRYLOVA","DMITRI SOKOLOV"};
+            for(int i=0;i<6;i++)
+            {
+                GameObject verdictRow=CreateEdgeAnchoredPanel("ResidentVerdictRow_"+i,intelCardRect,new Vector2(0f,1f),new Vector2(1f,1f),new Vector2(.5f,1f),new Vector2(0f,-174f-i*25f),new Vector2(-40f,23f),new Color(.10f,.13f,.17f,.96f),false);
+                RectTransform verdictRowRect=verdictRow.GetComponent<RectTransform>();
+                intelControls.Add(verdictRowRect);
+                verdictRowParents.Add(verdictRowRect);
+                residentNameTexts[i]=CreateStretchText("ResidentName_"+i,verdictRowRect,new Vector2(0f,0f),new Vector2(.43f,1f),new Vector2(0f,.5f),new Vector2(8f,0f),Vector2.zero,legacyFont,residentDisplayNames[i],12,FontStyle.Bold,TextAnchor.MiddleLeft,BodyTextColor);
+                verdictLabelTexts[i]=CreateStretchText("ResidentVerdict_"+i,verdictRowRect,new Vector2(.44f,0f),new Vector2(.65f,1f),new Vector2(.5f,.5f),Vector2.zero,Vector2.zero,legacyFont,"ยังไม่ยืนยัน",10,FontStyle.Bold,TextAnchor.MiddleCenter,MutedTextColor);
+                realStampButtons[i]=CreateEdgeAnchoredButton("StampReal_"+i,verdictRowRect,new Vector2(.70f,.5f),new Vector2(.70f,.5f),new Vector2(0f,.5f),Vector2.zero,new Vector2(92f,20f),legacyFont,"จริง",10,new Color(.12f,.42f,.27f,1f),out _,out _);
+                fakeStampButtons[i]=CreateEdgeAnchoredButton("StampFake_"+i,verdictRowRect,new Vector2(.70f,.5f),new Vector2(.70f,.5f),new Vector2(0f,.5f),new Vector2(98f,0f),new Vector2(92f,20f),legacyFont,"ปลอม",10,new Color(.52f,.14f,.17f,1f),out _,out _);
+            }
 
             GameObject intelScrollGo = CreateStretchPanel(
                 "IntelScrollView",
@@ -476,10 +525,10 @@ namespace MindGame.Editor
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 0.5f),
                 new Vector2(20f, 20f),
-                new Vector2(-20f, -190f),
+                new Vector2(-20f, -350f),
                 SubPanelBgColor,
                 true);
-            List<RectTransform> intelControls=new List<RectTransform>(4){intelHeaderTxt.rectTransform,residentRosterTxt.rectTransform,intelCloseBtn.GetComponent<RectTransform>(),intelScrollGo.GetComponent<RectTransform>()};
+            intelControls.Add(intelScrollGo.GetComponent<RectTransform>());
             RectTransform intelScrollRectTransform = intelScrollGo.GetComponent<RectTransform>();
             ScrollRect intelScrollRect = intelScrollGo.AddComponent<ScrollRect>();
             intelScrollRect.horizontal = false;
@@ -505,7 +554,7 @@ namespace MindGame.Editor
             intelEmptyHintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
             intelEmptyHintTxt.verticalOverflow = VerticalWrapMode.Overflow;
             intelEmptyHintTxt.raycastTarget = false;
-            intelEmptyHintTxt.text = "No mind-read or pocket intel collected yet.\nSneak behind residents in the plaza: [F] Pluck Hair, [R] Pickpocket.";
+            intelEmptyHintTxt.text = "ยังไม่มีข่าวกรองจากการอ่านใจหรือล้วงกระเป๋า\nย่องไปด้านหลังชาวเมืองในลาน: [F] ถอนเส้นผม, [R] ล้วงกระเป๋า";
 
             GameObject intelContentGo = new GameObject("Content", typeof(RectTransform));
             intelContentGo.transform.SetParent(intelViewportRect, false);
@@ -606,7 +655,7 @@ namespace MindGame.Editor
                 new Vector2(14f, 2f),
                 new Vector2(-4f, -6f),
                 legacyFont,
-                "INSPECTOR",
+                "นักสืบ",
                 17,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
@@ -620,7 +669,7 @@ namespace MindGame.Editor
                 new Vector2(4f, 2f),
                 new Vector2(-14f, -6f),
                 legacyFont,
-                "PLAYER HP: 100 / 100",
+                "พลังชีวิตผู้เล่น: 100 / 100",
                 17,
                 FontStyle.Bold,
                 TextAnchor.MiddleRight,
@@ -659,7 +708,7 @@ namespace MindGame.Editor
                 new Vector2(14f, 2f),
                 new Vector2(-4f, -6f),
                 legacyFont,
-                "HOSTILE SUBJECT",
+                "เป้าหมายศัตรู",
                 17,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
@@ -673,7 +722,7 @@ namespace MindGame.Editor
                 new Vector2(4f, 2f),
                 new Vector2(-14f, -6f),
                 legacyFont,
-                "ENEMY HP: 100 / 100",
+                "พลังชีวิตศัตรู: 100 / 100",
                 17,
                 FontStyle.Bold,
                 TextAnchor.MiddleRight,
@@ -703,7 +752,7 @@ namespace MindGame.Editor
                 new Color(0.06f, 0.44f, 0.52f, 0.96f),
                 false);
             RectTransform buffBadgeRect = buffBadgeGo.GetComponent<RectTransform>();
-            Text buffTxt = CreateLabel("MindReadBuffText", buffBadgeRect, legacyFont, "MIND-READ BUFF ACTIVE", 18, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.84f, 1f, 1f, 1f));
+            Text buffTxt = CreateLabel("MindReadBuffText", buffBadgeRect, legacyFont, "โบนัสอ่านใจทำงาน", 18, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.84f, 1f, 1f, 1f));
             StretchFull(buffTxt.rectTransform, 12f, 4f);
 
             GameObject telegraphBannerGo = CreateEdgeAnchoredPanel(
@@ -727,7 +776,7 @@ namespace MindGame.Editor
                 new Vector2(16f, 2f),
                 new Vector2(-16f, -6f),
                 legacyFont,
-                "ENEMY READY",
+                "ศัตรูพร้อมแล้ว",
                 21,
                 FontStyle.Bold,
                 TextAnchor.MiddleCenter,
@@ -780,18 +829,39 @@ namespace MindGame.Editor
                 new Vector2(16f, -30f),
                 new Vector2(-16f, -6f),
                 legacyFont,
-                "WASD Move | J Light | K Heavy | Space Parry/Block",
+                "WASD เดิน | J โจมตีเบา | K โจมตีหนัก | เว้นวรรค ปัดป้อง/ตั้งรับ",
                 15,
                 FontStyle.Normal,
                 TextAnchor.MiddleCenter,
                 MutedTextColor);
 
-            Button lightBtn = CreateAnchoredButton("Btn_LightAttack", combatControlsRect, 22f, 10f, 276f, 48f, legacyFont, "Light (J)", 18, ButtonActionColor, out _, out _);
-            Button heavyBtn = CreateAnchoredButton("Btn_HeavyAttack", combatControlsRect, 322f, 10f, 276f, 48f, legacyFont, "Heavy (K)", 18, ButtonLureColor, out _, out _);
-            Button parryBtn = CreateAnchoredButton("Btn_ParryBlock", combatControlsRect, 622f, 10f, 276f, 48f, legacyFont, "Parry / Block (Space)", 18, ButtonParryColor, out Image parryImg, out Text parryTxt);
+            Button lightBtn = CreateAnchoredButton("Btn_LightAttack", combatControlsRect, 22f, 10f, 276f, 48f, legacyFont, "โจมตีเบา (J)", 18, ButtonActionColor, out _, out _);
+            Button heavyBtn = CreateAnchoredButton("Btn_HeavyAttack", combatControlsRect, 322f, 10f, 276f, 48f, legacyFont, "โจมตีหนัก (K)", 18, ButtonLureColor, out _, out _);
+            Button parryBtn = CreateAnchoredButton("Btn_ParryBlock", combatControlsRect, 622f, 10f, 276f, 48f, legacyFont, "ปัดป้อง / ตั้งรับ (เว้นวรรค)", 18, ButtonParryColor, out Image parryImg, out Text parryTxt);
             MindGame.UI.ParryBlockButtonHandler parryHandler = parryBtn.gameObject.AddComponent<MindGame.UI.ParryBlockButtonHandler>();
             parryHandler.ConfigureReferences(combatHudController);
             List<Button> combatButtons = new List<Button>(3) { lightBtn, heavyBtn, parryBtn };
+
+            // 10b. Theft timing and police pursuit feedback.
+            MindGame.UI.StealthJuiceOverlayView stealthJuice = canvasGo.AddComponent<MindGame.UI.StealthJuiceOverlayView>();
+            GameObject qtePanel = CreateCenteredPanel("TheftQtePanel", canvasRect, 620f, 220f, PanelBgColor);
+            RectTransform qteRect = qtePanel.GetComponent<RectTransform>();
+            Text qteTitle = CreateStretchText("TheftQteTitle", qteRect, new Vector2(.06f,.70f), new Vector2(.94f,.95f), new Vector2(.5f,.5f), Vector2.zero, Vector2.zero, legacyFont, "ล้วงกระเป๋า — กดให้ตรงจังหวะ", 20, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor);
+            Text qteDirection = CreateStretchText("TheftQteDirection", qteRect, new Vector2(.28f,.30f), new Vector2(.72f,.68f), new Vector2(.5f,.5f), Vector2.zero, Vector2.zero, legacyFont, "←", 48, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(.42f,.92f,.96f,1f));
+            Text qteBeat = CreateStretchText("TheftQteBeat", qteRect, new Vector2(.06f,.06f), new Vector2(.94f,.26f), new Vector2(.5f,.5f), Vector2.zero, Vector2.zero, legacyFont, "จังหวะ 1 / 3", 15, FontStyle.Bold, TextAnchor.MiddleCenter, BodyTextColor);
+            GameObject qteTrackGo = CreateEdgeAnchoredPanel("TheftQteTimerTrack", qteRect, new Vector2(.08f,.02f), new Vector2(.92f,.02f), new Vector2(0f,.5f), Vector2.zero, new Vector2(0f,5f), SliderBgColor, false);
+            Image qteTimer = CreateEdgeAnchoredPanel("TheftQteTimerFill", qteTrackGo.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, new Vector2(0f,.5f), Vector2.zero, Vector2.zero, new Color(.95f,.60f,.18f,1f), false).GetComponent<Image>();
+            qteTimer.type = Image.Type.Filled; qteTimer.fillMethod = Image.FillMethod.Horizontal; qteTimer.fillOrigin = (int)Image.OriginHorizontal.Left;
+            GameObject pursuitPanel = CreateEdgeAnchoredPanel("PolicePursuitPanel", canvasRect, new Vector2(.5f,1f), new Vector2(.5f,1f), new Vector2(.5f,1f), new Vector2(0f,-116f), new Vector2(720f,72f), PanelBgColor, false);
+            RectTransform pursuitRect = pursuitPanel.GetComponent<RectTransform>();
+            Text pursuitStatus = CreateStretchText("PolicePursuitStatus", pursuitRect, new Vector2(.03f,.36f), new Vector2(.97f,.94f), new Vector2(.5f,.5f), Vector2.zero, Vector2.zero, legacyFont, "ตำรวจไล่ตาม • หนีพ้น 0 / 3 • หลบสายตาและหนีให้พ้น", 15, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor);
+            GameObject pursuitTrack = CreateEdgeAnchoredPanel("PolicePursuitTrack", pursuitRect, new Vector2(.04f,.08f), new Vector2(.96f,.08f), new Vector2(0f,.5f), Vector2.zero, new Vector2(0f,5f), SliderBgColor, false);
+            Image pursuitProgress = CreateEdgeAnchoredPanel("PolicePursuitProgress", pursuitTrack.GetComponent<RectTransform>(), Vector2.zero, Vector2.one, new Vector2(0f,.5f), Vector2.zero, Vector2.zero, new Color(.86f,.24f,.2f,1f), false).GetComponent<Image>();
+            pursuitProgress.type = Image.Type.Filled; pursuitProgress.fillMethod = Image.FillMethod.Horizontal; pursuitProgress.fillOrigin = (int)Image.OriginHorizontal.Left;
+            GameObject dangerGo = CreateFullscreenPanel("StealthDangerFlash", canvasRect, new Color(.75f,.04f,.03f,0f));
+            Image dangerFlash = dangerGo.GetComponent<Image>(); dangerFlash.raycastTarget = false;
+            qtePanel.SetActive(false); pursuitPanel.SetActive(false);
+            stealthJuice.ConfigureReferences(qtePanel, qteTitle, qteDirection, qteBeat, qteTimer, pursuitPanel, pursuitStatus, pursuitProgress, dangerFlash);
 
             // 11. EndStateOverlayRoot (fullscreen dim + centered 740x440 card, hidden by default)
             GameObject endOverlayRoot = CreateFullscreenPanel("EndStateOverlayRoot", canvasRect, new Color(0.02f, 0.02f, 0.04f, 0.86f));
@@ -808,18 +878,18 @@ namespace MindGame.Editor
             endVlg.childForceExpandHeight = false;
 
             Image endHeaderBanner = CreateLayoutImage("EndHeaderBanner", endCardRect, new Color(0.14f, 0.56f, 0.28f, 0.98f), 72f);
-            Text endHeaderTxt = CreateLabel("EndHeaderText", endHeaderBanner.rectTransform, legacyFont, "WIN — MISSION ACCOMPLISHED", 28, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
+            Text endHeaderTxt = CreateLabel("EndHeaderText", endHeaderBanner.rectTransform, legacyFont, "ชนะ — ภารกิจสำเร็จ", 28, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
             StretchFull(endHeaderTxt.rectTransform, 12f, 6f);
 
-            Text endReasonTxt = CreateLayoutLabel("EndReasonText", endCardRect, legacyFont, "Reason: AllThreatsNeutralized", 21, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.98f, 0.88f, 0.52f, 1f), 38f);
-            Text endDetailTxt = CreateLayoutLabel("EndDetailText", endCardRect, legacyFont, "Detail explanation.", 19, FontStyle.Normal, TextAnchor.MiddleCenter, BodyTextColor, 108f);
+            Text endReasonTxt = CreateLayoutLabel("EndReasonText", endCardRect, legacyFont, "สาเหตุ: กำจัดภัยคุกคามทั้งหมดแล้ว", 21, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.98f, 0.88f, 0.52f, 1f), 38f);
+            Text endDetailTxt = CreateLayoutLabel("EndDetailText", endCardRect, legacyFont, "รายละเอียดภารกิจ", 19, FontStyle.Normal, TextAnchor.MiddleCenter, BodyTextColor, 108f);
             endDetailTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
             endDetailTxt.verticalOverflow = VerticalWrapMode.Truncate;
 
-            Text endCountersTxt = CreateLayoutLabel("EndCountersText", endCardRect, legacyFont, "Spies Neutralized: 0 / 1   |   Intel Collected: 0", 20, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor, 40f);
-            Button restartBtn = CreateLayoutButton("Btn_RestartPrototype", endCardRect, legacyFont, "RESTART OPERATION", 18, ButtonActionColor, 50f, out _, out _);
-            Button endSelectChapter=CreateLayoutButton("Btn_EndSelectChapter",endCardRect,legacyFont,"SELECT CHAPTER",17,ButtonNeutralColor,46f,out _,out _);
-            Button endMainMenu=CreateLayoutButton("Btn_EndMainMenu",endCardRect,legacyFont,"MAIN MENU",17,ButtonNeutralColor,46f,out _,out _);
+            Text endCountersTxt = CreateLayoutLabel("EndCountersText", endCardRect, legacyFont, "สายลับที่จัดการแล้ว: 0 / 1   |   ข่าวกรองที่เก็บได้: 0", 20, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor, 40f);
+            Button restartBtn = CreateLayoutButton("Btn_RestartPrototype", endCardRect, legacyFont, "เริ่มภารกิจใหม่", 18, ButtonActionColor, 50f, out _, out _);
+            Button endSelectChapter=CreateLayoutButton("Btn_EndSelectChapter",endCardRect,legacyFont,"เลือกบท",17,ButtonNeutralColor,46f,out _,out _);
+            Button endMainMenu=CreateLayoutButton("Btn_EndMainMenu",endCardRect,legacyFont,"เมนูหลัก",17,ButtonNeutralColor,46f,out _,out _);
             List<Button> endButtons = new List<Button>(3) { restartBtn, endSelectChapter, endMainMenu };
 
             // v3 campaign screens; roots are event-driven and remain hidden outside their phase.
@@ -830,18 +900,18 @@ namespace MindGame.Editor
             RectTransform menuPanelRect = menuPanel.GetComponent<RectTransform>();
             List<RectTransform> menuControls=new List<RectTransform>(7);
             Text menuTitle = CreateStretchText("MainMenuTitle", menuPanelRect, new Vector2(0.09f, 0.70f), new Vector2(0.92f, 0.88f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "MIND GAME", 56, FontStyle.Bold, TextAnchor.MiddleLeft, HeaderTextColor);
-            Text menuSubtitle = CreateStretchText("MainMenuSubtitle", menuPanelRect, new Vector2(0.09f, 0.62f), new Vector2(0.94f, 0.68f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "SECTOR 9 · COLD WAR COUNTER-INTELLIGENCE", 18, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.78f, 0.62f, 0.30f, 1f));
+            Text menuSubtitle = CreateStretchText("MainMenuSubtitle", menuPanelRect, new Vector2(0.09f, 0.62f), new Vector2(0.94f, 0.68f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "เขต 9 · สงครามเย็นและภารกิจต่อต้านข่าวกรอง", 18, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.78f, 0.62f, 0.30f, 1f));
             Image menuDivider=CreateStretchPanel("MainMenuBrassDivider",menuPanelRect,new Vector2(.09f,.688f),new Vector2(.52f,.691f),new Vector2(0f,.5f),Vector2.zero,Vector2.zero,new Color(.78f,.62f,.30f,1f),false).GetComponent<Image>();
-            Button menuResume = CreateAnchoredButton("Btn_ResumeOperation", menuPanelRect, 96f, 420f, 420f, 54f, legacyFont, "RESUME OPERATION", 18, ButtonNeutralColor, out _, out _);
-            Button menuStart = CreateAnchoredButton("Btn_StartOperation", menuPanelRect, 96f, 350f, 420f, 54f, legacyFont, "START OPERATION", 18, ButtonActionColor, out _, out _);
-            Button menuChapters = CreateAnchoredButton("Btn_SelectChapter", menuPanelRect, 96f, 280f, 420f, 54f, legacyFont, "SELECT CHAPTER", 18, ButtonNeutralColor, out _, out _);
-            Button menuQuit = CreateAnchoredButton("Btn_Quit", menuPanelRect, 96f, 210f, 420f, 54f, legacyFont, "QUIT", 18, ButtonNeutralColor, out _, out _);
+            Button menuResume = CreateAnchoredButton("Btn_ResumeOperation", menuPanelRect, 96f, 420f, 420f, 54f, legacyFont, "ทำภารกิจต่อ", 18, ButtonNeutralColor, out _, out _);
+            Button menuStart = CreateAnchoredButton("Btn_StartOperation", menuPanelRect, 96f, 350f, 420f, 54f, legacyFont, "เริ่มภารกิจ", 18, ButtonActionColor, out _, out _);
+            Button menuChapters = CreateAnchoredButton("Btn_SelectChapter", menuPanelRect, 96f, 280f, 420f, 54f, legacyFont, "เลือกบท", 18, ButtonNeutralColor, out _, out _);
+            Button menuQuit = CreateAnchoredButton("Btn_Quit", menuPanelRect, 96f, 210f, 420f, 54f, legacyFont, "ออกจากเกม", 18, ButtonNeutralColor, out _, out _);
             menuControls.Add(menuTitle.rectTransform);menuControls.Add(menuSubtitle.rectTransform);menuControls.Add(menuDivider.rectTransform);menuControls.Add(menuResume.GetComponent<RectTransform>());menuControls.Add(menuStart.GetComponent<RectTransform>());menuControls.Add(menuChapters.GetComponent<RectTransform>());menuControls.Add(menuQuit.GetComponent<RectTransform>());
             mainMenuView.ConfigureReferences(menuRoot, menuTitle, menuSubtitle, menuResume, menuStart, menuChapters, menuQuit, menuArt);
 
             GameObject chapterRoot = CreateFullscreenPanel("ChapterSelectRoot", canvasRect, new Color(0.01f, 0.02f, 0.035f, 0.90f));
             RectTransform chapterRect = chapterRoot.GetComponent<RectTransform>();
-            Text chapterHeading = CreateStretchText("ChapterSelectHeading", chapterRect, new Vector2(0.08f, 0.83f), new Vector2(0.92f, 0.93f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "CASE FILES  /  SECTOR 9", 32, FontStyle.Bold, TextAnchor.MiddleLeft, HeaderTextColor);
+            Text chapterHeading = CreateStretchText("ChapterSelectHeading", chapterRect, new Vector2(0.08f, 0.83f), new Vector2(0.92f, 0.93f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "แฟ้มคดี  /  เขต 9", 32, FontStyle.Bold, TextAnchor.MiddleLeft, HeaderTextColor);
             List<RectTransform> chapterCards=new List<RectTransform>(3);List<RectTransform> chapterControls=new List<RectTransform>(3){chapterHeading.rectTransform};List<RectTransform> chapterTextRects=new List<RectTransform>(3);List<RectTransform> chapterBannerRects=new List<RectTransform>(3);
             Text[] chapterTexts = new Text[3]; Button[] chapterButtons = new Button[3]; RawImage[] chapterBanners=new RawImage[3];
             for (int i=0;i<3;i++)
@@ -853,8 +923,8 @@ namespace MindGame.Editor
                 chapterTexts[i]=CreateStretchText("ChapterDossierText_"+(i+1),cr,new Vector2(0.06f,0.08f),new Vector2(0.94f,0.53f),new Vector2(0.5f,0.5f),Vector2.zero,Vector2.zero,legacyFont,string.Empty,19,FontStyle.Normal,TextAnchor.UpperLeft,BodyTextColor);chapterTextRects.Add(chapterTexts[i].rectTransform);chapterTexts[i].supportRichText=true;
                 chapterButtons[i]=card.AddComponent<Button>();chapterButtons[i].targetGraphic=card.GetComponent<Image>();
             }
-            Button chapterLaunch=CreateAnchoredButton("Btn_LaunchOperation",chapterRect,770f,90f,360f,56f,legacyFont,"LAUNCH OPERATION",18,ButtonActionColor,out _,out _);
-            Button chapterBack=CreateAnchoredButton("Btn_BackToMenu",chapterRect,170f,90f,300f,56f,legacyFont,"BACK",18,ButtonNeutralColor,out _,out _);
+            Button chapterLaunch=CreateAnchoredButton("Btn_LaunchOperation",chapterRect,770f,90f,360f,56f,legacyFont,"เริ่มภารกิจ",18,ButtonActionColor,out _,out _);
+            Button chapterBack=CreateAnchoredButton("Btn_BackToMenu",chapterRect,170f,90f,300f,56f,legacyFont,"กลับ",18,ButtonNeutralColor,out _,out _);
             chapterControls.Add(chapterLaunch.GetComponent<RectTransform>());chapterControls.Add(chapterBack.GetComponent<RectTransform>());
             chapterSelectView.ConfigureReferences(chapterRoot,chapterTexts,chapterButtons,chapterLaunch,chapterBack,chapterBanners);
 
@@ -863,11 +933,11 @@ namespace MindGame.Editor
             CreateEdgeAnchoredPanel("CinematicLetterboxBottom",cutRect,Vector2.zero,new Vector2(1f,0f),new Vector2(0.5f,0f),Vector2.zero,new Vector2(0f,110f),Color.black,false);
             GameObject cinematicCard=CreateEdgeAnchoredPanel("CutsceneNarrationCard",cutRect,new Vector2(0.08f,0f),new Vector2(0.92f,0f),new Vector2(0.5f,0f),new Vector2(0f,130f),new Vector2(0f,210f),new Color(0.02f,0.03f,0.045f,0.84f),false); RectTransform cineRect=cinematicCard.GetComponent<RectTransform>();
             GameObject cutArtGo=new GameObject("CutsceneKeyframeArt",typeof(RectTransform)); cutArtGo.transform.SetParent(cutRect,false); StretchFull(cutArtGo.GetComponent<RectTransform>(),0f,110f); RawImage cutArt=cutArtGo.AddComponent<RawImage>(); cutArt.color=Color.white; cutArt.raycastTarget=false;
-            Text cutStamp=CreateStretchText("CutsceneLocationStamp",cutRect,new Vector2(0.08f,0.82f),new Vector2(0.92f,0.90f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"SECTOR 9 · EAST DISTRICT SQUARE · 21:40",18,FontStyle.Bold,TextAnchor.MiddleLeft,HeaderTextColor);
+            Text cutStamp=CreateStretchText("CutsceneLocationStamp",cutRect,new Vector2(0.08f,0.82f),new Vector2(0.92f,0.90f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"เขต 9 · จัตุรัสฝั่งตะวันออก · 21:40",18,FontStyle.Bold,TextAnchor.MiddleLeft,HeaderTextColor);
             Text cutNarration=CreateStretchText("CutsceneNarration",cineRect,new Vector2(0.05f,0.40f),new Vector2(0.95f,0.88f),new Vector2(0.5f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"",24,FontStyle.Normal,TextAnchor.MiddleLeft,BodyTextColor);
             Text cutPips=CreateStretchText("CutsceneProgressPips",cineRect,new Vector2(0.05f,0.16f),new Vector2(0.25f,0.36f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"◇ ◇ ◇ ◇",18,FontStyle.Bold,TextAnchor.MiddleLeft,new Color(0.78f,0.62f,0.30f,1f));
-            Button cutContinue=CreateAnchoredButton("Btn_CutsceneContinue",cineRect,620f,18f,270f,48f,legacyFont,"[SPACE / CLICK] CONTINUE",15,ButtonActionColor,out _,out _);
-            Button cutSkip=CreateAnchoredButton("Btn_CutsceneSkip",cineRect,900f,18f,170f,48f,legacyFont,"[ESC] SKIP",15,ButtonNeutralColor,out _,out _);
+            Button cutContinue=CreateAnchoredButton("Btn_CutsceneContinue",cineRect,620f,18f,270f,48f,legacyFont,"[เว้นวรรค / คลิก] ดำเนินต่อ",15,ButtonActionColor,out _,out _);
+            Button cutSkip=CreateAnchoredButton("Btn_CutsceneSkip",cineRect,900f,18f,170f,48f,legacyFont,"[Esc] ข้าม",15,ButtonNeutralColor,out _,out _);
             List<RectTransform> introControls=new List<RectTransform>(5){cutStamp.rectTransform,cutNarration.rectTransform,cutPips.rectTransform,cutContinue.GetComponent<RectTransform>(),cutSkip.GetComponent<RectTransform>()};
             introCutsceneView.ConfigureReferences(cutsceneRoot,cutStamp,cutNarration,cutPips,cutArt,cutContinue,cutSkip);
 
@@ -891,6 +961,8 @@ namespace MindGame.Editor
                 whisperSpeakerTxt,
                 whisperBodyTxt);
             townHudController.ConfigureCrouchIndicator(crouchIndicatorTxt.gameObject,heldPropIcon);
+            townHudController.ConfigureV4Panels(actingCasualIndicatorTxt.gameObject,escortPanelGo,escortTitleTxt,escortDetailTxt,escortFillRect,escortFillImg,
+                scrutinyPanelGo,scrutinyTitleTxt,scrutinyHintTxt,scrutinyFillRect,fakePanelGo,transmitFakeButton);
 
             dialogueView.ConfigureReferences(
                 dialogueRootGo,
@@ -920,6 +992,7 @@ namespace MindGame.Editor
                 intelRowBackgrounds,
                 intelRowTexts,
                 residentRosterTxt);
+            intelNotesView.ConfigureVerdictRows(realStampButtons,fakeStampButtons,verdictLabelTexts,residentNameTexts,residentNpcIds);
 
             combatHudController.ConfigureReferences(
                 combatRootGo,
@@ -984,6 +1057,7 @@ namespace MindGame.Editor
             buffBadgeGo.SetActive(false);
             combatRootGo.SetActive(false);
             endOverlayRoot.SetActive(false);
+            escortPanelGo.SetActive(false); scrutinyPanelGo.SetActive(false); fakePanelGo.SetActive(false);
 
             RunUIAudit(
                 activeScene,
@@ -1016,6 +1090,7 @@ namespace MindGame.Editor
                 chapterTextRects,
                 chapterBannerRects,
                 introControls);
+            AuditV4TopPanels(scaler,missionBriefRect,heldPropChipRect,worldPromptRect,whisperRootRect,escortPanelRect,scrutinyPanelRect,fakePanelRect,intelCardRect,verdictRowParents);
 
             EditorUtility.SetDirty(audioService);
             EditorUtility.SetDirty(eventSystem);
@@ -1848,6 +1923,61 @@ namespace MindGame.Editor
             }
 
             return overlaps;
+        }
+
+        private static void AuditV4TopPanels(CanvasScaler scaler, RectTransform mission, RectTransform held, RectTransform prompt, RectTransform whisper, RectTransform escort, RectTransform scrutiny, RectTransform fakeIntel, RectTransform intelCard, List<RectTransform> verdictRows)
+        {
+            RectTransform[] panels={escort,scrutiny,fakeIntel};
+            string[] names={"EscortStatusPanel","ScrutinyPromptPanel","FakeIntelPanel"};
+            RectTransform[] peers={mission,held,prompt,whisper};
+            string[] peerNames={"MissionBriefBar","HeldPropChip","WorldPromptPill","WhisperSubtitleBar"};
+            for(int r=0;r<AuditResolutions.Length;r++)
+            {
+                Vector2Int resolution=AuditResolutions[r];
+                ComputeLogicalCanvasSize(scaler,resolution.x,resolution.y,out float canvasW,out float canvasH);
+                int childOverlaps=0;int childClips=0;
+                AuditDirectChildRects(mission,resolution,canvasW,canvasH,ref childOverlaps,ref childClips);
+                AuditDirectChildRects(escort,resolution,canvasW,canvasH,ref childOverlaps,ref childClips);
+                AuditDirectChildRects(scrutiny,resolution,canvasW,canvasH,ref childOverlaps,ref childClips);
+                AuditDirectChildRects(fakeIntel,resolution,canvasW,canvasH,ref childOverlaps,ref childClips);
+                AuditDirectChildRects(intelCard,resolution,canvasW,canvasH,ref childOverlaps,ref childClips);
+                for(int v=0;v<verdictRows.Count;v++)AuditDirectChildRects(verdictRows[v],resolution,canvasW,canvasH,ref childOverlaps,ref childClips);
+                if(childOverlaps>0||childClips>0)throw new InvalidOperationException("[UISceneBuilder] V4 child layout failed at "+resolution.x+"x"+resolution.y+": overlaps="+childOverlaps+", clips="+childClips);
+                for(int i=0;i<panels.Length;i++)
+                {
+                    Rect panelRect=ComputeAbsoluteRect(panels[i],canvasW,canvasH);
+                    if(IsRectClipped(panelRect,canvasW,canvasH))throw new InvalidOperationException("[UISceneBuilder] "+names[i]+" clipped at "+resolution.x+"x"+resolution.y+".");
+                    for(int j=0;j<peers.Length;j++)
+                    {
+                        Rect peerRect=ComputeAbsoluteRect(peers[j],canvasW,canvasH);
+                        int overlaps=CheckLogicalPairOverlap(resolution,names[i],panelRect,peerNames[j],peerRect);
+                        if(overlaps>0)throw new InvalidOperationException("[UISceneBuilder] "+names[i]+" overlaps "+peerNames[j]+" at "+resolution.x+"x"+resolution.y+".");
+                    }
+                }
+                Debug.Log("[UISceneBuilder] V4 responsive child/panel layout passed at "+resolution.x+"x"+resolution.y+" (overlaps=0, clips=0).");
+            }
+            if(escort.gameObject.activeSelf||scrutiny.gameObject.activeSelf||fakeIntel.gameObject.activeSelf)
+                throw new InvalidOperationException("[UISceneBuilder] V4 phase panels must be inactive by default.");
+        }
+
+        private static void AuditDirectChildRects(RectTransform parent,Vector2Int resolution,float canvasW,float canvasH,ref int overlaps,ref int clips)
+        {
+            Rect parentRect=ComputeAbsoluteRect(parent,canvasW,canvasH);
+            for(int i=0;i<parent.childCount;i++)
+            {
+                RectTransform child=parent.GetChild(i) as RectTransform;
+                if(child==null)continue;
+                Rect a=ComputeAbsoluteRect(child,canvasW,canvasH);
+                if(a.xMin<parentRect.xMin-.5f||a.xMax>parentRect.xMax+.5f||a.yMin<parentRect.yMin-.5f||a.yMax>parentRect.yMax+.5f)
+                {clips++;Debug.LogError("[UISceneBuilder] Child clipped at "+resolution.x+"x"+resolution.y+": "+parent.name+"/"+child.name+" "+a);}
+                for(int j=i+1;j<parent.childCount;j++)
+                {
+                    RectTransform other=parent.GetChild(j) as RectTransform;
+                    if(other==null)continue;
+                    Rect b=ComputeAbsoluteRect(other,canvasW,canvasH);
+                    overlaps+=CheckLogicalPairOverlap(resolution,parent.name+"/"+child.name,a,parent.name+"/"+other.name,b);
+                }
+            }
         }
 
         private static int CheckLogicalPairOverlap(Vector2Int res, string nameA, Rect rectA, string nameB, Rect rectB)

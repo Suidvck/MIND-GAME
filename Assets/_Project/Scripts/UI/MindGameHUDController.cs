@@ -12,29 +12,29 @@ namespace MindGame.UI
     /// </summary>
     public sealed class MindGameHUDController : MonoBehaviour
     {
-        private const string ZoneCheckpointLabel = "ZONE: CHECKPOINT";
-        private const string ZoneBackroomLabel = "ZONE: BACKROOM";
+        private const string ZoneCheckpointLabel = "เขต: ด่านตรวจ";
+        private const string ZoneBackroomLabel = "เขต: ห้องหลัง";
 
-        private const string AttentionLookingAtLabel = "LOOKING AT PLAYER";
-        private const string AttentionLookingAwayLabel = "LOOKING AWAY";
-        private const string AttentionDistractedBaseLabel = "DISTRACTED";
+        private const string AttentionLookingAtLabel = "กำลังมองผู้เล่น";
+        private const string AttentionLookingAwayLabel = "กำลังมองไปทางอื่น";
+        private const string AttentionDistractedBaseLabel = "กำลังเสียสมาธิ";
 
-        private const string HeldNoneLabel = "Held Item: None";
-        private const string HeldCoffeeLabel = "Held Item: Coffee";
-        private const string HeldCigaretteLabel = "Held Item: Cigarette";
-        private const string HeldNewspaperLabel = "Held Item: Newspaper";
+        private const string HeldNoneLabel = "ของที่ถือ: ไม่มี";
+        private const string HeldCoffeeLabel = "ของที่ถือ: กาแฟ";
+        private const string HeldCigaretteLabel = "ของที่ถือ: บุหรี่";
+        private const string HeldNewspaperLabel = "ของที่ถือ: หนังสือพิมพ์";
 
-        private const string Tier1LockedLabel = "Steal Tier 1 (Surface) [LOCKED]";
-        private const string Tier1ReadyLabel = "Steal Tier 1 (Surface) [READY]";
-        private const string Tier1StolenLabel = "Steal Tier 1 (Surface) [STOLEN]";
+        private const string Tier1LockedLabel = "ขโมยข้อมูลระดับ 1 (เบาะแสผิวเผิน) [ล็อก]";
+        private const string Tier1ReadyLabel = "ขโมยข้อมูลระดับ 1 (เบาะแสผิวเผิน) [พร้อม]";
+        private const string Tier1StolenLabel = "ขโมยข้อมูลระดับ 1 (เบาะแสผิวเผิน) [ได้แล้ว]";
 
-        private const string Tier2LockedLabel = "Steal Tier 2 (Personal) [LOCKED]";
-        private const string Tier2ReadyLabel = "Steal Tier 2 (Personal) [READY]";
-        private const string Tier2StolenLabel = "Steal Tier 2 (Personal) [STOLEN]";
+        private const string Tier2LockedLabel = "ขโมยข้อมูลระดับ 2 (ข้อมูลส่วนตัว) [ล็อก]";
+        private const string Tier2ReadyLabel = "ขโมยข้อมูลระดับ 2 (ข้อมูลส่วนตัว) [พร้อม]";
+        private const string Tier2StolenLabel = "ขโมยข้อมูลระดับ 2 (ข้อมูลส่วนตัว) [ได้แล้ว]";
 
-        private const string Tier3LockedLabel = "Steal Tier 3 (Core) [LOCKED]";
-        private const string Tier3ReadyLabel = "Steal Tier 3 (Core) [READY]";
-        private const string Tier3StolenLabel = "Steal Tier 3 (Core) [STOLEN]";
+        private const string Tier3LockedLabel = "ขโมยข้อมูลระดับ 3 (ข้อมูลสำคัญ) [ล็อก]";
+        private const string Tier3ReadyLabel = "ขโมยข้อมูลระดับ 3 (ข้อมูลสำคัญ) [พร้อม]";
+        private const string Tier3StolenLabel = "ขโมยข้อมูลระดับ 3 (ข้อมูลสำคัญ) [ได้แล้ว]";
 
         private static readonly Color ZoneCheckpointColor = new Color(0.14f, 0.34f, 0.48f, 0.96f);
         private static readonly Color ZoneBackroomColor = new Color(0.46f, 0.17f, 0.17f, 0.96f);
@@ -360,7 +360,7 @@ namespace MindGame.UI
                 {
                     int displayIndex = Mathf.Max(1, snapshot.queueIndex + 1);
                     int displayTotal = Mathf.Max(displayIndex, snapshot.queueTotal);
-                    npcQueueAndNameText.text = $"NPC {displayIndex}/{displayTotal} — {lastDisplayName}";
+                    npcQueueAndNameText.text = $"ชาวเมือง {displayIndex}/{displayTotal} — {lastDisplayName}";
                 }
             }
 

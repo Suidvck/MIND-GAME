@@ -109,6 +109,7 @@ namespace MindGame.Core
         GameZone CurrentZone { get; }
         ShelfItemType HeldPropItem { get; }
         string ActiveDialogueNpcId { get; }
+        string ActiveEscortNpcId { get; }
         int SpiesEliminatedCount { get; }
         int TotalSpiesCount { get; }
         IReadOnlyList<ITownNpcController> TownNpcs { get; }
@@ -124,12 +125,20 @@ namespace MindGame.Core
         void SelectLureBaitForActiveNpc(int optionIndex);
         StealAttemptOutcome AttemptPluckHair(string npcId);
         StealAttemptOutcome AttemptPickpocket(string npcId);
+        StealAttemptOutcome RequestPickpocket(string npcId);
         void HandlePublicCombatViolation();
         void CompleteAlleyCombat(bool playerWon);
         void TriggerLoss(GameEndReason reason, string detail);
         void RestartGame();
         MissionStatusSnapshot GetMissionSnapshot();
         IReadOnlyList<MindReadLogEntry> GetCollectedIntel();
+        EscortStatusSnapshot GetEscortSnapshot();
+        PostPluckScrutinySnapshot GetScrutinySnapshot();
+        FakeIntelStageSnapshot GetFakeIntelSnapshot();
+        void SetPlayerActingCasual(bool actingCasual);
+        void SetResidentIntelVerdict(string npcId, IntelVerdictTag verdict);
+        IntelVerdictTag GetResidentIntelVerdict(string npcId);
+        void TransmitFakeIntel();
     }
 
     public interface ITownNpcController
@@ -160,9 +169,11 @@ namespace MindGame.Core
         Vector3 WorldPosition { get; }
         Vector3 Forward { get; }
         bool IsCrouching { get; }
+        bool IsActingCasual { get; }
         bool IsMovementLocked { get; }
 
         void SetMovementLocked(bool locked);
+        void SetActingCasual(bool actingCasual);
         void TeleportTo(Vector3 position, float yawDegrees);
         void SetHeldPropVisual(ShelfItemType itemType);
         void PlayStealthGesture(StealthActionType action);
