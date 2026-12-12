@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using MindGame.Core;
+using MindGame.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -76,7 +77,7 @@ namespace MindGame.Editor
                 GameObject go = allObjects[i];
                 missingScripts += GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(go);
 
-                MeshRenderer meshRenderer = go.GetComponent<MeshRenderer>();
+                Renderer meshRenderer = go.GetComponent<Renderer>();
                 MeshFilter meshFilter = go.GetComponent<MeshFilter>();
                 if (meshRenderer != null)
                 {
@@ -92,9 +93,16 @@ namespace MindGame.Editor
                         }
                     }
 
-                    if (meshFilter != null && meshFilter.sharedMesh != null)
+                    Mesh mesh = meshFilter != null ? meshFilter.sharedMesh : null;
+                    SkinnedMeshRenderer skinnedRenderer = meshRenderer as SkinnedMeshRenderer;
+                    if (skinnedRenderer != null && skinnedRenderer.sharedMesh != null)
                     {
-                        totalTriangles += meshFilter.sharedMesh.triangles.Length / 3;
+                        mesh = skinnedRenderer.sharedMesh;
+                    }
+
+                    if (mesh != null)
+                    {
+                        totalTriangles += mesh.triangles.Length / 3;
                     }
                 }
 
@@ -136,7 +144,10 @@ namespace MindGame.Editor
                     SerializedProperty prop = so.GetIterator();
                     while (prop.NextVisible(true))
                     {
-                        if (prop.propertyType == SerializedPropertyType.ObjectReference && prop.objectReferenceValue == null)
+                        bool optionalImportedCharacterVisor = mb is TownNpcVisualRig &&
+                                                              prop.propertyPath == "eyeVisorRenderer";
+                        if (!optionalImportedCharacterVisor &&
+                            prop.propertyType == SerializedPropertyType.ObjectReference && prop.objectReferenceValue == null)
                         {
                             nullRefs++;
                             Debug.LogError($"[PrototypeMasterBuilder] Null serialized reference: {mb.GetType().Name}.{prop.propertyPath} on '{go.name}'.");

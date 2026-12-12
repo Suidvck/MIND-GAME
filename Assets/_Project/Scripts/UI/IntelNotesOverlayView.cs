@@ -487,7 +487,7 @@ namespace MindGame.UI
             if (!string.IsNullOrEmpty(entry.statusTag))
             {
                 formatBuilder.Append(" (");
-                formatBuilder.Append(entry.statusTag);
+                formatBuilder.Append(FormatStatusTag(entry.statusTag));
                 formatBuilder.Append(')');
             }
 
@@ -521,6 +521,13 @@ namespace MindGame.UI
             }
 
             return HairIntelBgColor;
+        }
+
+        private static string FormatStatusTag(string statusTag)
+        {
+            if (string.Equals(statusTag, "SPY", System.StringComparison.OrdinalIgnoreCase)) return "สายลับ";
+            if (string.Equals(statusTag, "CIVILIAN", System.StringComparison.OrdinalIgnoreCase)) return "พลเรือน";
+            return statusTag;
         }
 
         private void OnClickClose()

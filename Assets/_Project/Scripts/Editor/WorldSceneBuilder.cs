@@ -248,7 +248,7 @@ namespace MindGame.Editor
                 cafeRoot.transform,
                 ShelfItemType.Coffee,
                 "กาแฟร้อน",
-                new Vector3(-10.0f, 1.18f, 0.5f),
+                new Vector3(-10.0f, 0.09f, 0.5f),
                 PrimitiveType.Cylinder,
                 new Vector3(0.18f, 0.09f, 0.18f),
                 mats.ItemCoffee,
@@ -273,7 +273,7 @@ namespace MindGame.Editor
                 newsstandRoot.transform,
                 ShelfItemType.Newspaper,
                 "หนังสือพิมพ์รายวัน",
-                new Vector3(0.0f, 1.14f, 10.4f),
+                new Vector3(0.0f, 0.04f, 10.4f),
                 PrimitiveType.Cube,
                 new Vector3(0.36f, 0.08f, 0.28f),
                 mats.ItemNewspaper,
@@ -298,7 +298,7 @@ namespace MindGame.Editor
                 tobaccoRoot.transform,
                 ShelfItemType.Cigarette,
                 "ซองบุหรี่",
-                new Vector3(-8.3f, 1.15f, -9.8f),
+                new Vector3(-6.5f, 0.05f, -9.8f),
                 PrimitiveType.Cube,
                 new Vector3(0.18f, 0.10f, 0.12f),
                 mats.ItemCigarette,
@@ -724,7 +724,7 @@ namespace MindGame.Editor
             npcGo.transform.SetParent(parent, false);
             npcGo.transform.SetPositionAndRotation(worldPos, Quaternion.Euler(0f, yawDegrees, 0f));
 
-            GameObject importedCharacter = InstantiateNpcCharacter(objectName, npcGo.transform);
+            GameObject importedCharacter = InstantiateNpcCharacter(objectName, npcGo.transform, mats);
 
             CapsuleCollider npcCol = npcGo.AddComponent<CapsuleCollider>();
             npcCol.center = new Vector3(0f, 0.90f, 0f);
@@ -737,7 +737,12 @@ namespace MindGame.Editor
             Renderer bodyRend = null;
             Transform headPivot = null;
             Renderer visorRend = null;
-            if (importedCharacter == null)
+            if (importedCharacter != null)
+            {
+                bodyRend = importedCharacter.GetComponentInChildren<Renderer>(true);
+                headPivot = FindChildByName(importedCharacter.transform, "Head");
+            }
+            else
             {
                 bodyRend = CreatePrimitive("NpcBody", PrimitiveType.Capsule, npcGo.transform,
                     new Vector3(0f, 0.72f, 0f), new Vector3(0.58f, 0.72f, 0.48f), coatMat, false);
@@ -804,16 +809,40 @@ namespace MindGame.Editor
             };
         }
 
-        private static GameObject InstantiateNpcCharacter(string npcObjectName, Transform parent)
+        private static Transform FindChildByName(Transform root, string childName)
+        {
+            if (root == null)
+            {
+                return null;
+            }
+
+            if (string.Equals(root.name, childName, StringComparison.Ordinal))
+            {
+                return root;
+            }
+
+            for (int i = 0; i < root.childCount; i++)
+            {
+                Transform found = FindChildByName(root.GetChild(i), childName);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
+        }
+
+        private static GameObject InstantiateNpcCharacter(string npcObjectName, Transform parent, MaterialPalette mats)
         {
             string modelPath = npcObjectName switch
             {
-                "NPC_Ivan" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/10_villager_grandpa.glb",
-                "NPC_Nadia" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/09_villager_townswoman.glb",
-                "NPC_Viktor" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/18_villager_traveler.glb",
-                "NPC_Boris" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/12_villager_shopkeeper.glb",
-                "NPC_Elena" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/11_villager_grandma.glb",
-                "NPC_Dmitri" => "Assets/_Project/Art/Characters/NPCs/09_18_villagers/13_villager_paperboy.glb",
+                "NPC_Ivan" => "Assets/_Project/Art/Characters/NPCs_Optimized/NPC_Ivan_Static.glb",
+                "NPC_Nadia" => "Assets/_Project/Art/Characters/NPCs_Optimized/NPC_Nadia_Static.glb",
+                "NPC_Viktor" => "Assets/_Project/Art/Characters/NPCs_Optimized/NPC_Viktor_Static.glb",
+                "NPC_Boris" => "Assets/_Project/Art/Characters/NPCs_Optimized/NPC_Boris_Static.glb",
+                "NPC_Elena" => "Assets/_Project/Art/Characters/NPCs_Optimized/NPC_Elena_Static.glb",
+                "NPC_Dmitri" => "Assets/_Project/Art/Characters/NPCs_Optimized/NPC_Dmitri_Static.glb",
                 _ => null
             };
 
@@ -827,6 +856,7 @@ namespace MindGame.Editor
             instance.name = "NPC_Model_" + npcObjectName.Substring("NPC_".Length);
             instance.transform.SetParent(parent, false);
             instance.transform.localPosition = Vector3.zero;
+            RemapNpcMaterials(instance, mats);
 
             Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
             if (renderers.Length > 0)
@@ -846,6 +876,61 @@ namespace MindGame.Editor
             }
 
             return instance;
+        }
+
+        private static void RemapNpcMaterials(GameObject instance, MaterialPalette mats)
+        {
+            Material[] palette =
+            {
+                mats.NpcHead, mats.HatTrim, mats.CafeFacade, mats.WoodCounter,
+                mats.CoatIvan, mats.CoatNadia, mats.CoatViktor,
+                mats.CoatBoris, mats.CoatElena, mats.CoatDmitri
+            };
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            for (int r = 0; r < renderers.Length; r++)
+            {
+                Material[] sourceMaterials = renderers[r].sharedMaterials;
+                for (int m = 0; m < sourceMaterials.Length; m++)
+                {
+                    Material source = sourceMaterials[m];
+                    if (source == null)
+                    {
+                        continue;
+                    }
+
+                    Color sourceColor = source.HasProperty(BaseColorPropId)
+                        ? source.GetColor(BaseColorPropId)
+                        : Color.white;
+                    Material closest = palette[0];
+                    float closestDistance = float.MaxValue;
+                    for (int p = 0; p < palette.Length; p++)
+                    {
+                        Material candidate = palette[p];
+                        if (candidate == null || candidate.shader == null ||
+                            !string.Equals(candidate.shader.name, UrpLitShaderName, StringComparison.Ordinal))
+                        {
+                            continue;
+                        }
+
+                        Color candidateColor = candidate.GetColor(BaseColorPropId);
+                        float dr = sourceColor.r - candidateColor.r;
+                        float dg = sourceColor.g - candidateColor.g;
+                        float db = sourceColor.b - candidateColor.b;
+                        float distance = dr * dr + dg * dg + db * db;
+                        if (distance < closestDistance)
+                        {
+                            closestDistance = distance;
+                            closest = candidate;
+                        }
+                    }
+
+                    sourceMaterials[m] = closest;
+                }
+
+                renderers[r].sharedMaterials = sourceMaterials;
+                renderers[r].shadowCastingMode = ShadowCastingMode.Off;
+                renderers[r].receiveShadows = true;
+            }
         }
 
         private static void BuildResidentHeadgear(
@@ -1404,7 +1489,7 @@ namespace MindGame.Editor
                     }
                 }
 
-                MeshRenderer meshRenderer = go.GetComponent<MeshRenderer>();
+                Renderer meshRenderer = go.GetComponent<Renderer>();
                 MeshFilter meshFilter = go.GetComponent<MeshFilter>();
                 if (meshRenderer != null)
                 {
@@ -1424,9 +1509,16 @@ namespace MindGame.Editor
                         }
                     }
 
-                    if (meshFilter != null && meshFilter.sharedMesh != null)
+                    Mesh mesh = meshFilter != null ? meshFilter.sharedMesh : null;
+                    SkinnedMeshRenderer skinnedRenderer = meshRenderer as SkinnedMeshRenderer;
+                    if (skinnedRenderer != null && skinnedRenderer.sharedMesh != null)
                     {
-                        totalTriangles += meshFilter.sharedMesh.triangles.Length / 3;
+                        mesh = skinnedRenderer.sharedMesh;
+                    }
+
+                    if (mesh != null)
+                    {
+                        totalTriangles += mesh.triangles.Length / 3;
                     }
                 }
 
@@ -1458,7 +1550,10 @@ namespace MindGame.Editor
                     SerializedProperty prop = so.GetIterator();
                     while (prop.NextVisible(true))
                     {
-                        if (prop.propertyType == SerializedPropertyType.ObjectReference && prop.objectReferenceValue == null)
+                        bool optionalImportedCharacterVisor = mb is TownNpcVisualRig &&
+                                                              prop.propertyPath == "eyeVisorRenderer";
+                        if (!optionalImportedCharacterVisor &&
+                            prop.propertyType == SerializedPropertyType.ObjectReference && prop.objectReferenceValue == null)
                         {
                             nullRefs++;
                             Debug.LogError($"[WorldSceneBuilder] Null serialized reference: {mb.GetType().Name}.{prop.propertyPath} on '{go.name}'.");

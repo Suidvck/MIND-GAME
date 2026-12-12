@@ -16,12 +16,12 @@ namespace MindGame.Gameplay
         private static readonly Vector3 DefaultPlayerSpawn = new Vector3(0.0f, 0.0f, -11.5f);
         private static readonly Vector3 AlleyDeadDropPosition = new Vector3(23.0f, 0.0f, 2.8f);
         private const int MaxTrackedVerdicts = 12;
-        private const string EscortWhisperSpeaker = "Escort";
-        private const string EscortMilestone50Text = "Wait... why are we heading toward the Old Foundry gate?";
-        private const string EscortMilestone75Text = "This feels like a trap! Hurry into the alley before they bolt!";
-        private const string EscortTooFarText = "Stay close to your target — walking too far ahead raises suspicion!";
-        private const string FakeIntelPacketTitle = "OPERATION BLACKWIRE — FORGED CIPHER PACKET";
-        private const string FakeIntelPacketDescription = "Plant forged troop-movement cipher in the Back Alley Dead-Drop to mislead enemy command.";
+        private const string EscortWhisperSpeaker = "ผู้ถูกชักจูง";
+        private const string EscortMilestone50Text = "เดี๋ยวก่อน... ทำไมเราถึงกำลังไปที่ประตูโรงหล่อเก่า?";
+        private const string EscortMilestone75Text = "นี่เหมือนกับดัก! รีบเข้าไปในตรอกก่อนที่พวกเขาจะหนี!";
+        private const string EscortTooFarText = "อยู่ใกล้เป้าหมายไว้ การเดินนำห่างเกินไปจะเพิ่มความระแวง!";
+        private const string FakeIntelPacketTitle = "ปฏิบัติการแบล็กไวร์ — แพ็กเก็ตรหัสลวง";
+        private const string FakeIntelPacketDescription = "วางรหัสลวงการเคลื่อนกำลังที่จุดส่งของในตรอกหลัง เพื่อทำให้กองบัญชาการศัตรูเข้าใจผิด";
 
         [Header("Configuration Assets")]
         [SerializeField] private NpcQueueConfigSO townDistrictConfig;
@@ -471,7 +471,7 @@ namespace MindGame.Gameplay
                 PlayAudio(AudioCueType.ItemGiveReject);
                 string lockedText = !string.IsNullOrEmpty(targetChapter.lockedReason)
                     ? targetChapter.lockedReason
-                    : "CLASSIFIED — THIS OPERATION IS LOCKED.";
+                    : "ลับสุดยอด — ปฏิบัติการนี้ยังไม่ปลดล็อก";
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
                     speaker = "Command",
@@ -604,7 +604,7 @@ namespace MindGame.Gameplay
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
                 speaker = "Pocket",
-                text = $"Picked up {itemType}. Walk up to a resident and press [G] to give or [E] to talk.",
+                text = $"เก็บ{itemType}แล้ว เข้าใกล้ชาวเมืองแล้วกด [G] เพื่อมอบให้ หรือ [E] เพื่อพูดคุย",
                 isMindRead = false,
                 isWarning = false,
                 durationSeconds = 3.5f
@@ -707,15 +707,15 @@ namespace MindGame.Gameplay
             {
                 if (CurrentPhase == GamePhase.DialogueOverlay)
                 {
-                    activeDialogueLine = "You are not carrying any item from the plaza stalls.";
+                    activeDialogueLine = "คุณยังไม่มีของจากแผงขายของในลานกลางเมือง";
                     GameEvents.RaiseDialogueOverlayUpdated(BuildOpenDialogueSnapshot(npc));
                 }
                 else
                 {
                     GameEvents.RaiseWhisperMessage(new WhisperMessage
                     {
-                        speaker = "Inspector",
-                        text = "Pick up Coffee, Newspaper, or Cigarette from a plaza stall first ([E]).",
+                        speaker = "ผู้ตรวจการณ์",
+                        text = "ไปเก็บกาแฟ หนังสือพิมพ์ หรือบุหรี่จากแผงขายของก่อน ([E])",
                         isMindRead = false,
                         isWarning = false,
                         durationSeconds = 3.0f
@@ -737,7 +737,7 @@ namespace MindGame.Gameplay
                 npc.ApplyDistraction(cfg.cravingDistractDuration);
                 npc.ModifyStats(-cfg.cravingSuspicionDrop, cfg.cravingTrustGain, true, true);
 
-                string matchMsg = $"{npc.Profile.displayName} loves the {givenItem}! Distracted for {cfg.cravingDistractDuration:F0}s (Trust +{cfg.cravingTrustGain}).";
+                string matchMsg = $"{npc.Profile.displayName} ชอบ{givenItem}! เบี่ยงเบนความสนใจ {cfg.cravingDistractDuration:F0} วินาที (ความไว้ใจ +{cfg.cravingTrustGain})";
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
                     speaker = npc.Profile.displayName,
@@ -764,7 +764,7 @@ namespace MindGame.Gameplay
                 return;
             }
 
-            string rejectMsg = $"{npc.Profile.displayName} does not want {givenItem}. (+{cfg.wrongItemSuspicionGain} Suspicion)";
+            string rejectMsg = $"{npc.Profile.displayName} ไม่ต้องการ{givenItem} (ความระแวง +{cfg.wrongItemSuspicionGain})";
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
                 speaker = npc.Profile.displayName,
@@ -1104,8 +1104,19 @@ namespace MindGame.Gameplay
             if (qteCompleting) return;
             qteCompleting = true;
             TownNpcAgent target = activeQteNpc;
+            GameEvents.RaiseTheftQteUpdated(new TheftQteSnapshot
+            {
+                isActive = false,
+                targetNpcId = target != null && target.Profile != null ? target.Profile.npcId : string.Empty,
+                targetName = target != null && target.Profile != null ? target.Profile.displayName : string.Empty,
+                beatIndex = Mathf.Clamp(qteBeat + (succeeded ? 0 : 1), 1, activeQteDirections.Length),
+                beatCount = activeQteDirections.Length,
+                expectedDirection = target != null && qteBeat < activeQteDirections.Length ? activeQteDirections[qteBeat] : string.Empty,
+                bindingLabel = string.Empty,
+                timeRemaining = 0f,
+                succeeded = succeeded
+            });
             activeQteNpc = null;
-            GameEvents.RaiseTheftQteUpdated(default);
             playerController?.SetMovementLocked(false);
             CurrentPhase = GamePhase.TownExploration;
             GameEvents.RaisePhaseChanged(CurrentPhase);
@@ -1138,8 +1149,7 @@ namespace MindGame.Gameplay
         {
             if (activeQteNpc == null) return;
             string direction = activeQteDirections[qteBeat];
-            string keyHint = direction == "up" ? "W / Up" : direction == "right" ? "D / Right" :
-                direction == "down" ? "S / Down" : "A / Left";
+            string keyHint = GetQteBindingLabel(direction);
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
                 speaker = "\u0e08\u0e31\u0e07\u0e2b\u0e27\u0e30\u0e25\u0e49\u0e27\u0e07\u0e01\u0e23\u0e30\u0e40\u0e1b\u0e4b\u0e32",
@@ -1159,8 +1169,18 @@ namespace MindGame.Gameplay
                 isActive = true, targetNpcId = activeQteNpc.Profile.npcId,
                 targetName = activeQteNpc.Profile.displayName, beatIndex = qteBeat + 1,
                 beatCount = activeQteDirections.Length, expectedDirection = activeQteDirections[qteBeat],
-                bindingLabel = activeQteDirections[qteBeat], timeRemaining = qteTimeRemaining
+                bindingLabel = GetQteBindingLabel(activeQteDirections[qteBeat]), timeRemaining = qteTimeRemaining
             });
+        }
+
+        private static string GetQteBindingLabel(string direction)
+        {
+            Keyboard keyboard = Keyboard.current;
+            if (keyboard == null) return direction;
+            if (direction == "up") return keyboard.wKey.displayName + " / " + keyboard.upArrowKey.displayName;
+            if (direction == "right") return keyboard.dKey.displayName + " / " + keyboard.rightArrowKey.displayName;
+            if (direction == "down") return keyboard.sKey.displayName + " / " + keyboard.downArrowKey.displayName;
+            return keyboard.aKey.displayName + " / " + keyboard.leftArrowKey.displayName;
         }
         private void StartCivilianOrSpyResponse(TownNpcAgent npc)
         {
@@ -1172,7 +1192,7 @@ namespace MindGame.Gameplay
             }
             if (successfulEscapes >= PoliceEscapeLimit)
             {
-                    TriggerLoss(GameEndReason.MissionFailed, "\u0e15\u0e33\u0e23\u0e27\u0e08\u0e08\u0e31\u0e1a\u0e04\u0e38\u0e13\u0e44\u0e14\u0e49\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e01\u0e32\u0e23\u0e44\u0e25\u0e48\u0e25\u0e48\u0e32 \u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e25\u0e49\u0e21\u0e40\u0e2b\u0e25\u0e27");
+                TriggerLoss(GameEndReason.MissionFailed, "ตำรวจจับคุณได้หลังจากหนีพ้นครบสามครั้ง ภารกิจล้มเหลว");
                 return;
             }
             policeReportNpc = npc;
@@ -1183,7 +1203,7 @@ namespace MindGame.Gameplay
             GameEvents.RaisePhaseChanged(CurrentPhase);
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
-                speaker = "\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19", text = $"{npc.Profile.displayName} \u0e41\u0e08\u0e49\u0e07\u0e15\u0e33\u0e23\u0e27\u0e08\u0e41\u0e25\u0e49\u0e27! \u0e2b\u0e19\u0e35\u0e2d\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e2a\u0e32\u0e22\u0e15\u0e32\u0e15\u0e33\u0e23\u0e27\u0e08\u0e43\u0e2b\u0e49\u0e44\u0e14\u0e49",
+                speaker = "แจ้งเตือน", text = $"{npc.Profile.displayName} แจ้งตำรวจแล้ว! หลบสายตาตำรวจและหนีให้พ้น",
                 isWarning = true, durationSeconds = 5f
             });
             PublishPursuitSnapshot(0f, false, float.MaxValue);
@@ -1204,7 +1224,7 @@ namespace MindGame.Gameplay
                 if (officer.IsPointInVisionCone(playerPos, crouch)) seen = true;
                 if (distance <= 1.25f)
                 {
-                    TriggerLoss(GameEndReason.MissionFailed, "\u0e15\u0e33\u0e23\u0e27\u0e08\u0e08\u0e31\u0e1a\u0e04\u0e38\u0e13\u0e44\u0e14\u0e49\u0e23\u0e30\u0e2b\u0e27\u0e48\u0e32\u0e07\u0e01\u0e32\u0e23\u0e44\u0e25\u0e48\u0e25\u0e48\u0e32 \u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e25\u0e49\u0e21\u0e40\u0e2b\u0e25\u0e27");
+                    TriggerLoss(GameEndReason.MissionFailed, "ตำรวจจับคุณได้ระหว่างการไล่ล่า ภารกิจล้มเหลว");
                     return;
                 }
             }
@@ -1213,15 +1233,25 @@ namespace MindGame.Gameplay
             if (pursuitEscapeProgress >= PoliceEscapeSeconds)
             {
                 successfulEscapes++;
+                GameEvents.RaisePolicePursuitUpdated(new PolicePursuitSnapshot
+                {
+                    isActive = false,
+                    sourceNpcId = policeReportNpc != null && policeReportNpc.Profile != null ? policeReportNpc.Profile.npcId : string.Empty,
+                    sourceName = policeReportNpc != null && policeReportNpc.Profile != null ? policeReportNpc.Profile.displayName : string.Empty,
+                    successfulEscapes = successfulEscapes,
+                    escapeLimit = PoliceEscapeLimit,
+                    escapeProgress = PoliceEscapeSeconds,
+                    escapeDuration = PoliceEscapeSeconds,
+                    nearestOfficerDistance = nearestDistance
+                });
                 policePursuitActive = false;
                 policeReportNpc = null;
                 pursuitEscapeProgress = 0f;
                 CurrentPhase = GamePhase.TownExploration;
                 GameEvents.RaisePhaseChanged(CurrentPhase);
-                GameEvents.RaisePolicePursuitUpdated(default);
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
-                    speaker = "\u0e41\u0e08\u0e49\u0e07\u0e40\u0e15\u0e37\u0e2d\u0e19", text = $"\u0e2b\u0e19\u0e35\u0e15\u0e33\u0e23\u0e27\u0e08\u0e2a\u0e33\u0e40\u0e23\u0e47\u0e08 ({successfulEscapes}/{PoliceEscapeLimit}) \u0e01\u0e25\u0e31\u0e1a\u0e44\u0e1b\u0e17\u0e33\u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e15\u0e48\u0e2d\u0e44\u0e14\u0e49",
+                    speaker = "แจ้งเตือน", text = $"หนีตำรวจสำเร็จ ({successfulEscapes}/{PoliceEscapeLimit}) กลับไปทำภารกิจต่อได้",
                     durationSeconds = 4f
                 });
                 return;
@@ -1412,6 +1442,36 @@ namespace MindGame.Gameplay
             if (CurrentPhase == GamePhase.GameOverWin || CurrentPhase == GamePhase.GameOverLose)
             {
                 return;
+            }
+
+            if (activeQteNpc != null)
+            {
+                GameEvents.RaiseTheftQteUpdated(new TheftQteSnapshot
+                {
+                    isActive = false,
+                    targetNpcId = activeQteNpc.Profile != null ? activeQteNpc.Profile.npcId : string.Empty,
+                    targetName = activeQteNpc.Profile != null ? activeQteNpc.Profile.displayName : string.Empty,
+                    beatIndex = Mathf.Clamp(qteBeat + 1, 1, activeQteDirections.Length),
+                    beatCount = activeQteDirections.Length,
+                    succeeded = false
+                });
+                activeQteNpc = null;
+            }
+            if (policePursuitActive)
+            {
+                GameEvents.RaisePolicePursuitUpdated(new PolicePursuitSnapshot
+                {
+                    isActive = false,
+                    sourceNpcId = policeReportNpc != null && policeReportNpc.Profile != null ? policeReportNpc.Profile.npcId : string.Empty,
+                    sourceName = policeReportNpc != null && policeReportNpc.Profile != null ? policeReportNpc.Profile.displayName : string.Empty,
+                    successfulEscapes = successfulEscapes,
+                    escapeLimit = PoliceEscapeLimit,
+                    escapeProgress = pursuitEscapeProgress,
+                    escapeDuration = PoliceEscapeSeconds,
+                    nearestOfficerDistance = float.MaxValue
+                });
+                policePursuitActive = false;
+                policeReportNpc = null;
             }
 
             backroomCombatController?.StopCombat();
@@ -2109,12 +2169,12 @@ namespace MindGame.Gameplay
         private void RaiseBriefingWhisperForActiveChapter()
         {
             string text = activeChapter != null && string.Equals(activeChapter.chapterId, "ch2_winter_courier", StringComparison.Ordinal)
-                ? "Winter Courier: Viktor is cleared. Watch wider sightlines and expose the new spy with [F] Hair / [R] Pickpocket."
-                : "Roam the plaza, talk to residents, and sneak behind them ([F] Hair / [R] Pickpocket) to expose the Spy.";
+                ? "บทส่งสารฤดูหนาว: วิกเตอร์พ้นข้อสงสัยแล้ว ระวังมุมมองที่กว้างขึ้นและเปิดโปงสายลับคนใหม่ด้วย [F] ถอนผม / [R] ล้วงกระเป๋า"
+                : "สำรวจลานกลางเมือง พูดคุยกับชาวเมือง และย่องไปด้านหลัง ([F] ถอนผม / [R] ล้วงกระเป๋า) เพื่อเปิดโปงสายลับ";
 
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
-                speaker = activeChapter != null ? activeChapter.title : "Briefing",
+                speaker = activeChapter != null ? activeChapter.title : "สรุปภารกิจ",
                 text = text,
                 isMindRead = false,
                 isWarning = false,

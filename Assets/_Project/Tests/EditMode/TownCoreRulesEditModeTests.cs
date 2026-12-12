@@ -601,6 +601,9 @@ namespace MindGame.Tests.EditMode
                 Assert.IsTrue(rig.Session.SubmitTheftQteDirection(expected));
             }
             Assert.AreEqual(GamePhase.TownExploration, rig.Session.CurrentPhase);
+            Assert.IsFalse(snapshot.isActive);
+            Assert.IsTrue(snapshot.succeeded);
+            Assert.AreEqual(3, snapshot.beatIndex);
             Assert.IsTrue(viktor.PocketEvidenceStolen);
             Assert.AreEqual(1, rig.Session.GetCollectedIntel().Count);
             Assert.IsFalse(rig.Player.IsMovementLocked);
@@ -621,6 +624,9 @@ namespace MindGame.Tests.EditMode
             Assert.IsTrue(snapshot.isActive);
             string wrong = snapshot.expectedDirection == "up" ? "right" : "up";
             rig.Session.SubmitTheftQteDirection(wrong);
+            Assert.IsFalse(snapshot.isActive);
+            Assert.IsFalse(snapshot.succeeded);
+            Assert.AreEqual(1, snapshot.beatIndex);
             Assert.IsFalse(ivan.PocketEvidenceStolen);
             Assert.AreEqual(GamePhase.PolicePursuit, rig.Session.CurrentPhase);
         }

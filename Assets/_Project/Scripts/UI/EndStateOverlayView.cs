@@ -168,6 +168,8 @@ namespace MindGame.UI
                     return "สาเหตุ: ความระแวงเต็มระดับ";
                 case GameEndReason.PlayerDefeated:
                     return "สาเหตุ: ผู้เล่นพ่ายแพ้";
+                case GameEndReason.MissionFailed:
+                    return "สาเหตุ: ภารกิจล้มเหลว";
                 default:
                     return "สาเหตุ: ไม่มี";
             }

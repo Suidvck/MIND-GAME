@@ -619,11 +619,11 @@ namespace MindGame.Core
                 {
                     chapterId = "ch1_foundry_whisper",
                     chapterNumber = 1,
-                    title = "THE FOUNDRY WHISPER",
-                    subtitle = "CH. 01 · AUTUMN SURVEILLANCE",
-                    locationHeader = "SECTOR 9 · EAST DISTRICT SQUARE · 21:40",
-                    briefingSummary = "An enemy operative has infiltrated Sector 9 Square carrying encrypted rail blueprints bound for the Old Foundry. Observe the crowd, slip behind suspects to pluck hair and pickpocket proof, and lure the spy into the alley.",
-                    difficultyLabel = "STANDARD",
+                    title = "เสียงกระซิบจากโรงหล่อ",
+                    subtitle = "บท 01 · เฝ้าระวังฤดูใบไม้ร่วง",
+                    locationHeader = "เขต 9 · ลานเขตตะวันออก · 21:40",
+                    briefingSummary = "หาตัวสายลับในลานเขต 9 ด้วยการสังเกต ล้วงหลักฐาน และล่อไปยังตรอกหลังโรงหล่อ",
+                    difficultyLabel = "มาตรฐาน",
                     isLocked = false,
                     lockedReason = string.Empty,
                     bannerArtResourcePath = "Art/Chapters/Ch1_FoundryWhisper",
@@ -634,8 +634,8 @@ namespace MindGame.Core
                     {
                         new CutsceneBeatData
                         {
-                            locationStamp = "SECTOR 9 · EAST DISTRICT SQUARE · 21:40",
-                            narrationText = "High command traced a cipher leak to Sector 9 Square. One resident among tonight's crowd carries stolen rail blueprints.",
+                            locationStamp = "เขต 9 · ลานเขตตะวันออก · 21:40",
+                            narrationText = "กองบัญชาการสืบพบรหัสลับรั่วไหลมายังลานเขต 9 คืนนี้มีชาวเมืองคนหนึ่งครอบครองพิมพ์เขียวทางรถไฟที่ถูกขโมยไป",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(-9.5f, 8.2f, -12.0f),
                             cameraLookAt = new Vector3(0.0f, 1.0f, 0.5f),
@@ -644,8 +644,8 @@ namespace MindGame.Core
                         },
                         new CutsceneBeatData
                         {
-                            locationStamp = "PUBLIC PLAZA · STRICT NO-FIREARM ZONE",
-                            narrationText = "Six citizens walk the square under watchful eyes. Do not stare or tail inside sightlines for too long — and after plucking hair [F], press [Space] to act casual before they turn.",
+                            locationStamp = "ลานสาธารณะ · เขตห้ามพกอาวุธปืน",
+                            narrationText = "ชาวเมืองหกคนเดินอยู่ในลานที่มีคนจับตา อย่าจ้องหรือสะกดรอยในระยะสายตานานเกินไป หลังเด็ดเส้นผม [F] ให้กด [Space] ทำทีเป็นปกติก่อนเป้าหมายจะหันกลับมา",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(7.5f, 4.2f, -9.5f),
                             cameraLookAt = new Vector3(-2.0f, 1.2f, 2.5f),
@@ -654,8 +654,8 @@ namespace MindGame.Core
                         },
                         new CutsceneBeatData
                         {
-                            locationStamp = "OLD FOUNDRY · EASTERN IRON GATE",
-                            narrationText = "Analyze clues in [Tab] (REAL/FAKE), lure the spy, and walk together into the Back Alley before suspicion peaks — defeat them and plant FAKE intel at the dead-drop.",
+                            locationStamp = "โรงหล่อเก่า · ประตูเหล็กตะวันออก",
+                            narrationText = "วิเคราะห์เบาะแสด้วย [Tab] (จริง/ปลอม) ล่อสายลับและพาเข้าไปในตรอกหลัง ก่อนความระแวงถึงขีดสุด กำจัดสายลับแล้ววางข่าวกรองปลอมไว้ที่จุดส่งของลับ",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(8.5f, 3.0f, 3.8f),
                             cameraLookAt = new Vector3(13.5f, 1.4f, 0.0f),
@@ -664,8 +664,8 @@ namespace MindGame.Core
                         },
                         new CutsceneBeatData
                         {
-                            locationStamp = "SOUTH GATE · INFILTRATION START",
-                            narrationText = "Blend into the crowd. Keep your cover intact. Find the mole before midnight.",
+                            locationStamp = "ประตูใต้ · จุดเริ่มแฝงตัว",
+                            narrationText = "กลมกลืนไปกับฝูงชน รักษาตัวตนลับไว้ และหาตัวหนอนบ่อนไส้ให้พบก่อนเที่ยงคืน",
                             durationSeconds = 3.0f,
                             cameraPosition = new Vector3(0.0f, 3.4f, -15.5f),
                             cameraLookAt = new Vector3(0.0f, 1.4f, -8.5f),
@@ -678,11 +678,11 @@ namespace MindGame.Core
                 {
                     chapterId = "ch2_winter_courier",
                     chapterNumber = 2,
-                    title = "WINTER COURIER",
-                    subtitle = "CH. 02 · HEIGHTENED ALERT",
-                    locationHeader = "SECTOR 9 · EAST DISTRICT SQUARE · 01:15",
-                    briefingSummary = "Following the autumn sweep, a second sleeper courier arrived past midnight. Residents are on edge with wider sightlines — identify who wears a false diplomatic cover before the night train departs.",
-                    difficultyLabel = "VETERAN",
+                    title = "ผู้ส่งสารฤดูหนาว",
+                    subtitle = "บท 02 · ยกระดับเฝ้าระวัง",
+                    locationHeader = "เขต 9 · ลานเขตตะวันออก · 01:15",
+                    briefingSummary = "ระบุตัวผู้ส่งสารที่ปลอมเป็นนักการทูต ก่อนรถไฟเที่ยวดึกออกจากเขต 9",
+                    difficultyLabel = "ชำนาญ",
                     isLocked = false,
                     lockedReason = string.Empty,
                     bannerArtResourcePath = "Art/Chapters/Ch2_WinterCourier",
@@ -693,8 +693,8 @@ namespace MindGame.Core
                     {
                         new CutsceneBeatData
                         {
-                            locationStamp = "SECTOR 9 · WINTER CURFEW · 01:15",
-                            narrationText = "Three hours after lockdown, border radio intercepted a fresh courier cipher inside Sector 9. Viktor Volkov has been cleared — the mole has changed faces.",
+                            locationStamp = "เขต 9 · เคอร์ฟิวฤดูหนาว · 01:15",
+                            narrationText = "สามชั่วโมงหลังประกาศปิดเมือง วิทยุชายแดนดักรหัสของผู้ส่งสารรายใหม่ได้ในเขต 9 วิกเตอร์ โวลคอฟพ้นข้อสงสัยแล้ว หนอนบ่อนไส้เปลี่ยนตัวตน",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(9.5f, 7.6f, 11.0f),
                             cameraLookAt = new Vector3(2.0f, 1.0f, 1.0f),
@@ -703,8 +703,8 @@ namespace MindGame.Core
                         },
                         new CutsceneBeatData
                         {
-                            locationStamp = "NORTH-EAST PLAZA · HEIGHTENED VIGILANCE",
-                            narrationText = "Patrols scan wider and notice prolonged staring or tailing. Pluck hair [F], immediately press [Space] to act casual on turnaround, and cool suspicion out of sight.",
+                            locationStamp = "ลานตะวันออกเฉียงเหนือ · เฝ้าระวังเข้มงวด",
+                            narrationText = "หน่วยลาดตระเวนกวาดสายตาไกลขึ้นและสังเกตการจ้องหรือสะกดรอยที่นานเกินไป เด็ดเส้นผม [F] แล้วกด [Space] ทำทีเป็นปกติทันทีเมื่อเป้าหมายหันมา ลดความระแวงในจุดลับตา",
                             durationSeconds = 4.0f,
                             cameraPosition = new Vector3(3.0f, 3.6f, 11.5f),
                             cameraLookAt = new Vector3(8.5f, 1.3f, 6.5f),
@@ -713,8 +713,8 @@ namespace MindGame.Core
                         },
                         new CutsceneBeatData
                         {
-                            locationStamp = "OLD FOUNDRY · DEAD-DROP RENDEZVOUS",
-                            narrationText = "Stamp REAL/FAKE intel in [Tab], walk the courier through the eastern gate without stalling, neutralize the threat, and transmit FAKE disinformation.",
+                            locationStamp = "โรงหล่อเก่า · นัดส่งของลับ",
+                            narrationText = "ระบุข่าวกรองจริง/ปลอมด้วย [Tab] พาผู้ส่งสารผ่านประตูตะวันออกโดยไม่ชักช้า กำจัดภัยคุกคามแล้วส่งข้อมูลลวง",
                             durationSeconds = 3.5f,
                             cameraPosition = new Vector3(7.0f, 3.2f, -4.5f),
                             cameraLookAt = new Vector3(13.0f, 1.4f, 0.0f),
@@ -723,8 +723,8 @@ namespace MindGame.Core
                         },
                         new CutsceneBeatData
                         {
-                            locationStamp = "SOUTH GATE · OPERATION WINTER COURIER",
-                            narrationText = "Watch the diplomatic quarter carefully. The night train leaves in minutes.",
+                            locationStamp = "ประตูใต้ · ปฏิบัติการผู้ส่งสารฤดูหนาว",
+                            narrationText = "จับตาย่านการทูตให้ดี รถไฟเที่ยวดึกจะออกในอีกไม่กี่นาที",
                             durationSeconds = 3.0f,
                             cameraPosition = new Vector3(0.0f, 3.4f, -15.5f),
                             cameraLookAt = new Vector3(0.0f, 1.4f, -8.5f),
@@ -737,13 +737,13 @@ namespace MindGame.Core
                 {
                     chapterId = "ch3_berlin_wire",
                     chapterNumber = 3,
-                    title = "THE BERLIN WIRE",
-                    subtitle = "CH. 03 · CLASSIFIED OPERATION",
-                    locationHeader = "CHECKPOINT CHARLIE · SECTOR 1 · CLASSIFIED",
-                    briefingSummary = "Intercept a double-agent ring beneath the divided border wire before counter-intelligence command pulls the plug.",
-                    difficultyLabel = "CLASSIFIED",
+                    title = "เครือข่ายสายลับเบอร์ลิน",
+                    subtitle = "บท 03 · ปฏิบัติการลับสุดยอด",
+                    locationHeader = "ด่านชาร์ลี · เขต 1 · ลับสุดยอด",
+                    briefingSummary = "สกัดเครือข่ายสายลับสองหน้าที่ชายแดน",
+                    difficultyLabel = "ลับสุดยอด",
                     isLocked = true,
-                    lockedReason = "CLASSIFIED — COMING SOON",
+                    lockedReason = "ลับสุดยอด — เร็ว ๆ นี้",
                     bannerArtResourcePath = "Art/Chapters/Ch3_BerlinWire",
                     spyNpcIdOverride = string.Empty,
                     visionRangeOverride = 12.0f,

@@ -140,13 +140,13 @@ namespace MindGame.UI
 
             int index = Mathf.Max(1, snapshot.queueIndex + 1);
             int total = Mathf.Max(index, snapshot.queueTotal);
-            string header = $"[SUBJECT {index}/{total}] {snapshot.displayName} — {snapshot.coverStory}";
+            string header = $"[ชาวเมือง {index}/{total}] {snapshot.displayName} — {snapshot.coverStory}";
             AppendEntry(header, SubjectHeaderColor);
         }
 
         private void HandleMindReadLogAdded(MindReadLogEntry entry)
         {
-            string formatted = $"[TIER {(int)entry.tier} | {entry.statusTag}] {entry.itemName}\n\"{entry.mindReadText}\"";
+            string formatted = $"[ระดับ {(int)entry.tier} | {entry.statusTag}] {entry.itemName}\n\"{entry.mindReadText}\"";
             Color bg = entry.tier == MindReadTier.Tier3Core ? StealTier3Color : StealTier12Color;
             AppendEntry(formatted, bg);
         }
@@ -157,16 +157,16 @@ namespace MindGame.UI
             {
                 case StealAttemptOutcome.FailedCaughtLooking:
                     suppressNextSuspicionDeltaLog = true;
-                    AppendEntry($"[CAUGHT] {message}", AlertRedColor);
+                    AppendEntry($"[ถูกจับได้] {message}", AlertRedColor);
                     break;
 
                 case StealAttemptOutcome.LockedNeedTrustOrDistraction:
-                    AppendEntry($"[LOCKED] {message}", WarningAmberColor);
+                    AppendEntry($"[ยังล็อกอยู่] {message}", WarningAmberColor);
                     break;
 
                 case StealAttemptOutcome.AlreadyStolen:
                 case StealAttemptOutcome.InvalidState:
-                    AppendEntry($"[INFO] {message}", InfoNeutralColor);
+                    AppendEntry($"[ข้อมูล] {message}", InfoNeutralColor);
                     break;
             }
         }
@@ -175,12 +175,12 @@ namespace MindGame.UI
         {
             if (success)
             {
-                AppendEntry($"[LURE SUCCESS] {message}", CravingMatchColor);
+                AppendEntry($"[ชวนสำเร็จ] {message}", CravingMatchColor);
             }
             else
             {
                 suppressNextSuspicionDeltaLog = true;
-                AppendEntry($"[WRONG BAIT] {message} (+Suspicion)", AlertRedColor);
+                AppendEntry($"[ข้ออ้างไม่ถูก] {message} (+ความระแวง)", AlertRedColor);
             }
         }
 
@@ -196,7 +196,7 @@ namespace MindGame.UI
                 int trustDelta = snapshot.trust - lastTrust;
                 int suspDelta = snapshot.suspicion - lastSuspicion;
                 AppendEntry(
-                    $"[CRAVING MATCH] {snapshot.displayName} satisfied! Trust +{trustDelta}, Suspicion {suspDelta} (Distracted)",
+                    $"[ถูกใจ] {snapshot.displayName} พอใจ! ความไว้ใจ +{trustDelta}, ความระแวง {suspDelta} (เสียสมาธิ)",
                     CravingMatchColor);
             }
             else if (snapshot.suspicion > lastSuspicion)
@@ -209,7 +209,7 @@ namespace MindGame.UI
                 {
                     int suspDelta = snapshot.suspicion - lastSuspicion;
                     AppendEntry(
-                        $"[WRONG ITEM] Rejected by {snapshot.displayName}! +{suspDelta} Suspicion",
+                        $"[สิ่งของไม่ตรง] {snapshot.displayName} ปฏิเสธ! ความระแวง +{suspDelta}",
                         WarningAmberColor);
                 }
             }

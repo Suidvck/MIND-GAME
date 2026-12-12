@@ -11,9 +11,13 @@ namespace MindGame.UI
     {
         private const int SampleRate = 22050;
         private const int CueCount = 28;
+        private static PlaceholderAudioService instance;
 
         [SerializeField] private AudioSource[] audioSourcePool;
         [SerializeField] [Range(0f, 1f)] private float masterVolume = 0.45f;
+        [SerializeField] private AudioSource musicSource;
+        [SerializeField] private AudioClip backgroundMusic;
+        [SerializeField] [Range(0f, 1f)] private float backgroundMusicVolume = 0.12f;
 
         private AudioClip[] cueClips;
         private int nextPoolIndex;
@@ -34,21 +38,36 @@ namespace MindGame.UI
 
         private void Awake()
         {
+            if (instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            instance = this;
+            DontDestroyOnLoad(gameObject);
             ServiceRegistry.Register<IAudioService>(this);
             EnsureAudioSourcePool();
             InitializeProceduralClips();
+            StartBackgroundMusic();
         }
 
         private void Start()
         {
+            if (instance != this) return;
             ServiceRegistry.Register<IAudioService>(this);
             EnsureAudioSourcePool();
             InitializeProceduralClips();
+            StartBackgroundMusic();
         }
 
         private void OnDestroy()
         {
-            ServiceRegistry.Unregister<IAudioService>(this);
+            if (instance == this)
+            {
+                ServiceRegistry.Unregister<IAudioService>(this);
+                instance = null;
+            }
             if (cueClips == null)
             {
                 return;
@@ -78,10 +97,27 @@ namespace MindGame.UI
         /// <summary>
         /// Wires the pooled AudioSource array and master volume from UISceneBuilder or tests.
         /// </summary>
-        public void ConfigureReferences(AudioSource[] sources, float volume = 0.45f)
+        public void ConfigureReferences(AudioSource[] sources, float volume = 0.45f,
+            AudioSource music = null, AudioClip musicClip = null, float musicVolume = 0.12f)
         {
             audioSourcePool = sources;
             masterVolume = Mathf.Clamp01(volume);
+            musicSource = music;
+            backgroundMusic = musicClip;
+            backgroundMusicVolume = Mathf.Clamp01(musicVolume);
+            StartBackgroundMusic();
+        }
+
+        private void StartBackgroundMusic()
+        {
+            if (musicSource == null || backgroundMusic == null) return;
+
+            musicSource.playOnAwake = false;
+            musicSource.loop = true;
+            musicSource.spatialBlend = 0f;
+            musicSource.volume = backgroundMusicVolume;
+            if (musicSource.clip != backgroundMusic) musicSource.clip = backgroundMusic;
+            if (Application.isPlaying && !musicSource.isPlaying) musicSource.Play();
         }
 
         /// <summary>

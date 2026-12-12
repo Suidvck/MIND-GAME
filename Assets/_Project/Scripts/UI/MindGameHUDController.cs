@@ -703,7 +703,7 @@ namespace MindGame.UI
             {
                 int whole = i / 10;
                 int tenth = i % 10;
-                values[i] = $"DISTRACTED ({whole}.{tenth}s)";
+                values[i] = $"เสียสมาธิ ({whole}.{tenth} วินาที)";
             }
 
             return values;

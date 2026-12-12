@@ -1,0 +1,8 @@
+Track: Stealth in the Woods (MP3)
+Artist: Lisboa
+Source: https://opengameart.org/content/stealth-music
+License: CC0 (as listed on the OpenGameArt asset page)
+Attribution requested by the asset page: none; the author states it is free to use in games.
+
+The MP3 in this folder is the original downloaded track. It is used as looping
+background music in MIND-GAME. Keep this notice with the audio asset.

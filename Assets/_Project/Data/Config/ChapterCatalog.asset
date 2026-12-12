@@ -15,14 +15,11 @@ MonoBehaviour:
   chapters:
   - chapterId: ch1_foundry_whisper
     chapterNumber: 1
-    title: THE FOUNDRY WHISPER
-    subtitle: "CH. 01 \xB7 AUTUMN SURVEILLANCE"
-    locationHeader: "SECTOR 9 \xB7 EAST DISTRICT SQUARE \xB7 21:40"
-    briefingSummary: An enemy operative has infiltrated Sector 9 Square carrying
-      encrypted rail blueprints bound for the Old Foundry. Observe the crowd, slip
-      behind suspects to pluck hair and pickpocket proof, and lure the spy into the
-      alley.
-    difficultyLabel: STANDARD
+    title: เสียงกระซิบจากโรงหล่อ
+    subtitle: "บท 01 \xB7 เฝ้าระวังฤดูใบไม้ร่วง"
+    locationHeader: "เขต 9 \xB7 ลานเขตตะวันออก \xB7 21:40"
+    briefingSummary: หาตัวสายลับในลานเขต 9 ด้วยการสังเกต ล้วงหลักฐาน และล่อไปยังตรอกหลังโรงหล่อ
+    difficultyLabel: มาตรฐาน
     isLocked: 0
     lockedReason: 
     bannerArtResourcePath: Art/Chapters/Ch1_FoundryWhisper
@@ -30,35 +27,31 @@ MonoBehaviour:
     visionRangeOverride: 10.5
     visionHalfAngleOverride: 68
     cutsceneBeats:
-    - locationStamp: "SECTOR 9 \xB7 EAST DISTRICT SQUARE \xB7 21:40"
-      narrationText: High command traced a cipher leak to Sector 9 Square. One resident
-        among tonight's crowd carries stolen rail blueprints.
+    - locationStamp: "เขต 9 \xB7 ลานเขตตะวันออก \xB7 21:40"
+      narrationText: กองบัญชาการสืบพบรหัสลับรั่วไหลมายังลานเขต 9 คืนนี้มีชาวเมืองคนหนึ่ง
+        ครอบครองพิมพ์เขียวทางรถไฟที่ถูกขโมยไป
       durationSeconds: 4
       cameraPosition: {x: -9.5, y: 8.2, z: -12}
       cameraLookAt: {x: 0, y: 1, z: 0.5}
       cameraFov: 50
       optionalArtResourcePath: Art/Cutscene/Cutscene_01_Square
-    - locationStamp: "PUBLIC PLAZA \xB7 STRICT NO-FIREARM ZONE"
-      narrationText: "Six citizens walk the square under watchful eyes. Do not stare
-        or tail inside sightlines for too long \u2014 and after plucking hair [F],
-        press [Space] to act casual before they turn."
+    - locationStamp: "ลานสาธารณะ \xB7 เขตห้ามพกอาวุธปืน"
+      narrationText: "ชาวเมืองหกคนเดินอยู่ในลานที่มีคนจับตา อย่าจ้องหรือสะกดรอยในระยะสายตานานเกินไป
+        หลังเด็ดเส้นผม [F] ให้กด [Space] ทำทีเป็นปกติก่อนเป้าหมายจะหันกลับมา"
       durationSeconds: 4
       cameraPosition: {x: 7.5, y: 4.2, z: -9.5}
       cameraLookAt: {x: -2, y: 1.2, z: 2.5}
       cameraFov: 48
       optionalArtResourcePath: Art/Cutscene/Cutscene_02_Crowd
-    - locationStamp: "OLD FOUNDRY \xB7 EASTERN IRON GATE"
-      narrationText: "Analyze clues in [Tab] (REAL/FAKE), lure the spy, and walk
-        together into the Back Alley before suspicion peaks \u2014 defeat them and
-        plant FAKE intel at the dead-drop."
+    - locationStamp: "โรงหล่อเก่า \xB7 ประตูเหล็กตะวันออก"
+      narrationText: "วิเคราะห์เบาะแสด้วย [Tab] (จริง/ปลอม) ล่อสายลับและพาเข้าไปในตรอกหลัง ก่อนความระแวงถึงขีดสุด กำจัดสายลับแล้ววางข่าวกรองปลอมไว้ที่จุดส่งของลับ"
       durationSeconds: 4
       cameraPosition: {x: 8.5, y: 3, z: 3.8}
       cameraLookAt: {x: 13.5, y: 1.4, z: 0}
       cameraFov: 46
       optionalArtResourcePath: Art/Cutscene/Cutscene_03_AlleyGate
-    - locationStamp: "SOUTH GATE \xB7 INFILTRATION START"
-      narrationText: Blend into the crowd. Keep your cover intact. Find the mole
-        before midnight.
+    - locationStamp: "ประตูใต้ \xB7 จุดเริ่มแฝงตัว"
+      narrationText: กลมกลืนไปกับฝูงชน รักษาตัวตนลับไว้ และหาตัวหนอนบ่อนไส้ให้พบก่อนเที่ยงคืน
       durationSeconds: 3
       cameraPosition: {x: 0, y: 3.4, z: -15.5}
       cameraLookAt: {x: 0, y: 1.4, z: -8.5}
@@ -66,13 +59,11 @@ MonoBehaviour:
       optionalArtResourcePath: 
   - chapterId: ch2_winter_courier
     chapterNumber: 2
-    title: WINTER COURIER
-    subtitle: "CH. 02 \xB7 HEIGHTENED ALERT"
-    locationHeader: "SECTOR 9 \xB7 EAST DISTRICT SQUARE \xB7 01:15"
-    briefingSummary: "Following the autumn sweep, a second sleeper courier arrived
-      past midnight. Residents are on edge with wider sightlines \u2014 identify
-      who wears a false diplomatic cover before the night train departs."
-    difficultyLabel: VETERAN
+    title: ผู้ส่งสารฤดูหนาว
+    subtitle: "บท 02 \xB7 ยกระดับเฝ้าระวัง"
+    locationHeader: "เขต 9 \xB7 ลานเขตตะวันออก \xB7 01:15"
+    briefingSummary: ระบุตัวผู้ส่งสารที่ปลอมเป็นนักการทูต ก่อนรถไฟเที่ยวดึกออกจากเขต 9
+    difficultyLabel: ชำนาญ
     isLocked: 0
     lockedReason: 
     bannerArtResourcePath: Art/Chapters/Ch2_WinterCourier
@@ -80,35 +71,32 @@ MonoBehaviour:
     visionRangeOverride: 11.5
     visionHalfAngleOverride: 72
     cutsceneBeats:
-    - locationStamp: "SECTOR 9 \xB7 WINTER CURFEW \xB7 01:15"
-      narrationText: "Three hours after lockdown, border radio intercepted a fresh
-        courier cipher inside Sector 9. Viktor Volkov has been cleared \u2014 the
-        mole has changed faces."
+    - locationStamp: "เขต 9 \xB7 เคอร์ฟิวฤดูหนาว \xB7 01:15"
+      narrationText: "สามชั่วโมงหลังประกาศปิดเมือง วิทยุชายแดนดักรหัสของผู้ส่งสารรายใหม่ได้ในเขต 9
+        วิกเตอร์ โวลคอฟพ้นข้อสงสัยแล้ว หนอนบ่อนไส้เปลี่ยนตัวตน"
       durationSeconds: 4
       cameraPosition: {x: 9.5, y: 7.6, z: 11}
       cameraLookAt: {x: 2, y: 1, z: 1}
       cameraFov: 50
       optionalArtResourcePath: Art/Chapters/Ch2_WinterCourier
-    - locationStamp: "NORTH-EAST PLAZA \xB7 HEIGHTENED VIGILANCE"
-      narrationText: Patrols scan wider and notice prolonged staring or tailing.
-        Pluck hair [F], immediately press [Space] to act casual on turnaround, and
-        cool suspicion out of sight.
+    - locationStamp: "ลานตะวันออกเฉียงเหนือ \xB7 เฝ้าระวังเข้มงวด"
+      narrationText: หน่วยลาดตระเวนกวาดสายตาไกลขึ้นและสังเกตการจ้องหรือสะกดรอยที่นานเกินไป
+        เด็ดเส้นผม [F] แล้วกด [Space] ทำทีเป็นปกติทันทีเมื่อเป้าหมายหันมา ลดความระแวงในจุดลับตา
       durationSeconds: 4
       cameraPosition: {x: 3, y: 3.6, z: 11.5}
       cameraLookAt: {x: 8.5, y: 1.3, z: 6.5}
       cameraFov: 48
       optionalArtResourcePath: Art/Cutscene/Cutscene_02_Crowd
-    - locationStamp: "OLD FOUNDRY \xB7 DEAD-DROP RENDEZVOUS"
-      narrationText: Stamp REAL/FAKE intel in [Tab], walk the courier through the
-        eastern gate without stalling, neutralize the threat, and transmit FAKE disinformation.
+    - locationStamp: "โรงหล่อเก่า \xB7 นัดส่งของลับ"
+      narrationText: ระบุข่าวกรองจริง/ปลอมด้วย [Tab] พาผู้ส่งสารผ่านประตูตะวันออกโดยไม่ชักช้า
+        กำจัดภัยคุกคามแล้วส่งข้อมูลลวง
       durationSeconds: 3.5
       cameraPosition: {x: 7, y: 3.2, z: -4.5}
       cameraLookAt: {x: 13, y: 1.4, z: 0}
       cameraFov: 46
       optionalArtResourcePath: Art/Cutscene/Cutscene_03_AlleyGate
-    - locationStamp: "SOUTH GATE \xB7 OPERATION WINTER COURIER"
-      narrationText: Watch the diplomatic quarter carefully. The night train leaves
-        in minutes.
+    - locationStamp: "ประตูใต้ \xB7 ปฏิบัติการผู้ส่งสารฤดูหนาว"
+      narrationText: จับตาย่านการทูตให้ดี รถไฟเที่ยวดึกจะออกในอีกไม่กี่นาที
       durationSeconds: 3
       cameraPosition: {x: 0, y: 3.4, z: -15.5}
       cameraLookAt: {x: 0, y: 1.4, z: -8.5}
@@ -116,14 +104,13 @@ MonoBehaviour:
       optionalArtResourcePath: 
   - chapterId: ch3_berlin_wire
     chapterNumber: 3
-    title: THE BERLIN WIRE
-    subtitle: "CH. 03 \xB7 CLASSIFIED OPERATION"
-    locationHeader: "CHECKPOINT CHARLIE \xB7 SECTOR 1 \xB7 CLASSIFIED"
-    briefingSummary: Intercept a double-agent ring beneath the divided border wire
-      before counter-intelligence command pulls the plug.
-    difficultyLabel: CLASSIFIED
+    title: เครือข่ายสายลับเบอร์ลิน
+    subtitle: "บท 03 \xB7 ปฏิบัติการลับสุดยอด"
+    locationHeader: "ด่านชาร์ลี \xB7 เขต 1 \xB7 ลับสุดยอด"
+    briefingSummary: สกัดเครือข่ายสายลับสองหน้าที่ชายแดน
+    difficultyLabel: ลับสุดยอด
     isLocked: 1
-    lockedReason: "CLASSIFIED \u2014 COMING SOON"
+    lockedReason: "ลับสุดยอด \u2014 เร็ว ๆ นี้"
     bannerArtResourcePath: Art/Chapters/Ch3_BerlinWire
     spyNpcIdOverride: 
     visionRangeOverride: 12

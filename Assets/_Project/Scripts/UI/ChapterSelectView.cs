@@ -24,7 +24,44 @@ namespace MindGame.UI
         private void OnDisable() { GameEvents.OnPhaseChanged -= OnPhase; }
         private void Start() { if (ServiceRegistry.TryGet(out ITownSessionController s)) OnPhase(s.CurrentPhase); else if(root!=null) root.SetActive(false); }
         private void OnPhase(GamePhase p) { bool visible=p==GamePhase.ChapterSelect; if(root!=null)root.SetActive(visible); if(visible) Refresh(); }
-        private void Refresh() { chapters.Clear(); if(!ServiceRegistry.TryGet(out ICampaignFlowController c))return; IReadOnlyList<ChapterDefinitionData> data=c.Chapters; for(int i=0;i<data.Count && i<3;i++){chapters.Add(data[i]); if(cardTexts!=null && i<cardTexts.Length){ChapterDefinitionData d=data[i];cardTexts[i].text=d.title+"\n"+d.locationHeader+"\n"+d.difficultyLabel+"\n"+d.briefingSummary+(d.isLocked?"\n<color=#D85A58>จัดเป็นความลับ</color>":string.Empty);}if(cardBanners!=null&&i<cardBanners.Length&&cardBanners[i]!=null){string path=data[i].bannerArtResourcePath;if(loadedBannerPaths[i]!=path){loadedBannerPaths[i]=path;cardBanners[i].texture=string.IsNullOrEmpty(path)?null:Resources.Load<Texture2D>(path);cardBanners[i].enabled=cardBanners[i].texture!=null;}}} Select(Mathf.Clamp(selected,0,chapters.Count-1)); }
+        private void Refresh()
+        {
+            chapters.Clear();
+            if (!ServiceRegistry.TryGet(out ICampaignFlowController campaign)) return;
+
+            IReadOnlyList<ChapterDefinitionData> data = campaign.Chapters;
+            for (int i = 0; i < data.Count && i < 3; i++)
+            {
+                ChapterDefinitionData chapter = data[i];
+                chapters.Add(chapter);
+
+                if (cardTexts != null && i < cardTexts.Length && cardTexts[i] != null)
+                {
+                    Text cardText = cardTexts[i];
+                    cardText.resizeTextForBestFit = true;
+                    cardText.resizeTextMinSize = 14;
+                    cardText.resizeTextMaxSize = 19;
+                    string lockedLabel = chapter.isLocked && !string.IsNullOrEmpty(chapter.lockedReason)
+                        ? "\n<color=#D85A58>" + chapter.lockedReason + "</color>"
+                        : string.Empty;
+                    cardText.text = chapter.title + "\n" + chapter.locationHeader + "\n" + chapter.difficultyLabel
+                        + "\n" + chapter.briefingSummary + lockedLabel;
+                }
+
+                if (cardBanners != null && i < cardBanners.Length && cardBanners[i] != null)
+                {
+                    string path = chapter.bannerArtResourcePath;
+                    if (loadedBannerPaths[i] != path)
+                    {
+                        loadedBannerPaths[i] = path;
+                        cardBanners[i].texture = string.IsNullOrEmpty(path) ? null : Resources.Load<Texture2D>(path);
+                        cardBanners[i].enabled = cardBanners[i].texture != null;
+                    }
+                }
+            }
+
+            Select(Mathf.Clamp(selected, 0, chapters.Count - 1));
+        }
         private void Select(int index) { if(index<0||index>=chapters.Count)return; selected=index; if(cardButtons!=null)for(int i=0;i<cardButtons.Length;i++)if(cardButtons[i]!=null){cardButtons[i].interactable=i<chapters.Count;Graphic graphic=cardButtons[i].targetGraphic;if(graphic!=null)graphic.color=i==selected?new Color(.17f,.14f,.08f,.99f):new Color(.025f,.035f,.05f,.97f);} if(launch!=null)launch.interactable=!chapters[index].isLocked; }
         private void Launch() { if(selected<chapters.Count&&!chapters[selected].isLocked&&ServiceRegistry.TryGet(out ICampaignFlowController c))c.StartChapter(chapters[selected].chapterId); }
         private static void Back() { if(ServiceRegistry.TryGet(out ICampaignFlowController c))c.OpenMainMenu(); }
