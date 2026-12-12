@@ -44,5 +44,13 @@ namespace MindGame.Core
         [Header("Tier 3 Mind-Read Combat Buff")]
         public float tier3BonusTelegraphDuration = 0.45f;
         public float tier3FirstHitDamageMultiplier = 2.0f;
+
+        [Header("Back Alley Arena Bounds (Semi-Open-World Town)")]
+        public float alleyArenaMinX = 14.0f;
+        public float alleyArenaMaxX = 24.0f;
+        public float alleyArenaMinZ = -4.2f;
+        public float alleyArenaMaxZ = 4.2f;
+        public Vector3 alleyPlayerSpawn = new Vector3(16.2f, 0.0f, 0.0f);
+        public Vector3 alleyEnemySpawn = new Vector3(21.2f, 0.0f, 0.0f);
     }
 }

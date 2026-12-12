@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using MindGame.Core;
 using MindGame.Editor;
+using MindGame.Gameplay;
 using MindGame.UI;
 using MindGame.World;
 using NUnit.Framework;
@@ -65,8 +66,22 @@ namespace MindGame.Tests.EditMode
             "TickMovement",
             "TickAI",
             "TickCamera",
+            "TickInteraction",
+            "UpdateTownProximityAndPrompt",
+            "ProcessAlleyCombatInput",
+            "ProcessOrbitInput",
+            "TickPatrol",
+            "TickScanning",
+            "SyncVisualState",
+            "UpdateDiegeticState",
+            "UpdateVisionConeGeometry",
+            "ApplyCrouchPose",
             "UpdateCombatants",
-            "SetEnemyTelegraph"
+            "SetEnemyTelegraph",
+            "IsPointInVisionCone",
+            "IsPointInBehindStealthArc",
+            "ConstrainAndResolveCollisions",
+            "ClampToWorldBounds"
         };
 
         [Test]
@@ -127,6 +142,16 @@ namespace MindGame.Tests.EditMode
             InputSystemUIInputModule uiModule = es.GetComponent<InputSystemUIInputModule>();
             Assert.IsNotNull(uiModule, "EventSystem is missing InputSystemUIInputModule.");
             Assert.IsNotNull(uiModule.actionsAsset, "InputSystemUIInputModule.actionsAsset is null.");
+
+            PlaceholderAudioService audioService = UnityEngine.Object.FindFirstObjectByType<PlaceholderAudioService>(FindObjectsInactive.Include);
+            Assert.IsNotNull(audioService, "PlaceholderAudioService is missing from MindGame.unity.");
+
+            TownInteractionController interactionController = UnityEngine.Object.FindFirstObjectByType<TownInteractionController>(FindObjectsInactive.Include);
+            Assert.IsNotNull(interactionController, "TownInteractionController is missing from MindGame.unity.");
+            SerializedObject interactionSo = new SerializedObject(interactionController);
+            SerializedProperty dialogueHotkeysProp = interactionSo.FindProperty("enableDialogueHotkeys");
+            Assert.IsNotNull(dialogueHotkeysProp, "TownInteractionController.enableDialogueHotkeys property not found.");
+            Assert.IsFalse(dialogueHotkeysProp.boolValue, "TownInteractionController.enableDialogueHotkeys must be false so DialogueInteractionView holds exclusive hotkey ownership.");
 
             Assert.IsEmpty(missingScriptErrors, "Missing scripts found:\n" + string.Join("\n", missingScriptErrors));
             Assert.IsEmpty(nullRefErrors, "Null serialized object references found:\n" + string.Join("\n", nullRefErrors));
@@ -216,7 +241,7 @@ namespace MindGame.Tests.EditMode
         }
 
         [Test]
-        public void VisualConstraintAndBudgetAudit_PlaceholderPrimitivesOnly_LegacyFont_NoTMP_WithinBudgets()
+        public void VisualConstraintAndBudgetAudit_PlaceholderPrimitivesOnly_UrpLighting_LegacyFont_NoTMP_WithinBudgets()
         {
             Scene scene = EditorSceneManager.OpenScene(WorldSceneBuilder.SceneAssetPath, OpenSceneMode.Single);
             List<GameObject> allObjects = CollectAllSceneObjects(scene);
@@ -227,6 +252,8 @@ namespace MindGame.Tests.EditMode
             int totalTriangles = 0;
             int rendererCount = 0;
             int textCount = 0;
+            int activeDirectionalShadowCasters = 0;
+            int activeOtherShadowCasters = 0;
             HashSet<Material> uniqueMaterials = new HashSet<Material>();
             List<string> nonPrimitiveMeshes = new List<string>();
             List<string> tmpViolations = new List<string>();
@@ -235,6 +262,19 @@ namespace MindGame.Tests.EditMode
             for (int i = 0; i < allObjects.Count; i++)
             {
                 GameObject go = allObjects[i];
+
+                Light light = go.GetComponent<Light>();
+                if (light != null && light.enabled && light.shadows != LightShadows.None)
+                {
+                    if (light.type == LightType.Directional)
+                    {
+                        activeDirectionalShadowCasters++;
+                    }
+                    else
+                    {
+                        activeOtherShadowCasters++;
+                    }
+                }
 
                 MeshRenderer meshRenderer = go.GetComponent<MeshRenderer>();
                 MeshFilter meshFilter = go.GetComponent<MeshFilter>();
@@ -293,14 +333,322 @@ namespace MindGame.Tests.EditMode
             }
 
             Debug.Log(
-                $"[BrutalQASceneAudit] Budget Metrics: triangles={totalTriangles}/15000, renderers={rendererCount}/80, uniqueMaterials={uniqueMaterials.Count}/80, uiTextCount={textCount}");
+                $"[BrutalQASceneAudit] Budget Metrics: triangles={totalTriangles}/{WorldSceneBuilder.MaxTriangleBudget}, " +
+                $"renderers={rendererCount}/{WorldSceneBuilder.MaxRendererBudget}, " +
+                $"uniqueMaterials={uniqueMaterials.Count}/{WorldSceneBuilder.MaxUniqueMaterialBudget}, " +
+                $"dirShadows={activeDirectionalShadowCasters}, otherShadows={activeOtherShadowCasters}, uiTextCount={textCount}");
 
             Assert.IsEmpty(nonPrimitiveMeshes, "Non-primitive meshes found:\n" + string.Join("\n", nonPrimitiveMeshes));
             Assert.IsEmpty(tmpViolations, "TextMeshPro components found:\n" + string.Join("\n", tmpViolations));
             Assert.IsEmpty(fontViolations, "Invalid UI Text fonts found:\n" + string.Join("\n", fontViolations));
-            Assert.LessOrEqual(totalTriangles, 15000, $"Triangle count {totalTriangles} exceeded 15,000 budget.");
-            Assert.LessOrEqual(rendererCount, 80, $"Renderer count {rendererCount} exceeded 80 budget.");
-            Assert.LessOrEqual(uniqueMaterials.Count, 80, $"Unique material count {uniqueMaterials.Count} exceeded 80 budget.");
+            Assert.Greater(textCount, 0, "Expected LegacyRuntime.ttf UI Text elements in MindGame.unity.");
+            Assert.LessOrEqual(totalTriangles, WorldSceneBuilder.MaxTriangleBudget, $"Triangle count {totalTriangles} exceeded {WorldSceneBuilder.MaxTriangleBudget} budget.");
+            Assert.LessOrEqual(rendererCount, WorldSceneBuilder.MaxRendererBudget, $"Renderer count {rendererCount} exceeded {WorldSceneBuilder.MaxRendererBudget} budget.");
+            Assert.LessOrEqual(uniqueMaterials.Count, WorldSceneBuilder.MaxUniqueMaterialBudget, $"Unique material count {uniqueMaterials.Count} exceeded {WorldSceneBuilder.MaxUniqueMaterialBudget} budget.");
+            Assert.AreEqual(1, activeDirectionalShadowCasters, "Scene must have strictly 1 active directional shadow caster.");
+            Assert.AreEqual(0, activeOtherShadowCasters, "Scene must have 0 non-directional shadow casters.");
+        }
+
+        [Test]
+        public void TownDistrictTopologyAudit_ThreeSimultaneousNpcs_ThreeReachableProps_DoorPlayerCamera()
+        {
+            Scene scene = EditorSceneManager.OpenScene(WorldSceneBuilder.SceneAssetPath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid(), "Failed to open MindGame.unity");
+
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<TownMissionSessionController>(FindObjectsInactive.Include), "TownMissionSessionController missing.");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<TownInteractionController>(FindObjectsInactive.Include), "TownInteractionController missing.");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<StealthExtractionController>(FindObjectsInactive.Include), "StealthExtractionController missing.");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<BackroomCombatController>(FindObjectsInactive.Include), "BackroomCombatController missing.");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<TownLightingController>(FindObjectsInactive.Include), "TownLightingController missing.");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<CombatVisualRig>(FindObjectsInactive.Include), "CombatVisualRig missing.");
+
+            LockableDoorController door = UnityEngine.Object.FindFirstObjectByType<LockableDoorController>(FindObjectsInactive.Include);
+            Assert.IsNotNull(door, "LockableDoorController missing.");
+            Assert.LessOrEqual(Vector3.Distance(door.transform.position, new Vector3(13.0f, 0f, 0f)), 0.15f, "LockableDoorController must sit at east gate X=13, Z=0.");
+
+            TownPlayerController player = UnityEngine.Object.FindFirstObjectByType<TownPlayerController>(FindObjectsInactive.Include);
+            Assert.IsNotNull(player, "TownPlayerController missing.");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<PlayerVisualRig>(FindObjectsInactive.Include), "PlayerVisualRig missing.");
+
+            Camera mainCam = Camera.main;
+            Assert.IsNotNull(mainCam, "Main Camera missing.");
+            TownCameraController townCamera = mainCam.GetComponent<TownCameraController>();
+            Assert.IsNotNull(townCamera, "TownCameraController missing on Main Camera.");
+
+            // Verify TownDistrictConfig.asset profiles
+            NpcQueueConfigSO townConfig = AssetDatabase.LoadAssetAtPath<NpcQueueConfigSO>(PrototypeAssetGenerator.TownDistrictConfigAssetPath);
+            Assert.IsNotNull(townConfig, $"Missing {PrototypeAssetGenerator.TownDistrictConfigAssetPath}");
+            Assert.AreEqual(6, townConfig.npcProfiles.Count, "TownDistrictConfig.asset must configure all 6 simultaneous residents.");
+            Assert.AreEqual("npc_civilian_ivan", townConfig.npcProfiles[0].ProfileData.npcId);
+            Assert.AreEqual("npc_civilian_nadia", townConfig.npcProfiles[1].ProfileData.npcId);
+            Assert.AreEqual("npc_spy_viktor", townConfig.npcProfiles[2].ProfileData.npcId);
+            Assert.AreEqual("npc_civilian_boris", townConfig.npcProfiles[3].ProfileData.npcId);
+            Assert.AreEqual("npc_civilian_elena", townConfig.npcProfiles[4].ProfileData.npcId);
+            Assert.AreEqual("npc_civilian_dmitri", townConfig.npcProfiles[5].ProfileData.npcId);
+            Assert.GreaterOrEqual(townConfig.npcVisionRange, 10f, "Town vision range must meet the v3 minimum.");
+            Assert.GreaterOrEqual(townConfig.npcVisionHalfAngleDeg, 65f, "Town vision half-angle must meet the v3 minimum.");
+            Assert.Greater(townConfig.suspicionDecayDelaySeconds, 0f, "Suspicion decay delay must be positive.");
+            Assert.Greater(townConfig.suspicionDecayRatePerSecond, 0f, "Suspicion decay rate must be positive.");
+
+            ChapterCatalogSO chapterCatalog = AssetDatabase.LoadAssetAtPath<ChapterCatalogSO>("Assets/_Project/Data/Config/ChapterCatalog.asset");
+            Assert.IsNotNull(chapterCatalog, "ChapterCatalog.asset missing.");
+            Assert.AreEqual(3, chapterCatalog.chapters.Count, "ChapterCatalog must contain all 3 chapter entries.");
+            Assert.IsFalse(chapterCatalog.chapters[0].isLocked, "Chapter 1 must be unlocked.");
+            Assert.IsFalse(chapterCatalog.chapters[1].isLocked, "Chapter 2 must be unlocked.");
+            Assert.IsTrue(chapterCatalog.chapters[2].isLocked, "Chapter 3 must remain locked.");
+            Assert.IsNotNull(UnityEngine.Object.FindFirstObjectByType<CutsceneDirectorController>(FindObjectsInactive.Include), "CutsceneDirectorController missing.");
+
+            // Verify all 6 simultaneous TownNpcAgents + TownNpcVisualRigs at GDD spawn coordinates
+            TownNpcAgent[] npcs = UnityEngine.Object.FindObjectsByType<TownNpcAgent>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(6, npcs.Length, "Expected strictly 6 TownNpcAgent instances in MindGame.unity.");
+
+            Dictionary<string, Vector3> expectedNpcSpawns = new Dictionary<string, Vector3>(6)
+            {
+                { "NPC_Ivan", new Vector3(-7.2f, 0f, 1.2f) },
+                { "NPC_Nadia", new Vector3(1.8f, 0f, 8.2f) },
+                { "NPC_Viktor", new Vector3(5.8f, 0f, 0.5f) },
+                { "NPC_Boris", new Vector3(4.5f, 0f, -8.5f) },
+                { "NPC_Elena", new Vector3(8.6f, 0f, 7.4f) },
+                { "NPC_Dmitri", new Vector3(-4.8f, 0f, -7.8f) }
+            };
+
+            HashSet<string> foundNpcNames = new HashSet<string>();
+            for (int i = 0; i < npcs.Length; i++)
+            {
+                TownNpcAgent npc = npcs[i];
+                Assert.IsNotNull(npc.GetComponent<TownNpcVisualRig>(), $"{npc.name} missing TownNpcVisualRig.");
+                Assert.IsTrue(expectedNpcSpawns.TryGetValue(npc.name, out Vector3 expectedPos), $"Unexpected NPC GameObject name '{npc.name}'.");
+                Assert.LessOrEqual(Vector3.Distance(npc.transform.position, expectedPos), 0.15f, $"{npc.name} spawn {npc.transform.position} drifted from {expectedPos}.");
+                foundNpcNames.Add(npc.name);
+            }
+            Assert.AreEqual(6, foundNpcNames.Count, "Duplicate or missing TownNpcAgent names.");
+
+            // Verify 3 reachable TownPropInteractables (Coffee, Newspaper, Cigarette)
+            TownPropInteractable[] props = UnityEngine.Object.FindObjectsByType<TownPropInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(3, props.Length, "Expected strictly 3 TownPropInteractable instances in MindGame.unity.");
+
+            TownPropInteractable coffee = null;
+            TownPropInteractable newspaper = null;
+            TownPropInteractable cigarette = null;
+
+            for (int i = 0; i < props.Length; i++)
+            {
+                TownPropInteractable prop = props[i];
+                switch (prop.ItemType)
+                {
+                    case ShelfItemType.Coffee:
+                        coffee = prop;
+                        Assert.LessOrEqual(Vector3.Distance(prop.WorldPosition, new Vector3(-10.0f, 1.18f, 0.5f)), 0.25f, "Coffee prop misplaced.");
+                        break;
+                    case ShelfItemType.Newspaper:
+                        newspaper = prop;
+                        Assert.LessOrEqual(Vector3.Distance(prop.WorldPosition, new Vector3(0.0f, 1.14f, 10.4f)), 0.25f, "Newspaper prop misplaced.");
+                        break;
+                    case ShelfItemType.Cigarette:
+                        cigarette = prop;
+                        Assert.LessOrEqual(Vector3.Distance(prop.WorldPosition, new Vector3(-8.3f, 1.15f, -9.8f)), 0.25f, "Cigarette prop misplaced.");
+                        break;
+                    default:
+                        Assert.Fail($"Unexpected prop ItemType {prop.ItemType} on {prop.name}");
+                        break;
+                }
+            }
+
+            Assert.IsNotNull(coffee, "Missing Coffee TownPropInteractable.");
+            Assert.IsNotNull(newspaper, "Missing Newspaper TownPropInteractable.");
+            Assert.IsNotNull(cigarette, "Missing Cigarette TownPropInteractable.");
+
+            // Verify physical player reachability to all 3 props without collision exclusion pushing out of interactRange
+            Vector3 originalPos = player.transform.position;
+            Quaternion originalRot = player.transform.rotation;
+            float interactRange = townConfig.interactRange > 0f ? townConfig.interactRange : 2.6f;
+
+            try
+            {
+                AssertPropReachable(player, new Vector3(-9.2f, 0f, 0.5f), coffee, interactRange);
+                AssertPropReachable(player, new Vector3(0.0f, 0f, 9.5f), newspaper, interactRange);
+                AssertPropReachable(player, new Vector3(-7.5f, 0f, -9.8f), cigarette, interactRange);
+            }
+            finally
+            {
+                player.transform.SetPositionAndRotation(originalPos, originalRot);
+            }
+        }
+
+        [Test]
+        public void UltraMinimalUiAudit_DefaultCoverageStrictlyUnder10Percent_OverlaysInactive_ZeroClippingOrOverlapAcrossAspectRatios()
+        {
+            Scene scene = EditorSceneManager.OpenScene(WorldSceneBuilder.SceneAssetPath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid(), "Failed to open MindGame.unity");
+
+            GameObject canvasGo = GameObject.Find(UISceneBuilder.CanvasRootName);
+            Assert.IsNotNull(canvasGo, "Cannot find [UI_Canvas] in MindGame.unity");
+
+            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
+            Assert.IsNotNull(scaler, "[UI_Canvas] missing CanvasScaler");
+            Assert.AreEqual(CanvasScaler.ScaleMode.ScaleWithScreenSize, scaler.uiScaleMode);
+            Assert.AreEqual(new Vector2(1920f, 1080f), scaler.referenceResolution);
+            Assert.AreEqual(CanvasScaler.ScreenMatchMode.Expand, scaler.screenMatchMode);
+
+            MinimalTownHudController minimalHud = canvasGo.GetComponent<MinimalTownHudController>();
+            DialogueInteractionView dialogueView = canvasGo.GetComponent<DialogueInteractionView>();
+            IntelNotesOverlayView intelNotesView = canvasGo.GetComponent<IntelNotesOverlayView>();
+            CombatHUDView combatHud = canvasGo.GetComponent<CombatHUDView>();
+            EndStateOverlayView endOverlay = canvasGo.GetComponent<EndStateOverlayView>();
+            MainMenuView mainMenu = canvasGo.GetComponent<MainMenuView>();
+            ChapterSelectView chapterSelect = canvasGo.GetComponent<ChapterSelectView>();
+            IntroCutsceneView introCutscene = canvasGo.GetComponent<IntroCutsceneView>();
+
+            Assert.IsNotNull(mainMenu, "MainMenuView missing on [UI_Canvas].");
+            Assert.IsNotNull(chapterSelect, "ChapterSelectView missing on [UI_Canvas].");
+            Assert.IsNotNull(introCutscene, "IntroCutsceneView missing on [UI_Canvas].");
+            Assert.IsNotNull(minimalHud, "MinimalTownHudController missing on [UI_Canvas]");
+            Assert.IsNotNull(dialogueView, "DialogueInteractionView missing on [UI_Canvas]");
+            Assert.IsNotNull(intelNotesView, "IntelNotesOverlayView missing on [UI_Canvas]");
+            Assert.IsNotNull(combatHud, "CombatHUDView missing on [UI_Canvas]");
+            Assert.IsNotNull(endOverlay, "EndStateOverlayView missing on [UI_Canvas]");
+
+            // Default TownExploration visibility gate
+            Assert.IsNotNull(minimalHud.MissionBriefRoot);
+            Assert.IsTrue(minimalHud.MissionBriefRoot.activeSelf, "MissionBriefBar must be active by default.");
+            Assert.IsFalse(minimalHud.IsHeldPropVisible, "HeldPropChip must be inactive by default.");
+            Assert.IsFalse(minimalHud.IsWorldPromptVisible, "WorldPromptPill must be inactive by default.");
+            Assert.IsFalse(minimalHud.IsWhisperVisible, "WhisperSubtitleBar must be inactive by default.");
+            Assert.IsFalse(dialogueView.IsDialogueVisible, "DialogueInteractionView must be inactive by default.");
+            Assert.IsFalse(intelNotesView.IsOverlayVisible, "IntelNotesOverlayView must be inactive by default.");
+            Assert.IsFalse(combatHud.IsCombatHudVisible, "CombatHUDView must be inactive by default.");
+            Assert.IsFalse(endOverlay.IsOverlayVisible, "EndStateOverlayView must be inactive by default.");
+            Assert.IsFalse(mainMenu.Root.activeSelf, "MainMenuView must be hidden during TownExploration.");
+            Assert.IsFalse(chapterSelect.Root.activeSelf, "ChapterSelectView must be hidden during TownExploration.");
+            Assert.IsFalse(introCutscene.Root.activeSelf, "IntroCutsceneView must be hidden during TownExploration.");
+
+            // Strictly < 10% active visible UI area on 1920x1080
+            RectTransform canvasRt = canvasGo.GetComponent<RectTransform>();
+            float activeArea = 0f;
+            for (int i = 0; i < canvasRt.childCount; i++)
+            {
+                Transform child = canvasRt.GetChild(i);
+                if (child == null || !child.gameObject.activeSelf)
+                {
+                    continue;
+                }
+
+                RectTransform childRt = child.GetComponent<RectTransform>();
+                if (childRt == null)
+                {
+                    continue;
+                }
+
+                Rect r = ComputeLogicalPanelRect(childRt, 1920f, 1080f);
+                float xMin = Mathf.Clamp(r.xMin, 0f, 1920f);
+                float xMax = Mathf.Clamp(r.xMax, 0f, 1920f);
+                float yMin = Mathf.Clamp(r.yMin, 0f, 1080f);
+                float yMax = Mathf.Clamp(r.yMax, 0f, 1080f);
+                if (xMax > xMin && yMax > yMin)
+                {
+                    activeArea += (xMax - xMin) * (yMax - yMin);
+                }
+            }
+
+            float coverageFraction = activeArea / (1920f * 1080f);
+            Debug.Log($"[BrutalQASceneAudit] Ultra-Minimal UI Coverage: {coverageFraction * 100f:F2}% (< 10%)");
+            Assert.Less(coverageFraction, 0.10f, $"Default UI coverage {coverageFraction * 100f:F2}% must be strictly < 10%.");
+
+            // Resolve all top-level & combat sub-panel RectTransforms
+            RectTransform missionBrief = FindRectTransform(canvasGo.transform, "MissionBriefBar");
+            RectTransform heldPropChip = FindRectTransform(canvasGo.transform, "HeldPropChip");
+            RectTransform worldPromptPill = FindRectTransform(canvasGo.transform, "WorldPromptPill");
+            RectTransform whisperBar = FindRectTransform(canvasGo.transform, "WhisperSubtitleBar");
+            RectTransform dialogueRoot = FindRectTransform(canvasGo.transform, "DialogueInteractionRoot");
+            RectTransform intelOverlayRoot = FindRectTransform(canvasGo.transform, "IntelNotesOverlayRoot");
+            RectTransform intelCard = FindRectTransform(intelOverlayRoot, "IntelNotesCard");
+            RectTransform combatRoot = FindRectTransform(canvasGo.transform, "CombatHudRoot");
+            RectTransform endOverlayRoot = FindRectTransform(canvasGo.transform, "EndStateOverlayRoot");
+            RectTransform endCard = FindRectTransform(endOverlayRoot, "EndStateCard");
+
+            RectTransform playerHpBox = FindRectTransform(combatRoot, "PlayerHpBox");
+            RectTransform enemyHpBox = FindRectTransform(combatRoot, "EnemyHpBox");
+            RectTransform buffBadge = FindRectTransform(combatRoot, "MindReadBuffBadge");
+            RectTransform telegraphBanner = FindRectTransform(combatRoot, "TelegraphBanner");
+            RectTransform combatEventBanner = FindRectTransform(combatRoot, "CombatEventBanner");
+            RectTransform combatControlsBar = FindRectTransform(combatRoot, "CombatControlsBar");
+
+            Vector2Int[] resolutions =
+            {
+                new Vector2Int(1920, 1080),
+                new Vector2Int(1920, 1200),
+                new Vector2Int(1280, 960),
+                new Vector2Int(2560, 1080)
+            };
+
+            List<string> failures = new List<string>();
+            RectTransform[] topPanels = { missionBrief, heldPropChip, worldPromptPill, whisperBar, dialogueRoot, intelCard, combatRoot, endCard };
+            string[] topNames = { "MissionBriefBar", "HeldPropChip", "WorldPromptPill", "WhisperSubtitleBar", "DialogueInteractionRoot", "IntelNotesCard", "CombatHudRoot", "EndStateCard" };
+
+            for (int r = 0; r < resolutions.Length; r++)
+            {
+                Vector2Int res = resolutions[r];
+                ComputeLogicalCanvasSize(scaler, res.x, res.y, out float canvasW, out float canvasH);
+
+                Rect briefRect = ComputeLogicalPanelRect(missionBrief, canvasW, canvasH);
+                Rect chipRect = ComputeLogicalPanelRect(heldPropChip, canvasW, canvasH);
+                Rect promptRect = ComputeLogicalPanelRect(worldPromptPill, canvasW, canvasH);
+                Rect whisperRect = ComputeLogicalPanelRect(whisperBar, canvasW, canvasH);
+                Rect dialogueRect = ComputeLogicalPanelRect(dialogueRoot, canvasW, canvasH);
+                Rect combatSafeRect = ComputeLogicalPanelRect(combatRoot, canvasW, canvasH);
+
+                for (int p = 0; p < topPanels.Length; p++)
+                {
+                    Rect panelRect = ComputeLogicalPanelRect(topPanels[p], canvasW, canvasH);
+                    if (IsClipped(panelRect, canvasW, canvasH))
+                    {
+                        failures.Add($"{res.x}x{res.y} (canvas {canvasW:F1}x{canvasH:F1}): {topNames[p]} clipped! rect={panelRect}");
+                    }
+                }
+
+                CheckPanelPairOverlap(res, canvasW, canvasH, "MissionBriefBar", briefRect, "HeldPropChip", chipRect, failures);
+                CheckPanelPairOverlap(res, canvasW, canvasH, "MissionBriefBar", briefRect, "WorldPromptPill", promptRect, failures);
+                CheckPanelPairOverlap(res, canvasW, canvasH, "MissionBriefBar", briefRect, "WhisperSubtitleBar", whisperRect, failures);
+                CheckPanelPairOverlap(res, canvasW, canvasH, "HeldPropChip", chipRect, "WorldPromptPill", promptRect, failures);
+                CheckPanelPairOverlap(res, canvasW, canvasH, "HeldPropChip", chipRect, "WhisperSubtitleBar", whisperRect, failures);
+                CheckPanelPairOverlap(res, canvasW, canvasH, "WorldPromptPill", promptRect, "WhisperSubtitleBar", whisperRect, failures);
+                CheckPanelPairOverlap(res, canvasW, canvasH, "MissionBriefBar", briefRect, "DialogueInteractionRoot", dialogueRect, failures);
+                CheckPanelPairOverlap(res, canvasW, canvasH, "HeldPropChip", chipRect, "DialogueInteractionRoot", dialogueRect, failures);
+
+                Rect[] combatSubRects =
+                {
+                    ComputeChildRectInCanvas(playerHpBox, combatSafeRect),
+                    ComputeChildRectInCanvas(enemyHpBox, combatSafeRect),
+                    ComputeChildRectInCanvas(buffBadge, combatSafeRect),
+                    ComputeChildRectInCanvas(telegraphBanner, combatSafeRect),
+                    ComputeChildRectInCanvas(combatEventBanner, combatSafeRect),
+                    ComputeChildRectInCanvas(combatControlsBar, combatSafeRect)
+                };
+                string[] combatSubNames =
+                {
+                    "PlayerHpBox",
+                    "EnemyHpBox",
+                    "MindReadBuffBadge",
+                    "TelegraphBanner",
+                    "CombatEventBanner",
+                    "CombatControlsBar"
+                };
+
+                for (int c = 0; c < combatSubRects.Length; c++)
+                {
+                    if (IsClipped(combatSubRects[c], canvasW, canvasH))
+                    {
+                        failures.Add($"{res.x}x{res.y}: Combat sub-panel {combatSubNames[c]} clipped! rect={combatSubRects[c]}");
+                    }
+
+                    for (int c2 = c + 1; c2 < combatSubRects.Length; c2++)
+                    {
+                        CheckPanelPairOverlap(res, canvasW, canvasH, combatSubNames[c], combatSubRects[c], combatSubNames[c2], combatSubRects[c2], failures);
+                    }
+                }
+            }
+
+            Assert.IsEmpty(failures, "UI Aspect Ratio clipping/overlap failures:\n" + string.Join("\n", failures));
         }
 
         [Test]
@@ -380,141 +728,24 @@ namespace MindGame.Tests.EditMode
             }
 
             Debug.Log($"[BrutalQASceneAudit] Static GC Audit checked {checkedHotMethods} hot-loop methods, violations={violations.Count}");
-            Assert.Greater(checkedHotMethods, 0, "Expected at least one Update/FixedUpdate/LateUpdate/Tick method to audit.");
+            Assert.Greater(checkedHotMethods, 0, "Expected at least one hot-loop method to audit.");
             Assert.IsEmpty(violations, "Static code / GC audit violations:\n" + string.Join("\n", violations));
         }
 
-        [Test]
-        public void UiAspectRatioAudit_AllHudPanelsFitInsideCanvasWithoutClippingAcrossAspectRatios()
+        private static void AssertPropReachable(
+            TownPlayerController player,
+            Vector3 standPos,
+            TownPropInteractable prop,
+            float interactRange)
         {
-            Scene scene = EditorSceneManager.OpenScene(WorldSceneBuilder.SceneAssetPath, OpenSceneMode.Single);
-            Assert.IsTrue(scene.IsValid(), "Failed to open MindGame.unity");
-
-            GameObject canvasGo = GameObject.Find(UISceneBuilder.CanvasRootName);
-            Assert.IsNotNull(canvasGo, "Cannot find [UI_Canvas] in MindGame.unity");
-            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-            Assert.IsNotNull(scaler, "[UI_Canvas] missing CanvasScaler");
-
-            RectTransform topBar = FindRectTransform(canvasGo.transform, "TopBarPanel");
-            RectTransform checkpointPanel = FindRectTransform(canvasGo.transform, "CheckpointActionPanel");
-            RectTransform logPanel = FindRectTransform(canvasGo.transform, "MindReadLogPanel");
-            RectTransform combatHud = FindRectTransform(canvasGo.transform, "CombatHudRoot");
-
-            Vector2Int[] resolutions =
-            {
-                new Vector2Int(1920, 1080), // 16:9
-                new Vector2Int(1920, 1200), // 16:10
-                new Vector2Int(1280, 960),  // 4:3
-                new Vector2Int(2560, 1080)  // 21:9
-            };
-
-            List<string> failures = new List<string>();
-            RectTransform[] panels = { topBar, checkpointPanel, logPanel, combatHud };
-
-            for (int r = 0; r < resolutions.Length; r++)
-            {
-                Vector2Int res = resolutions[r];
-                ComputeLogicalCanvasSize(scaler, res.x, res.y, out float canvasW, out float canvasH);
-
-                Rect topRect = ComputeLogicalPanelRect(topBar, canvasW, canvasH);
-                Rect cpRect = ComputeLogicalPanelRect(checkpointPanel, canvasW, canvasH);
-                Rect logRect = ComputeLogicalPanelRect(logPanel, canvasW, canvasH);
-                Rect combatRect = ComputeLogicalPanelRect(combatHud, canvasW, canvasH);
-
-                for (int p = 0; p < panels.Length; p++)
-                {
-                    Rect panelRect = ComputeLogicalPanelRect(panels[p], canvasW, canvasH);
-                    if (panelRect.xMin < -0.5f ||
-                        panelRect.xMax > canvasW + 0.5f ||
-                        panelRect.yMin < -0.5f ||
-                        panelRect.yMax > canvasH + 0.5f)
-                    {
-                        failures.Add(
-                            $"{res.x}x{res.y} (canvas {canvasW:F1}x{canvasH:F1}): {panels[p].name} clipped! rect=[X:{panelRect.xMin:F1}..{panelRect.xMax:F1}, Y:{panelRect.yMin:F1}..{panelRect.yMax:F1}]");
-                    }
-                }
-
-                CheckPanelPairOverlap(res, canvasW, canvasH, "TopBarPanel", topRect, "CheckpointActionPanel", cpRect, failures);
-                CheckPanelPairOverlap(res, canvasW, canvasH, "TopBarPanel", topRect, "MindReadLogPanel", logRect, failures);
-                CheckPanelPairOverlap(res, canvasW, canvasH, "TopBarPanel", topRect, "CombatHudRoot", combatRect, failures);
-                CheckPanelPairOverlap(res, canvasW, canvasH, "CheckpointActionPanel", cpRect, "MindReadLogPanel", logRect, failures);
-                CheckPanelPairOverlap(res, canvasW, canvasH, "CombatHudRoot", combatRect, "MindReadLogPanel", logRect, failures);
-            }
-
-            Assert.IsEmpty(failures, "UI Aspect Ratio clipping/overlap failures:\n" + string.Join("\n", failures));
-        }
-
-        [Test]
-        public void Checkpoint3DShelfAudit_AllShelfItemsInCameraFrustum_AndNotOccludedByUiRaycast()
-        {
-            Scene scene = EditorSceneManager.OpenScene(WorldSceneBuilder.SceneAssetPath, OpenSceneMode.Single);
-            Assert.IsTrue(scene.IsValid(), "Failed to open MindGame.unity");
-
-            Camera mainCam = Camera.main;
-            Assert.IsNotNull(mainCam, "Main Camera not found in MindGame.unity");
-
-            GameObject canvasGo = GameObject.Find(UISceneBuilder.CanvasRootName);
-            Assert.IsNotNull(canvasGo, "Cannot find [UI_Canvas] in MindGame.unity");
-            CanvasScaler scaler = canvasGo.GetComponent<CanvasScaler>();
-            Assert.IsNotNull(scaler, "[UI_Canvas] missing CanvasScaler");
-
-            RectTransform topBar = FindRectTransform(canvasGo.transform, "TopBarPanel");
-            RectTransform checkpointPanel = FindRectTransform(canvasGo.transform, "CheckpointActionPanel");
-            RectTransform logPanel = FindRectTransform(canvasGo.transform, "MindReadLogPanel");
-
-            CheckpointShelfItem[] shelfItems = UnityEngine.Object.FindObjectsByType<CheckpointShelfItem>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None);
-            Assert.AreEqual(3, shelfItems.Length, "Expected 3 CheckpointShelfItem objects in MindGame.unity.");
-
-            ComputeLogicalCanvasSize(scaler, 1920, 1080, out float canvasW, out float canvasH);
-            RectTransform[] blockingPanels = { topBar, checkpointPanel, logPanel };
-
-            List<string> failures = new List<string>();
-            float prevAspect = mainCam.aspect;
-            mainCam.aspect = 1920f / 1080f;
-
-            try
-            {
-                for (int i = 0; i < shelfItems.Length; i++)
-                {
-                    CheckpointShelfItem item = shelfItems[i];
-                    Vector3 worldPos = item.transform.position;
-                    Vector3 vp = mainCam.WorldToViewportPoint(worldPos);
-                    Vector2 canvasPt = new Vector2(vp.x * canvasW, vp.y * canvasH);
-
-                    if (vp.z <= 0f || vp.x < 0.01f || vp.x > 0.99f || vp.y < 0.01f || vp.y > 0.99f)
-                    {
-                        failures.Add(
-                            $"{item.name} ({item.ItemType}) at world {worldPos} is OUTSIDE 16:9 camera frustum! viewport=({vp.x:F3}, {vp.y:F3}, z={vp.z:F2}) screen1920=({canvasPt.x:F1}, {canvasPt.y:F1})");
-                    }
-
-                    for (int p = 0; p < blockingPanels.Length; p++)
-                    {
-                        RectTransform panelRt = blockingPanels[p];
-                        Image img = panelRt.GetComponent<Image>();
-                        bool blocksRaycast = img != null && img.raycastTarget;
-                        if (!blocksRaycast)
-                        {
-                            continue;
-                        }
-
-                        Rect panelRect = ComputeLogicalPanelRect(panelRt, canvasW, canvasH);
-                        if (panelRect.Contains(canvasPt))
-                        {
-                            failures.Add(
-                                $"{item.name} ({item.ItemType}) at screen1920=({canvasPt.x:F1}, {canvasPt.y:F1}) (viewport=({vp.x:F3}, {vp.y:F3})) is OCCLUDED by raycast-blocking UI panel '{panelRt.name}' rect=[X:{panelRect.xMin:F1}..{panelRect.xMax:F1}, Y:{panelRect.yMin:F1}..{panelRect.yMax:F1}]");
-                        }
-                    }
-                }
-            }
-            finally
-            {
-                mainCam.aspect = prevAspect;
-                mainCam.ResetAspect();
-            }
-
-            Assert.IsEmpty(failures, "Checkpoint 3D Shelf visibility / UI occlusion failures:\n" + string.Join("\n", failures));
+            player.TeleportTo(standPos, 0f);
+            Vector3 p = player.WorldPosition;
+            Vector3 t = prop.WorldPosition;
+            float xzDist = Mathf.Sqrt((p.x - t.x) * (p.x - t.x) + (p.z - t.z) * (p.z - t.z));
+            Assert.LessOrEqual(
+                xzDist,
+                interactRange,
+                $"Prop {prop.name} ({prop.ItemType}) at {t} unreachable from {standPos} -> resolved {p} (XZ dist={xzDist:F2} > {interactRange:F2}).");
         }
 
         private static List<GameObject> CollectAllSceneObjects(Scene scene)
@@ -602,19 +833,36 @@ namespace MindGame.Tests.EditMode
             canvasH = resH / scale;
         }
 
-        private static Rect ComputeLogicalPanelRect(RectTransform rt, float canvasW, float canvasH)
+        private static Rect ComputeLogicalPanelRect(RectTransform rt, float parentW, float parentH)
         {
-            Vector2 parentSize = new Vector2(canvasW, canvasH);
-            float anchorMinX = rt.anchorMin.x * parentSize.x;
-            float anchorMaxX = rt.anchorMax.x * parentSize.x;
-            float anchorMinY = rt.anchorMin.y * parentSize.y;
-            float anchorMaxY = rt.anchorMax.y * parentSize.y;
+            float anchorMinX = rt.anchorMin.x * parentW;
+            float anchorMaxX = rt.anchorMax.x * parentW;
+            float anchorMinY = rt.anchorMin.y * parentH;
+            float anchorMaxY = rt.anchorMax.y * parentH;
 
             float xMin = anchorMinX + rt.offsetMin.x;
             float xMax = anchorMaxX + rt.offsetMax.x;
             float yMin = anchorMinY + rt.offsetMin.y;
             float yMax = anchorMaxY + rt.offsetMax.y;
             return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+        }
+
+        private static Rect ComputeChildRectInCanvas(RectTransform child, Rect parentCanvasRect)
+        {
+            Rect localRect = ComputeLogicalPanelRect(child, parentCanvasRect.width, parentCanvasRect.height);
+            return Rect.MinMaxRect(
+                parentCanvasRect.xMin + localRect.xMin,
+                parentCanvasRect.yMin + localRect.yMin,
+                parentCanvasRect.xMin + localRect.xMax,
+                parentCanvasRect.yMin + localRect.yMax);
+        }
+
+        private static bool IsClipped(Rect rect, float canvasW, float canvasH)
+        {
+            return rect.xMin < -0.5f ||
+                   rect.xMax > canvasW + 0.5f ||
+                   rect.yMin < -0.5f ||
+                   rect.yMax > canvasH + 0.5f;
         }
 
         private static void CheckPanelPairOverlap(
@@ -648,7 +896,7 @@ namespace MindGame.Tests.EditMode
         private static List<string> ExtractMethodBodies(string code, string methodName)
         {
             List<string> bodies = new List<string>();
-            Regex sigRegex = new Regex($@"\b(?:private|public|internal|protected)\s+(?:sealed\s+|override\s+|virtual\s+|static\s+)*void\s+{Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
+            Regex sigRegex = new Regex($@"\b(?:private|public|internal|protected)\s+(?:sealed\s+|override\s+|virtual\s+|static\s+)*(?:void|bool|Vector3|float|int)\s+{Regex.Escape(methodName)}\s*\([^)]*\)\s*\{{");
             MatchCollection matches = sigRegex.Matches(code);
 
             for (int m = 0; m < matches.Count; m++)

@@ -18,8 +18,8 @@ namespace MindGame.Editor
     /// </summary>
     public static class PrototypeMasterBuilder
     {
-        private const int MaxTriangleBudget = 15000;
-        private const int MaxRendererBudget = 80;
+        private const int MaxTriangleBudget = 30000;
+        private const int MaxRendererBudget = 180;
 
         [MenuItem("MindGame/Rebuild Prototype Scene")]
         public static void RebuildPrototypeAll()
@@ -58,11 +58,14 @@ namespace MindGame.Editor
 
             bool hasAudioService = false;
             bool hasInputSystemUiModule = false;
-            bool hasHudController = false;
-            bool hasLogPanel = false;
-            bool hasLureModal = false;
-            bool hasCombatHud = false;
-            bool hasEndOverlay = false;
+            MindGame.UI.MinimalTownHudController minimalHud = null;
+            MindGame.UI.DialogueInteractionView dialogueView = null;
+            MindGame.UI.IntelNotesOverlayView intelNotesView = null;
+            MindGame.UI.CombatHUDView combatHudView = null;
+            MindGame.UI.EndStateOverlayView endOverlayView = null;
+            MindGame.UI.MainMenuView mainMenuView = null;
+            MindGame.UI.ChapterSelectView chapterSelectView = null;
+            MindGame.UI.IntroCutsceneView introCutsceneView = null;
 
             List<GameObject> allObjects = new List<GameObject>(320);
             GameObject[] roots = scene.GetRootGameObjects();
@@ -99,12 +102,23 @@ namespace MindGame.Editor
                 }
 
                 if (go.GetComponent<MindGame.UI.PlaceholderAudioService>() != null) hasAudioService = true;
-                if (go.GetComponent<EventSystem>() != null && go.GetComponent<InputSystemUIInputModule>() != null) hasInputSystemUiModule = true;
-                if (go.GetComponent<MindGame.UI.MindGameHUDController>() != null) hasHudController = true;
-                if (go.GetComponent<MindGame.UI.MindReadLogPanel>() != null) hasLogPanel = true;
-                if (go.GetComponent<MindGame.UI.LureBaitModalView>() != null) hasLureModal = true;
-                if (go.GetComponent<MindGame.UI.CombatHUDView>() != null) hasCombatHud = true;
-                if (go.GetComponent<MindGame.UI.EndStateOverlayView>() != null) hasEndOverlay = true;
+                if (go.GetComponent<EventSystem>() != null)
+                {
+                    InputSystemUIInputModule uiModule = go.GetComponent<InputSystemUIInputModule>();
+                    if (uiModule != null && uiModule.actionsAsset != null)
+                    {
+                        hasInputSystemUiModule = true;
+                    }
+                }
+
+                if (minimalHud == null) minimalHud = go.GetComponent<MindGame.UI.MinimalTownHudController>();
+                if (dialogueView == null) dialogueView = go.GetComponent<MindGame.UI.DialogueInteractionView>();
+                if (intelNotesView == null) intelNotesView = go.GetComponent<MindGame.UI.IntelNotesOverlayView>();
+                if (combatHudView == null) combatHudView = go.GetComponent<MindGame.UI.CombatHUDView>();
+                if (endOverlayView == null) endOverlayView = go.GetComponent<MindGame.UI.EndStateOverlayView>();
+                if (mainMenuView == null) mainMenuView = go.GetComponent<MindGame.UI.MainMenuView>();
+                if (chapterSelectView == null) chapterSelectView = go.GetComponent<MindGame.UI.ChapterSelectView>();
+                if (introCutsceneView == null) introCutsceneView = go.GetComponent<MindGame.UI.IntroCutsceneView>();
 
                 MonoBehaviour[] behaviors = go.GetComponents<MonoBehaviour>();
                 for (int b = 0; b < behaviors.Length; b++)
@@ -140,10 +154,25 @@ namespace MindGame.Editor
                                       buildScenes[0].enabled &&
                                       string.Equals(buildScenes[0].path, WorldSceneBuilder.SceneAssetPath, StringComparison.Ordinal);
 
+            bool minimalDefaultStateValid = minimalHud != null &&
+                                            minimalHud.MissionBriefRoot != null &&
+                                            minimalHud.MissionBriefRoot.activeSelf &&
+                                            !minimalHud.IsHeldPropVisible &&
+                                            !minimalHud.IsWorldPromptVisible &&
+                                            !minimalHud.IsWhisperVisible &&
+                                            dialogueView != null && !dialogueView.IsDialogueVisible &&
+                                            intelNotesView != null && !intelNotesView.IsOverlayVisible &&
+                                            combatHudView != null && !combatHudView.IsCombatHudVisible &&
+                                            endOverlayView != null && !endOverlayView.IsOverlayVisible;
+
             Debug.Log(
                 $"[PrototypeMasterBuilder] Audit: triangles={totalTriangles}/{MaxTriangleBudget}, renderers={rendererCount}/{MaxRendererBudget}, " +
                 $"missingScripts={missingScripts}, nullRefs={nullRefs}, nonUrpMaterials={nonUrpMaterials}, " +
-                $"audioService={hasAudioService}, inputSystemUI={hasInputSystemUiModule}, buildSettingsValid={buildSettingsValid}");
+                $"audioService={hasAudioService}, inputSystemUI={hasInputSystemUiModule}, " +
+                $"minimalHud={minimalHud != null}, dialogueView={dialogueView != null}, intelNotes={intelNotesView != null}, " +
+                $"combatHud={combatHudView != null}, endOverlay={endOverlayView != null}, " +
+                $"mainMenu={mainMenuView != null}, chapterSelect={chapterSelectView != null}, introCutscene={introCutsceneView != null}, " +
+                $"minimalDefaultValid={minimalDefaultStateValid}, buildSettingsValid={buildSettingsValid}");
 
             if (missingScripts > 0 ||
                 nullRefs > 0 ||
@@ -152,11 +181,13 @@ namespace MindGame.Editor
                 rendererCount > MaxRendererBudget ||
                 !hasAudioService ||
                 !hasInputSystemUiModule ||
-                !hasHudController ||
-                !hasLogPanel ||
-                !hasLureModal ||
-                !hasCombatHud ||
-                !hasEndOverlay ||
+                minimalHud == null ||
+                dialogueView == null ||
+                intelNotesView == null ||
+                combatHudView == null ||
+                endOverlayView == null ||
+                mainMenuView == null || chapterSelectView == null || introCutsceneView == null ||
+                !minimalDefaultStateValid ||
                 !buildSettingsValid)
             {
                 throw new InvalidOperationException("[PrototypeMasterBuilder] Master scene audit failed.");

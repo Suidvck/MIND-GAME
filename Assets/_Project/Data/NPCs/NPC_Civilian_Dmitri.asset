@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Civilian_Dmitri
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_civilian_dmitri
+    displayName: Dmitri Sokolov
+    role: 0
+    coverStory: "Night Tram Conductor \u2014 Line 7"
+    placeholderCoatColor: {r: 0.184, g: 0.243, b: 0.306, a: 1}
+    initialSuspicion: 10
+    initialTrust: 15
+    cravingItem: 2
+    greetingLine: "Line 7 stops for nobody, Inspector \u2014 just catching my breath
+      before the last run."
+    approveLine: Thank you. Last bell rings at quarter past.
+    tier1Item:
+      tier: 1
+      itemName: Grease-Tinted Hair Strand
+      mindReadText: Final tram departs in twenty minutes... could really use a cigarette
+        before the freezing run.
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: Tram Line 7 Ticket Roll
+      mindReadText: "CONFIRMED CIVILIAN \u2014 Authentic Night Line 7 tram conductor
+        carrying punched fare stubs and shift schedules."
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: Brass Ticket Punch
+      mindReadText: Holds a heavy brass ticket punch in his LEFT pocket for quick
+        close hooks.
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 1
+      combatWeaknessLabel: Short Left Punch Hook
+    lureBaits:
+    - optionText: "Your diplomatic satchel lacks customs ink \u2014 come inside."
+      isCorrectMatch: 0
+      reactionDialogue: Diplomatic satchel? I punch tram fares in the dark!
+    - optionText: "Line 7 night-depot manifest is missing \u2014 verify your logbook
+        behind the Old Foundry gate."
+      isCorrectMatch: 1
+      reactionDialogue: Missing manifest? Better check that depot sheet before dispatch
+        hears.
+    - optionText: "Your Sector 4 turbine wrench failed inspection \u2014 follow me."
+      isCorrectMatch: 0
+      reactionDialogue: I drive Line 7 trams, ask Ivan about Sector 4 turbines!
+    maxHp: 75
+    lightDamage: 10
+    heavyDamage: 17
+    primaryAttackSide: 1
+    townLocationLabel: South-West Plaza
+    spawnPosition: {x: -4.8, y: 0, z: -7.8}
+    spawnYaw: 35
+    patrolWaypoints:
+    - {x: -4.8, y: 0, z: -7.8}
+    - {x: -7, y: 0, z: -5.5}
+    - {x: -2.4, y: 0, z: -9.2}
+    scanYawOffsets:
+    - -45
+    - 45
+    observationDialogueLines:
+    - "Line 7 stops for nobody, Inspector \u2014 just catching my breath before the
+      last run."
+    - A figure in a dark coat slipped past the fountain right before you walked in.
+    - Tobacco kiosk on the corner still has smokes left if you need a bribe.
+    hairSampleName: Grease-Tinted Hair Strand
+    hairMindReadText: Final tram departs in twenty minutes... could really use a
+      cigarette before the freezing run.
+    portraitResourcePath: Art/Portraits/Portrait_Dmitri

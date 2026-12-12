@@ -1,4 +1,4 @@
-# MIND GAME — Technical Architecture Specification
+# MIND GAME — Technical Architecture Specification (v3: Campaign, 6-Resident Crowd, Wider Vision, Suspicion Decay & AAA Noir UI)
 
 ## 1. Engine & Toolchain
 - **Unity Version:** `6000.3.29f1`
@@ -30,7 +30,7 @@ Strict one-way DAG prevents circular dependencies and enforces ownership:
 | Assembly | Path | Owner | References |
 |---|---|---|---|
 | `MindGame.Core` | `Assets/_Project/Scripts/Core/` | Unity 3D Architect | None (Pure C# + UnityEngine) |
-| `MindGame.Gameplay` | `Assets/_Project/Scripts/Gameplay/` | Unity 3D Gameplay Dev | `MindGame.Core`, `Unity.InputSystem` |
+| `MindGame.Gameplay` | `Assets/_Project/Scripts/Gameplay/` | Unity 3D Gameplay Dev | `MindGame.Core`, `Unity.InputSystem`, `UnityEngine.UI` |
 | `MindGame.World` | `Assets/_Project/Scripts/World/` | Unity 3D World & Tech Art | `MindGame.Core` |
 | `MindGame.UI` | `Assets/_Project/Scripts/UI/` | Unity 3D Systems & UI | `MindGame.Core`, `Unity.InputSystem` |
 | `MindGame.Editor` | `Assets/_Project/Scripts/Editor/` | Lead + Specialists | `Core`, `Gameplay`, `World`, `UI`, `Unity.RenderPipelines.Universal.Runtime`, `Unity.InputSystem` |
@@ -40,60 +40,74 @@ Strict one-way DAG prevents circular dependencies and enforces ownership:
 ---
 
 ## 3. Core Communication Contracts (`MindGame.Core`)
+
 Cross-assembly code NEVER references concrete sibling classes. All interactions route through:
-1. **`ServiceRegistry`:** Runtime lookup for `IGameSessionController`, `INpcActorController`, `INpcVisualController`, `IDoorController`, `ICombatVisualController`, `ICameraRigController`, `IAudioService`, `IBackroomCombatController`.
-2. **`GameEvents`:** Strongly-typed static C# event bus (`OnPhaseChanged`, `OnZoneChanged`, `OnNpcSpawned`, `OnNpcStatsChanged`, `OnMindReadLogAdded`, `OnStealAttemptResolved`, `OnHeldShelfItemChanged`, `OnLureMenuRequested`, `OnLureMenuClosed`, `OnLureResolved`, `OnCombatStateUpdated`, `OnCombatBannerMessage`, `OnGameEnded`).
-3. **`ScriptableObject` Data Pipeline:** `NpcQueueConfigSO` (`Assets/_Project/Data/Config/NpcQueueConfig.asset`) -> `NpcProfileSO[]` (`Assets/_Project/Data/NPCs/NPC_*.asset`), plus `CombatConfigSO` (`Assets/_Project/Data/Config/CombatConfig.asset`), with `DefaultSampleNpcFactory` runtime fallback.
+
+1. **`ServiceRegistry`:**
+   - **v3 Campaign & Town Contracts:** `ICampaignFlowController`, `ICinematicCameraController`, `ITownSessionController`, `ITownPlayerController`, `ITownCameraController`, `IDoorController`, `ICombatVisualController`, `IAudioService`, `IBackroomCombatController`.
+   - **Legacy v1 Compatibility Contracts (preserved additive):** `IGameSessionController`, `INpcActorController`, `INpcVisualController`, `ICameraRigController`.
+2. **`GameEvents`:**
+   - **v3 Campaign & UI Events:** `OnChapterStarted`, `OnCutsceneUpdated`, `OnMenuStateChanged`, `OnPlayerCrouchChanged`.
+   - **v2 Town Events:** `OnMissionStatusChanged`, `OnInteractionPromptChanged`, `OnWhisperMessage`, `OnDialogueOverlayUpdated`, `OnTownNpcUpdated`, `OnStealthActionResolved`, `OnIntelDossierToggleRequested`, plus shared `OnPhaseChanged`, `OnZoneChanged`, `OnMindReadLogAdded`, `OnCombatStateUpdated`, `OnCombatBannerMessage`, `OnGameEnded`.
+   - **Legacy v1 Events (preserved additive):** `OnNpcSpawned`, `OnNpcStatsChanged`, `OnStealAttemptResolved`, `OnHeldShelfItemChanged`, `OnLureMenuRequested`, `OnLureMenuClosed`, `OnLureResolved`.
+3. **`ScriptableObject` Data Pipeline:**
+   - `ChapterCatalogSO` (`Assets/_Project/Data/Config/ChapterCatalog.asset`) -> 3 `ChapterDefinitionData` entries (`ch1_foundry_whisper`, `ch2_winter_courier`, `ch3_berlin_wire`) with `CutsceneBeatData[4]` arrays.
+   - `TownDistrictConfigSO` (`NpcQueueConfigSO` at `Assets/_Project/Data/Config/TownDistrictConfig.asset`) -> **6 `NpcProfileSO` assets** (`Ivan`, `Nadia`, `Viktor`, `Boris`, `Elena`, `Dmitri`), wider vision tuning (`10.5m` / `68°`), and suspicion decay tuning (`delay = 4.0s`, `rate = 2.5/s`, `floor = 0`).
+   - `CombatConfigSO` (`Assets/_Project/Data/Config/CombatConfig.asset`) containing Backroom + Back Alley arena bounds.
+   - Legacy `NpcQueueConfig.asset` (`[Ivan, Viktor]`, `suspicionDecayRatePerSecond = 0`) preserved for v1 compatibility tests.
+
+### Art & Procedural UI Asset Pipeline
+- **Procedural UI Sprites (Auto-Generated):** `Assets/_Project/Art/UI/Procedural/` (9-sliced obsidian-glass frame, radial atmospheric vignette, linear dark gradients, brass accent bar, keycap slot sprite) built automatically by `UISceneBuilder`.
+- **Optional Drop-In AI Artwork Hook:** `Assets/_Project/Resources/Art/...` (loaded once via `Resources.Load<Texture2D>(path)` in `Awake`/`Start`, zero runtime `Update` allocations, graceful procedural Noir fallback when absent). Exact paths and AI prompts live in `Docs/AI_ART_PROMPTS.md`.
 
 ---
 
 ## 4. 3D Coordinate & Scene Layout Contract (`MindGame.unity`)
+
 Right-handed Unity world space (`+Y` Up, `1 unit = 1 meter`).
 
+### 4.1 Town District (`GameZone.TownDistrict`)
 | Element | World Position `(X, Y, Z)` | Dimensions / Bounds / Notes |
 |---|---|---|
-| **Checkpoint Floor** | `(0.0, -0.1, 0.0)` | Cube `(14.0, 0.2, 10.0)` -> Top surface `Y = 0.0`, spans `X: [-7, +7], Z: [-5, +5]` |
-| **Player Checkpoint Station** | `(0.0, 0.0, -1.6)` | Guard standing behind desk facing `+Z` |
-| **Checkpoint Desk** | `(-0.40, 0.50, 0.00)` | Cube `(2.10, 1.00, 1.00)` (spans `X: -1.45..+0.65`) |
-| **NPC Spawn Marker** | `(-6.0, 0.0, 1.65)` | Entry point on left side of Checkpoint |
-| **NPC Desk Marker** | `(0.0, 0.0, 1.35)` | Active interrogation spot facing `-Z` toward Player |
-| **NPC Exit Marker** | `(6.0, 0.0, 1.65)` | Approved border exit on right side |
-| **Prop Shelf Base** | `(1.15, 0.60, 0.35)` | Cube `(1.00, 1.20, 0.55)` -> Top surface `Y = 1.20` (spans `X: +0.65..+1.65`) |
-| **Shelf Item: Coffee** | `(0.85, 1.34, 0.35)` | Cylinder/Cup placeholder + Collider (`CheckpointShelfItem`), unobstructed in 16:9 viewport |
-| **Shelf Item: Cigarette** | `(1.15, 1.28, 0.35)` | Box pack placeholder + Collider (`CheckpointShelfItem`), unobstructed in 16:9 viewport |
-| **Shelf Item: Newspaper** | `(1.45, 1.24, 0.35)` | Flat sheet box placeholder + Collider (`CheckpointShelfItem`), unobstructed in 16:9 viewport |
-| **Zone Divider Wall** | `(7.0, 1.5, ...)` | Wall panels at `X = 7.0` leaving doorway opening (`Z: -1.2 .. +0.4`, height `2.5m`) |
-| **Lockable Door** | `(7.0, 1.25, -0.4)` | Steel door slab `(0.25, 2.5, 1.6)` + Red/Green Lock Indicator Lamp (`LockableDoorController`) |
-| **Backroom Floor** | `(13.0, -0.1, 0.0)` | Cube `(12.0, 0.2, 10.0)` -> Top surface `Y = 0.0`, spans `X: [7, 19], Z: [-5, +5]` |
-| **Backroom Arena Bounds** | `X: [8.0, 18.0], Z: [-4.0, 4.0]` | Enclosed by outer Backroom walls (Top-front wall open/low enough for camera clarity) |
-| **Backroom Player Spawn** | `(10.5, 0.0, 0.0)` | Facing `+X` toward Enemy |
-| **Backroom Enemy Spawn** | `(14.5, 0.0, 0.0)` | Facing `-X` toward Player |
-| **CameraAnchor_Checkpoint** | `(0.0, 2.15, -3.55)` | Rotation `(14, 0, 0)`, FOV `50` |
-| **CameraAnchor_Backroom** | `(13.0, 5.20, -6.20)` | Rotation `(36, 0, 0)`, FOV `48` |
+| **Town Ground** | `(-1.0, -0.1, 0.0)` | Cube `(28.0, 0.2, 30.0)` -> Top surface `Y = 0.0`, walkable plaza `X: [-13.8, +11.8], Z: [-13.8, +13.8]` |
+| **Player Spawn (South Gate)** | `(0.0, 0.0, -11.5)` | Facing `+Z` (`yaw = 0°`) toward Central Fountain |
+| **Central Fountain** | `(0.0, 0.0, 0.0)` | Basin `(3.4, 0.65, 3.4)` + water surface + central pillar; collision obstacle radius `2.2m` |
+| **West Kafe Zarya Facade** | `(-14.2, 2.0, 0.5)` | Building facade at `X = -14.2` |
+| **Cafe Counter & Coffee Prop** | Counter `(-10.5, 0.55, 0.5)` | `TownProp_Coffee` at `(-10.0, 1.18, 0.5)`; 2 tables `(-8.5, 0, -2.0)` & `(-8.5, 0, 3.0)` |
+| **North Newsstand & Newspaper Prop** | Booth `(0.0, 1.2, 12.2)` | `TownProp_Newspaper` at `(0.0, 1.14, 10.4)`; benches `(-5.0, 0, 9.5)` & `(5.0, 0, 9.5)` |
+| **SW Tobacco Kiosk & Cigarette Prop** | Booth `(-10.5, 1.1, -10.5)` | `TownProp_Cigarette` at `(-8.3, 1.15, -9.8)` |
+| **East Divider & Lockable Iron Gate** | Wall `X = 13.0` | Gap `Z: [-1.4, +1.4]`; `LockableDoorController` at `(13.0, 1.4, 0.0)`; Lamp `(13.0, 3.15, 0.0)` |
+| **Back Alley Ground & Arena** | Ground `(19.0, -0.1, 0.0)` | Bounds `X: [14.0, 24.0], Z: [-4.2, +4.2]`; Player `(16.2,0,0)`, Enemy `(21.2,0,0)`, Cam `(19.0,5.4,-7.2)` |
+
+### 4.2 Six Simultaneous Resident Spawn & Patrol Coordinates
+| Resident | Coat Color | Spawn `(X, Y, Z)` / Yaw | Patrol Waypoints `(X, Y, Z)` |
+|---|---|---|---|
+| **Ivan Petrov** (`Civilian`) | `#4A6B8A` | `(-7.2, 0.0, 1.2)` / `90°` | `(-7.2,0,1.2) -> (-6.5,0,-2.2) -> (-7.8,0,3.2)` |
+| **Nadia Morozova** (`Civilian`) | `#3E6254` | `(1.8, 0.0, 8.2)` / `180°` | `(1.8,0,8.2) -> (-3.6,0,8.6) -> (4.5,0,8.4)` |
+| **Viktor Volkov** (`Spy Ch1 / Civ Ch2`) | `#5A2D32` | `(5.8, 0.0, 0.5)` / `-135°` | `(5.8,0,0.5) -> (3.8,0,-4.0) -> (8.2,0,2.8)` |
+| **Boris Kalinin** (`Civilian`) | `#5E4B3C` | `(4.5, 0.0, -8.5)` / `-45°` | `(4.5,0,-8.5) -> (9.2,0,-6.5) -> (2.2,0,-6.0)` |
+| **Elena Krylova** (`Civ Ch1 / Spy Ch2`) | `#4F3148` | `(8.6, 0.0, 7.4)` / `-145°` | `(8.6,0,7.4) -> (5.2,0,5.2) -> (10.2,0,4.2)` |
+| **Dmitri Sokolov** (`Civilian`) | `#2F3E4E` | `(-4.8, 0.0, -7.8)` / `35°` | `(-4.8,0,-7.8) -> (-7.0,0,-5.5) -> (-2.4,0,-9.2)` |
 
 ---
 
 ## 5. Scene Hierarchy & Editor Builder Contract
-Root hierarchy in `Assets/_Project/Scenes/MindGame.unity`:
-1. `[Systems]` — `GameSessionController`, `StealMindReadController`, `ManipulationController`, `DecisionLureController`, `BackroomCombatController`, `CheckpointInputInteractor`, `PlaceholderAudioService`
-2. `Main Camera` — `CameraRigController`, `UniversalAdditionalCameraData`
-3. `[World_Checkpoint]` — `ZoneLightingController`, Floor, Desk, Walls, Shelf + 3 `CheckpointShelfItem`s, `NpcActor` (`NpcActorController`, `NpcVisualRig`), Spawn/Desk/Exit markers, `CameraAnchor_Checkpoint`
-4. `[World_Door]` — Divider wall panels, `LockableDoorController` + lock indicator lamp
-5. `[World_Backroom]` — Floor, Back/Side/Low-Front Walls, Overhead SpotLight, `PlayerCombatant`, `EnemyCombatant`, `CombatVisualRig`, `BackroomPlayerSpawn`, `BackroomEnemySpawn`, `CameraAnchor_Backroom`
-6. `[UI_Canvas]` — `Canvas` (`1920×1080` Scale With Screen Size, `ScreenMatchMode.Expand`, edge/stretch anchors for `16:9`/`16:10`/`4:3`/`21:9`), `MindGameHUDController`, `MindReadLogPanel`, `LureBaitModalView`, `CombatHUDView`, `EndStateOverlayView`, `EventSystem` (`InputSystemUIInputModule`)
 
-### Editor Builder Entry Points
-1. `MindGame.Editor.PrototypeAssetGenerator.GenerateDefaultAssets()` — Creates `NPC_Civilian_Ivan.asset`, `NPC_Spy_Viktor.asset`, `NpcQueueConfig.asset`, `CombatConfig.asset`.
-2. `MindGame.Editor.WorldSceneBuilder.BuildWorldIntoActiveScene()` — Builds placeholder 3D scene, URP materials, lighting, and wires all Gameplay/World components.
-3. `MindGame.Editor.UISceneBuilder.BuildUIIntoActiveScene()` — Builds uGUI Canvas, EventSystem, `PlaceholderAudioService`, and wires all UI views.
-4. `MindGame.Editor.PrototypeMasterBuilder.RebuildPrototypeAll()` — Orchestrates AssetGen -> New Scene -> WorldSceneBuilder -> UISceneBuilder -> Saves `Assets/_Project/Scenes/MindGame.unity` -> Registers at `EditorBuildSettings` index `0`.
-5. `MindGame.Editor.MindGameBuildPipeline.BuildWindows64()` — Builds `Builds/Windows64/MIND-GAME.exe`.
+Root hierarchy in `Assets/_Project/Scenes/MindGame.unity`:
+1. `[Systems]` — `TownMissionSessionController`, `TownInteractionController`, `StealthExtractionController`, `CutsceneDirectorController`, `BackroomCombatController`, `PlaceholderAudioService`
+2. `Main Camera` — `TownCameraController`, `UniversalAdditionalCameraData`
+3. `[World_Town]` — `TownLightingController`, Plaza geometry, Kafe Zarya (+ Coffee), Newsstand (+ Newspaper), Tobacco Kiosk (+ Cigarette), `TownPlayer` (`TownPlayerController` + `PlayerVisualRig`), **6 Residents** (`NPC_Ivan`, `NPC_Nadia`, `NPC_Viktor`, `NPC_Boris`, `NPC_Elena`, `NPC_Dmitri`), `PlayerSpawn`
+4. `[World_Door]` — East Divider Wall panels, `LockableDoorController` + Gate Lock Indicator Lamp
+5. `[World_BackAlley]` — Alley Ground, Alley Walls, Overhead SpotLight, `PlayerCombatant`, `EnemyCombatant`, `CombatVisualRig`, `AlleyPlayerSpawn`, `AlleyEnemySpawn`, `CameraAnchor_Alley`
+6. `[UI_Canvas]` — AAA Noir Canvas (`1920×1080` `ScreenMatchMode.Expand`, `< 10%` exploration HUD footprint), `MainMenuView`, `ChapterSelectView`, `IntroCutsceneView`, `MinimalTownHudController`, `DialogueInteractionView`, `IntelNotesOverlayView`, `CombatHUDView`, `EndStateOverlayView`, `EventSystem` (`InputSystemUIInputModule`)
 
 ---
 
-## 6. Performance & Brutal QA Gate Budgets
-- **Frame Rate:** ≥ 60 FPS @ `1920×1080`
-- **Draw Calls / Batches:** ≤ 80 in `MindGame.unity`
-- **Triangle Count:** ≤ 15,000 tris total
-- **Per-Frame GC:** **0 bytes/frame** heap allocation inside `Update()`, `FixedUpdate()`, and `LateUpdate()`
-- **Hygiene:** 0 compiler errors, 0 warnings in `Assets/_Project/`, 0 missing scripts, 0 null inspector references, 0 magenta/non-URP shaders, 100% EditMode & PlayMode tests PASS, clean `StandaloneWindows64` build.
+## 6. Performance, Ultra-Minimal UI & Brutal QA Gate Budgets
+- **Frame Rate:** `>= 60 FPS @ 1920×1080`
+- **Draw Calls / Renderers:** `<= 180` in `MindGame.unity`
+- **Triangle Count:** `<= 30,000` tris total
+- **Unique World Materials:** `<= 40`, strictly `Universal Render Pipeline/Lit` (0 non-URP/magenta materials), max **1 active directional shadow caster**
+- **Per-Frame GC:** **0 bytes/frame** heap allocation inside all `Update()`, `FixedUpdate()`, `LateUpdate()`, and hot tick methods
+- **Minimal UI & AAA Layout Gate:** Active exploration HUD area during `TownExploration` MUST be **`< 10%`** of `1920×1080`; all 7 overlay/menu/combat/cutscene views cleanly managed by phase; `0` clipping and `0` overlap across `1920×1080`, `1920×1200`, `1280×960`, `2560×1080`; `LegacyRuntime.ttf` only (`0` TMP)
+- **Hygiene:** `0` compiler errors, `0` warnings in `Assets/_Project/`, `0` missing scripts, `0` null serialized references, `100%` EditMode & PlayMode tests PASS, clean `StandaloneWindows64` build.

@@ -1,0 +1,130 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59fe1e0e44af7e3479a59a7867f73bee, type: 3}
+  m_Name: ChapterCatalog
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.ChapterCatalogSO
+  chapters:
+  - chapterId: ch1_foundry_whisper
+    chapterNumber: 1
+    title: THE FOUNDRY WHISPER
+    subtitle: "CH. 01 \xB7 AUTUMN SURVEILLANCE"
+    locationHeader: "SECTOR 9 \xB7 EAST DISTRICT SQUARE \xB7 21:40"
+    briefingSummary: An enemy operative has infiltrated Sector 9 Square carrying
+      encrypted rail blueprints bound for the Old Foundry. Observe the crowd, slip
+      behind suspects to pluck hair and pickpocket proof, and lure the spy into the
+      alley.
+    difficultyLabel: STANDARD
+    isLocked: 0
+    lockedReason: 
+    bannerArtResourcePath: Art/Chapters/Ch1_FoundryWhisper
+    spyNpcIdOverride: npc_spy_viktor
+    visionRangeOverride: 10.5
+    visionHalfAngleOverride: 68
+    cutsceneBeats:
+    - locationStamp: "SECTOR 9 \xB7 EAST DISTRICT SQUARE \xB7 21:40"
+      narrationText: High command traced a cipher leak to Sector 9 Square. One resident
+        among tonight's crowd carries stolen rail blueprints.
+      durationSeconds: 4
+      cameraPosition: {x: -9.5, y: 8.2, z: -12}
+      cameraLookAt: {x: 0, y: 1, z: 0.5}
+      cameraFov: 50
+      optionalArtResourcePath: Art/Cutscene/Cutscene_01_Square
+    - locationStamp: "PUBLIC PLAZA \xB7 STRICT NO-FIREARM ZONE"
+      narrationText: "Six citizens walk the square under watchful eyes. Do not draw
+        attention in front of them \u2014 crouch, distract them with cravings, and
+        approach unseen from behind."
+      durationSeconds: 4
+      cameraPosition: {x: 7.5, y: 4.2, z: -9.5}
+      cameraLookAt: {x: -2, y: 1.2, z: 2.5}
+      cameraFov: 48
+      optionalArtResourcePath: Art/Cutscene/Cutscene_02_Crowd
+    - locationStamp: "OLD FOUNDRY \xB7 EASTERN IRON GATE"
+      narrationText: Pluck a strand of hair [F] to read surface cravings, pickpocket
+        [R] for proof, then lure the spy alone behind the Iron Gate to finish the
+        job.
+      durationSeconds: 4
+      cameraPosition: {x: 8.5, y: 3, z: 3.8}
+      cameraLookAt: {x: 13.5, y: 1.4, z: 0}
+      cameraFov: 46
+      optionalArtResourcePath: Art/Cutscene/Cutscene_03_AlleyGate
+    - locationStamp: "SOUTH GATE \xB7 INFILTRATION START"
+      narrationText: Blend into the crowd. Keep your cover intact. Find the mole
+        before midnight.
+      durationSeconds: 3
+      cameraPosition: {x: 0, y: 3.4, z: -15.5}
+      cameraLookAt: {x: 0, y: 1.4, z: -8.5}
+      cameraFov: 52
+      optionalArtResourcePath: 
+  - chapterId: ch2_winter_courier
+    chapterNumber: 2
+    title: WINTER COURIER
+    subtitle: "CH. 02 \xB7 HEIGHTENED ALERT"
+    locationHeader: "SECTOR 9 \xB7 EAST DISTRICT SQUARE \xB7 01:15"
+    briefingSummary: "Following the autumn sweep, a second sleeper courier arrived
+      past midnight. Residents are on edge with wider sightlines \u2014 identify
+      who wears a false diplomatic cover before the night train departs."
+    difficultyLabel: VETERAN
+    isLocked: 0
+    lockedReason: 
+    bannerArtResourcePath: Art/Chapters/Ch2_WinterCourier
+    spyNpcIdOverride: npc_civilian_elena
+    visionRangeOverride: 11.5
+    visionHalfAngleOverride: 72
+    cutsceneBeats:
+    - locationStamp: "SECTOR 9 \xB7 WINTER CURFEW \xB7 01:15"
+      narrationText: "Three hours after lockdown, border radio intercepted a fresh
+        courier cipher inside Sector 9. Viktor Volkov has been cleared \u2014 the
+        mole has changed faces."
+      durationSeconds: 4
+      cameraPosition: {x: 9.5, y: 7.6, z: 11}
+      cameraLookAt: {x: 2, y: 1, z: 1}
+      cameraFov: 50
+      optionalArtResourcePath: Art/Chapters/Ch2_WinterCourier
+    - locationStamp: "NORTH-EAST PLAZA \xB7 HEIGHTENED VIGILANCE"
+      narrationText: Patrols scan wider across the freezing plaza. Wait out suspicion
+        in the shadows if spotted, and strike only when their backs are turned.
+      durationSeconds: 4
+      cameraPosition: {x: 3, y: 3.6, z: 11.5}
+      cameraLookAt: {x: 8.5, y: 1.3, z: 6.5}
+      cameraFov: 48
+      optionalArtResourcePath: Art/Cutscene/Cutscene_02_Crowd
+    - locationStamp: "OLD FOUNDRY \xB7 DEAD-DROP RENDEZVOUS"
+      narrationText: Verify every cover story, expose the courier's cipher ribbon,
+        and settle matters behind the iron gate.
+      durationSeconds: 3.5
+      cameraPosition: {x: 7, y: 3.2, z: -4.5}
+      cameraLookAt: {x: 13, y: 1.4, z: 0}
+      cameraFov: 46
+      optionalArtResourcePath: Art/Cutscene/Cutscene_03_AlleyGate
+    - locationStamp: "SOUTH GATE \xB7 OPERATION WINTER COURIER"
+      narrationText: Watch the diplomatic quarter carefully. The night train leaves
+        in minutes.
+      durationSeconds: 3
+      cameraPosition: {x: 0, y: 3.4, z: -15.5}
+      cameraLookAt: {x: 0, y: 1.4, z: -8.5}
+      cameraFov: 52
+      optionalArtResourcePath: 
+  - chapterId: ch3_berlin_wire
+    chapterNumber: 3
+    title: THE BERLIN WIRE
+    subtitle: "CH. 03 \xB7 CLASSIFIED OPERATION"
+    locationHeader: "CHECKPOINT CHARLIE \xB7 SECTOR 1 \xB7 CLASSIFIED"
+    briefingSummary: Intercept a double-agent ring beneath the divided border wire
+      before counter-intelligence command pulls the plug.
+    difficultyLabel: CLASSIFIED
+    isLocked: 1
+    lockedReason: "CLASSIFIED \u2014 COMING SOON"
+    bannerArtResourcePath: Art/Chapters/Ch3_BerlinWire
+    spyNpcIdOverride: 
+    visionRangeOverride: 12
+    visionHalfAngleOverride: 75
+    cutsceneBeats: []

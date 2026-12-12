@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: db4573ac393b1a9438ce4ff436c2de45, type: 3}
+  m_Name: TownDistrictConfig
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcQueueConfigSO
+  npcProfiles:
+  - {fileID: 11400000, guid: 0f526083c9c072643b00aa152750247a, type: 2}
+  - {fileID: 11400000, guid: 7569e51a4fb96da4f97dc243bc04e82f, type: 2}
+  - {fileID: 11400000, guid: aa7484acabcc43e4b9066f4a64c2ae70, type: 2}
+  - {fileID: 11400000, guid: 9bc323184471c574fb9e1a8684dc459a, type: 2}
+  - {fileID: 11400000, guid: 191fb631cacad0348b2727b39bbcb185, type: 2}
+  - {fileID: 11400000, guid: 43ae0b99ccce2954d8dc95603586a1fd, type: 2}
+  cravingTrustGain: 35
+  cravingSuspicionDrop: 20
+  cravingDistractDuration: 10
+  wrongItemSuspicionGain: 10
+  caughtStealSuspicionT1: 25
+  caughtStealSuspicionT2: 30
+  caughtStealSuspicionT3: 35
+  tier2TrustThreshold: 30
+  tier3TrustThreshold: 60
+  tier3DistractedTrustThreshold: 40
+  wrongBaitSuspicionGain: 30
+  lookAtDurationMin: 3.5
+  lookAtDurationMax: 5
+  lookAwayDurationMin: 2.5
+  lookAwayDurationMax: 3.5
+  interactRange: 2.6
+  stealthReachRange: 2.25
+  behindArcMaxDot: -0.25
+  npcVisionRange: 10.5
+  npcVisionHalfAngleDeg: 68
+  distractedVisionRange: 2.8
+  distractedVisionHalfAngleDeg: 38
+  crouchVisionRangeMultiplier: 0.68
+  npcPatrolSpeed: 1.65
+  npcWalkToAlleySpeed: 2.8
+  caughtPluckHairSuspicion: 25
+  caughtPickpocketSuspicion: 35
+  playerWalkSpeed: 4.6
+  playerCrouchSpeed: 2.4
+  playerSprintSpeed: 6.4
+  suspicionDecayDelaySeconds: 4
+  suspicionDecayRatePerSecond: 2.5
+  suspicionMinFloor: 0

@@ -18,6 +18,19 @@ namespace MindGame.Core
         public static event Action<string> OnCombatBannerMessage;
         public static event Action<bool, GameEndReason, string> OnGameEnded;
 
+        public static event Action<MissionStatusSnapshot> OnMissionStatusChanged;
+        public static event Action<InteractionPromptSnapshot> OnInteractionPromptChanged;
+        public static event Action<WhisperMessage> OnWhisperMessage;
+        public static event Action<DialogueOverlaySnapshot> OnDialogueOverlayUpdated;
+        public static event Action<TownNpcSummarySnapshot> OnTownNpcUpdated;
+        public static event Action<string, StealthActionType, StealAttemptOutcome, string> OnStealthActionResolved;
+        public static event Action OnIntelDossierToggleRequested;
+
+        public static event Action<ChapterDefinitionData> OnChapterStarted;
+        public static event Action<CutsceneOverlaySnapshot> OnCutsceneUpdated;
+        public static event Action<GamePhase> OnMenuStateChanged;
+        public static event Action<bool> OnPlayerCrouchChanged;
+
         public static void RaisePhaseChanged(GamePhase phase) => OnPhaseChanged?.Invoke(phase);
         public static void RaiseZoneChanged(GameZone zone) => OnZoneChanged?.Invoke(zone);
         public static void RaiseNpcSpawned(NpcRuntimeSnapshot snapshot) => OnNpcSpawned?.Invoke(snapshot);
@@ -31,6 +44,19 @@ namespace MindGame.Core
         public static void RaiseCombatStateUpdated(CombatStateSnapshot snapshot) => OnCombatStateUpdated?.Invoke(snapshot);
         public static void RaiseCombatBannerMessage(string message) => OnCombatBannerMessage?.Invoke(message);
         public static void RaiseGameEnded(bool won, GameEndReason reason, string detail) => OnGameEnded?.Invoke(won, reason, detail);
+
+        public static void RaiseMissionStatusChanged(MissionStatusSnapshot snapshot) => OnMissionStatusChanged?.Invoke(snapshot);
+        public static void RaiseInteractionPromptChanged(InteractionPromptSnapshot snapshot) => OnInteractionPromptChanged?.Invoke(snapshot);
+        public static void RaiseWhisperMessage(WhisperMessage message) => OnWhisperMessage?.Invoke(message);
+        public static void RaiseDialogueOverlayUpdated(DialogueOverlaySnapshot snapshot) => OnDialogueOverlayUpdated?.Invoke(snapshot);
+        public static void RaiseTownNpcUpdated(TownNpcSummarySnapshot snapshot) => OnTownNpcUpdated?.Invoke(snapshot);
+        public static void RaiseStealthActionResolved(string npcId, StealthActionType action, StealAttemptOutcome outcome, string message) =>
+            OnStealthActionResolved?.Invoke(npcId, action, outcome, message);
+        public static void RaiseIntelDossierToggleRequested() => OnIntelDossierToggleRequested?.Invoke();
+        public static void RaiseChapterStarted(ChapterDefinitionData chapter) => OnChapterStarted?.Invoke(chapter);
+        public static void RaiseCutsceneUpdated(CutsceneOverlaySnapshot snapshot) => OnCutsceneUpdated?.Invoke(snapshot);
+        public static void RaiseMenuStateChanged(GamePhase phase) => OnMenuStateChanged?.Invoke(phase);
+        public static void RaisePlayerCrouchChanged(bool isCrouching) => OnPlayerCrouchChanged?.Invoke(isCrouching);
 
         public static void ClearAllListeners()
         {
@@ -47,6 +73,17 @@ namespace MindGame.Core
             OnCombatStateUpdated = null;
             OnCombatBannerMessage = null;
             OnGameEnded = null;
+            OnMissionStatusChanged = null;
+            OnInteractionPromptChanged = null;
+            OnWhisperMessage = null;
+            OnDialogueOverlayUpdated = null;
+            OnTownNpcUpdated = null;
+            OnStealthActionResolved = null;
+            OnIntelDossierToggleRequested = null;
+            OnChapterStarted = null;
+            OnCutsceneUpdated = null;
+            OnMenuStateChanged = null;
+            OnPlayerCrouchChanged = null;
         }
     }
 }

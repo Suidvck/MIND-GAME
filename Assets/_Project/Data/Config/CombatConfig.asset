@@ -39,3 +39,9 @@ MonoBehaviour:
   enemyHeavyChance: 0.35
   tier3BonusTelegraphDuration: 0.45
   tier3FirstHitDamageMultiplier: 2
+  alleyArenaMinX: 14
+  alleyArenaMaxX: 24
+  alleyArenaMinZ: -4.2
+  alleyArenaMaxZ: 4.2
+  alleyPlayerSpawn: {x: 16.2, y: 0, z: 0}
+  alleyEnemySpawn: {x: 21.2, y: 0, z: 0}

@@ -68,3 +68,23 @@ MonoBehaviour:
     lightDamage: 10
     heavyDamage: 18
     primaryAttackSide: 1
+    townLocationLabel: West Kafe Zarya Patio
+    spawnPosition: {x: -7.2, y: 0, z: 1.2}
+    spawnYaw: 90
+    patrolWaypoints:
+    - {x: -7.2, y: 0, z: 1.2}
+    - {x: -6.5, y: 0, z: -2.2}
+    - {x: -7.8, y: 0, z: 3.2}
+    scanYawOffsets:
+    - -45
+    - 45
+    observationDialogueLines:
+    - Papers are in order, Comrade Inspector. Cold wind tonight...
+    - My shift at Sector 4 ended an hour ago. Just waiting for the tram with a hot
+      drink.
+    - Strange evening... that tall envoy near the fountain keeps staring at the eastern
+      foundry gate.
+    hairSampleName: Frostbitten Hair Strand
+    hairMindReadText: Freezing out here... my hands are shaking, I desperately need
+      hot coffee.
+    portraitResourcePath: Art/Portraits/Portrait_Ivan

@@ -32,6 +32,28 @@ namespace MindGame.Core
         public float lookAwayDurationMin = 2.5f;
         public float lookAwayDurationMax = 3.5f;
 
+        [Header("Semi-Open-World Town Stealth & Vision Tuning")]
+        public float interactRange = 2.6f;
+        public float stealthReachRange = 2.25f;
+        public float behindArcMaxDot = -0.25f;
+        public float npcVisionRange = 10.5f;
+        public float npcVisionHalfAngleDeg = 68f;
+        public float distractedVisionRange = 2.8f;
+        public float distractedVisionHalfAngleDeg = 38f;
+        public float crouchVisionRangeMultiplier = 0.68f;
+        public float npcPatrolSpeed = 1.65f;
+        public float npcWalkToAlleySpeed = 2.8f;
+        public int caughtPluckHairSuspicion = 25;
+        public int caughtPickpocketSuspicion = 35;
+        public float playerWalkSpeed = 4.6f;
+        public float playerCrouchSpeed = 2.4f;
+        public float playerSprintSpeed = 6.4f;
+
+        [Header("Suspicion Decay Over Time")]
+        public float suspicionDecayDelaySeconds = 4.0f;
+        public float suspicionDecayRatePerSecond = 2.5f;
+        public int suspicionMinFloor = 0;
+
         public int GetCaughtSuspicionPenalty(MindReadTier tier)
         {
             switch (tier)

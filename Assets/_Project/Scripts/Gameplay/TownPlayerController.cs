@@ -1,0 +1,464 @@
+using System;
+using MindGame.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace MindGame.Gameplay
+{
+    /// <summary>
+    /// Camera-relative Town District player movement, crouch/sprint handling,
+    /// static obstacle collision push-out, and held-prop/stealth gesture hooks. Zero per-frame GC.
+    /// </summary>
+    public sealed class TownPlayerController : MonoBehaviour, ITownPlayerController
+    {
+        private readonly struct CircleObstacle
+        {
+            public readonly float X;
+            public readonly float Z;
+            public readonly float Radius;
+
+            public CircleObstacle(float x, float z, float radius)
+            {
+                X = x;
+                Z = z;
+                Radius = radius;
+            }
+        }
+
+        private readonly struct AabbObstacle
+        {
+            public readonly float MinX;
+            public readonly float MaxX;
+            public readonly float MinZ;
+            public readonly float MaxZ;
+
+            public AabbObstacle(float minX, float maxX, float minZ, float maxZ)
+            {
+                MinX = minX;
+                MaxX = maxX;
+                MinZ = minZ;
+                MaxZ = maxZ;
+            }
+        }
+
+        private static readonly CircleObstacle[] StaticCircleObstacles =
+        {
+            new CircleObstacle(0.0f, 0.0f, 2.2f),   // Central Fountain
+            new CircleObstacle(-8.5f, -2.0f, 0.65f), // West Cafe Table South
+            new CircleObstacle(-8.5f, 3.0f, 0.65f)   // West Cafe Table North
+        };
+
+        private static readonly AabbObstacle[] StaticAabbObstacles =
+        {
+            new AabbObstacle(-11.62f, -9.38f, -1.72f, 2.72f),   // West Cafe Counter
+            new AabbObstacle(-2.42f, 2.42f, 9.78f, 13.52f),     // North Newsstand & Counter
+            new AabbObstacle(-6.35f, -3.65f, 8.80f, 10.20f),    // North Bench West
+            new AabbObstacle(3.65f, 6.35f, 8.80f, 10.20f),      // North Bench East
+            new AabbObstacle(-12.52f, -8.48f, -12.52f, -8.48f), // SW Tobacco Kiosk
+            new AabbObstacle(-9.47f, -7.73f, -11.42f, -8.18f),  // SW Tobacco Counter
+            new AabbObstacle(12.50f, 13.50f, -14.00f, -1.00f),  // East Divider Wall South of Iron Gate
+            new AabbObstacle(12.50f, 13.50f, 1.00f, 14.00f)     // East Divider Wall North of Iron Gate
+        };
+
+        [Header("Config & Camera")]
+        [SerializeField] private NpcQueueConfigSO townConfig;
+        [SerializeField] private MonoBehaviour cameraControllerSource;
+
+        [Header("Movement & Bounds Tuning")]
+        [SerializeField] private float turnSpeedDegreesPerSec = 720f;
+        [SerializeField] private float townMinX = -13.5f;
+        [SerializeField] private float townMaxXLocked = 12.5f;
+        [SerializeField] private float townMaxXUnlocked = 24.2f;
+        [SerializeField] private float townMinZ = -13.5f;
+        [SerializeField] private float townMaxZ = 13.5f;
+        [SerializeField] private float alleyMinZ = -4.8f;
+        [SerializeField] private float alleyMaxZ = 4.8f;
+        [SerializeField] private float footstepIntervalWalk = 0.48f;
+        [SerializeField] private float footstepIntervalSprint = 0.34f;
+
+        private CapsuleCollider cachedCollider;
+        private ITownCameraController cameraController;
+        private NpcQueueConfigSO runtimeFallbackConfig;
+        private float footstepTimer;
+
+        public event Action<bool> OnCrouchStateChanged;
+        public event Action<ShelfItemType> OnHeldPropChanged;
+        public event Action<StealthActionType> OnStealthGestureTriggered;
+
+        public Transform PlayerTransform => transform;
+        public Vector3 WorldPosition => transform.position;
+        public Vector3 Forward => transform.forward;
+        public bool IsCrouching { get; private set; }
+        public bool IsMovementLocked { get; private set; }
+        public ShelfItemType HeldPropItem { get; private set; } = ShelfItemType.None;
+        public StealthActionType ActiveStealthGesture { get; private set; } = StealthActionType.None;
+        public float StealthGestureTimeRemaining { get; private set; }
+        public bool IsSprinting { get; private set; }
+        public bool IsAlleyGateUnlocked { get; private set; }
+        public float CurrentSpeed { get; private set; }
+        public float VisionRangeMultiplier
+        {
+            get
+            {
+                NpcQueueConfigSO cfg = ResolveConfig();
+                return IsCrouching ? cfg.crouchVisionRangeMultiplier : 1.0f;
+            }
+        }
+
+        private void Awake()
+        {
+            ServiceRegistry.Register<ITownPlayerController>(this);
+            cachedCollider = GetComponent<CapsuleCollider>();
+            if (cachedCollider == null)
+            {
+                cachedCollider = GetComponentInChildren<CapsuleCollider>();
+            }
+
+            ResolveCameraController();
+        }
+
+        private void OnDestroy()
+        {
+            ServiceRegistry.Unregister<ITownPlayerController>(this);
+            if (runtimeFallbackConfig != null)
+            {
+                DestroyImmediate(runtimeFallbackConfig);
+                runtimeFallbackConfig = null;
+            }
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            if (StealthGestureTimeRemaining > 0f && dt > 0f)
+            {
+                StealthGestureTimeRemaining = Mathf.Max(0f, StealthGestureTimeRemaining - dt);
+                if (StealthGestureTimeRemaining <= 0f)
+                {
+                    ActiveStealthGesture = StealthActionType.None;
+                }
+            }
+
+            if (IsMovementLocked)
+            {
+                CurrentSpeed = 0f;
+                IsSprinting = false;
+                return;
+            }
+
+            Keyboard keyboard = Keyboard.current;
+            Vector2 moveInput = Vector2.zero;
+            bool sprintHeld = false;
+
+            if (keyboard != null)
+            {
+                if (keyboard.cKey.wasPressedThisFrame || keyboard.leftCtrlKey.wasPressedThisFrame)
+                {
+                    SetCrouching(!IsCrouching);
+                }
+
+                if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) moveInput.x -= 1f;
+                if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) moveInput.x += 1f;
+                if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) moveInput.y += 1f;
+                if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) moveInput.y -= 1f;
+
+                sprintHeld = keyboard.leftShiftKey.isPressed;
+            }
+
+            TickMovement(moveInput, sprintHeld, dt);
+        }
+
+        /// <summary>
+        /// Wires Town config and camera controller references from scene builders or tests.
+        /// </summary>
+        public void ConfigureReferences(NpcQueueConfigSO config, MonoBehaviour townCameraComponent = null)
+        {
+            townConfig = config;
+            cameraControllerSource = townCameraComponent;
+            cameraController = townCameraComponent as ITownCameraController;
+            ServiceRegistry.Register<ITownPlayerController>(this);
+        }
+
+        public void SetCameraController(ITownCameraController camera)
+        {
+            cameraController = camera;
+            cameraControllerSource = camera as MonoBehaviour;
+        }
+
+        public void SetAlleyGateUnlocked(bool unlocked)
+        {
+            IsAlleyGateUnlocked = unlocked;
+        }
+
+        public void SetCrouching(bool crouching)
+        {
+            if (IsCrouching == crouching)
+            {
+                return;
+            }
+
+            IsCrouching = crouching;
+            if (cachedCollider != null)
+            {
+                if (IsCrouching)
+                {
+                    cachedCollider.height = 1.15f;
+                    cachedCollider.center = new Vector3(0f, 0.575f, 0f);
+                }
+                else
+                {
+                    cachedCollider.height = 1.80f;
+                    cachedCollider.center = new Vector3(0f, 0.90f, 0f);
+                }
+            }
+
+            OnCrouchStateChanged?.Invoke(IsCrouching);
+            GameEvents.RaisePlayerCrouchChanged(IsCrouching);
+        }
+
+        public void SetMovementLocked(bool locked)
+        {
+            IsMovementLocked = locked;
+            if (locked)
+            {
+                CurrentSpeed = 0f;
+                IsSprinting = false;
+            }
+        }
+
+        public void TeleportTo(Vector3 position, float yawDegrees)
+        {
+            Vector3 resolved = ConstrainAndResolveCollisions(new Vector3(position.x, 0f, position.z));
+            transform.SetPositionAndRotation(resolved, Quaternion.Euler(0f, yawDegrees, 0f));
+            CurrentSpeed = 0f;
+            footstepTimer = 0f;
+        }
+
+        public void SetHeldPropVisual(ShelfItemType itemType)
+        {
+            HeldPropItem = itemType;
+            OnHeldPropChanged?.Invoke(itemType);
+        }
+
+        public void PlayStealthGesture(StealthActionType action)
+        {
+            ActiveStealthGesture = action;
+            StealthGestureTimeRemaining = action != StealthActionType.None ? 0.45f : 0f;
+            OnStealthGestureTriggered?.Invoke(action);
+        }
+
+        /// <summary>
+        /// Moves the player along camera-relative XZ axes, resolves static obstacle collisions,
+        /// and clamps to Town / Alley bounds with zero GC allocations.
+        /// </summary>
+        public void TickMovement(Vector2 moveInput, bool sprintHeld, float deltaTime)
+        {
+            if (IsMovementLocked || deltaTime <= 0f)
+            {
+                CurrentSpeed = 0f;
+                IsSprinting = false;
+                return;
+            }
+
+            if (moveInput.sqrMagnitude <= 0.0001f)
+            {
+                CurrentSpeed = 0f;
+                IsSprinting = false;
+                footstepTimer = 0f;
+                return;
+            }
+
+            NpcQueueConfigSO cfg = ResolveConfig();
+            Vector2 normalizedInput = moveInput.sqrMagnitude > 1f ? moveInput.normalized : moveInput;
+
+            ITownCameraController cam = ResolveCameraController();
+            float camYawRad = (cam != null ? cam.CurrentYaw : 0f) * Mathf.Deg2Rad;
+            float sinYaw = Mathf.Sin(camYawRad);
+            float cosYaw = Mathf.Cos(camYawRad);
+
+            Vector3 camForward = new Vector3(sinYaw, 0f, cosYaw);
+            Vector3 camRight = new Vector3(cosYaw, 0f, -sinYaw);
+
+            Vector3 moveDir = camRight * normalizedInput.x + camForward * normalizedInput.y;
+            float moveMag = moveDir.magnitude;
+            if (moveMag > 0.0001f)
+            {
+                moveDir /= moveMag;
+            }
+
+            bool sprinting = !IsCrouching && sprintHeld;
+            IsSprinting = sprinting;
+
+            float speed = IsCrouching
+                ? cfg.playerCrouchSpeed
+                : (sprinting ? cfg.playerSprintSpeed : cfg.playerWalkSpeed);
+            CurrentSpeed = speed;
+
+            Vector3 candidate = transform.position + moveDir * (speed * deltaTime);
+            candidate.y = 0f;
+            candidate = ConstrainAndResolveCollisions(candidate);
+            transform.position = candidate;
+
+            if (moveDir.sqrMagnitude > 0.0001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(moveDir, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * deltaTime);
+            }
+
+            if (!IsCrouching)
+            {
+                footstepTimer += deltaTime;
+                float interval = sprinting ? footstepIntervalSprint : footstepIntervalWalk;
+                if (footstepTimer >= interval)
+                {
+                    footstepTimer -= interval;
+                    PlayAudio(AudioCueType.FootstepSoft);
+                }
+            }
+        }
+
+        private Vector3 ConstrainAndResolveCollisions(Vector3 pos)
+        {
+            pos.y = 0f;
+
+            for (int iter = 0; iter < 2; iter++)
+            {
+                pos = ClampToWorldBounds(pos);
+
+                for (int c = 0; c < StaticCircleObstacles.Length; c++)
+                {
+                    CircleObstacle circle = StaticCircleObstacles[c];
+                    float dx = pos.x - circle.X;
+                    float dz = pos.z - circle.Z;
+                    float distSq = dx * dx + dz * dz;
+                    float minDist = circle.Radius;
+                    if (distSq < minDist * minDist)
+                    {
+                        if (distSq > 0.00001f)
+                        {
+                            float dist = Mathf.Sqrt(distSq);
+                            float scale = minDist / dist;
+                            pos.x = circle.X + dx * scale;
+                            pos.z = circle.Z + dz * scale;
+                        }
+                        else
+                        {
+                            pos.x = circle.X;
+                            pos.z = circle.Z - minDist;
+                        }
+                    }
+                }
+
+                for (int b = 0; b < StaticAabbObstacles.Length; b++)
+                {
+                    AabbObstacle box = StaticAabbObstacles[b];
+                    if (pos.x > box.MinX && pos.x < box.MaxX &&
+                        pos.z > box.MinZ && pos.z < box.MaxZ)
+                    {
+                        float penLeft = pos.x - box.MinX;
+                        float penRight = box.MaxX - pos.x;
+                        float penBottom = pos.z - box.MinZ;
+                        float penTop = box.MaxZ - pos.z;
+
+                        float minPen = penLeft;
+                        int side = 0;
+                        if (penRight < minPen)
+                        {
+                            minPen = penRight;
+                            side = 1;
+                        }
+                        if (penBottom < minPen)
+                        {
+                            minPen = penBottom;
+                            side = 2;
+                        }
+                        if (penTop < minPen)
+                        {
+                            side = 3;
+                        }
+
+                        switch (side)
+                        {
+                            case 0:
+                                pos.x = box.MinX;
+                                break;
+                            case 1:
+                                pos.x = box.MaxX;
+                                break;
+                            case 2:
+                                pos.z = box.MinZ;
+                                break;
+                            default:
+                                pos.z = box.MaxZ;
+                                break;
+                        }
+                    }
+                }
+            }
+
+            return ClampToWorldBounds(pos);
+        }
+
+        private Vector3 ClampToWorldBounds(Vector3 pos)
+        {
+            float maxX = IsAlleyGateUnlocked ? townMaxXUnlocked : townMaxXLocked;
+            pos.x = Mathf.Clamp(pos.x, townMinX, maxX);
+
+            if (IsAlleyGateUnlocked && pos.x >= 13.4f)
+            {
+                pos.z = Mathf.Clamp(pos.z, alleyMinZ, alleyMaxZ);
+            }
+            else
+            {
+                pos.z = Mathf.Clamp(pos.z, townMinZ, townMaxZ);
+            }
+
+            pos.y = 0f;
+            return pos;
+        }
+
+        private NpcQueueConfigSO ResolveConfig()
+        {
+            if (townConfig != null)
+            {
+                return townConfig;
+            }
+
+            if (runtimeFallbackConfig == null)
+            {
+                runtimeFallbackConfig = ScriptableObject.CreateInstance<NpcQueueConfigSO>();
+                DefaultSampleNpcFactory.ApplyDefaultTownDistrictTuning(runtimeFallbackConfig);
+            }
+
+            return runtimeFallbackConfig;
+        }
+
+        private ITownCameraController ResolveCameraController()
+        {
+            if (cameraController is UnityEngine.Object unityObj && unityObj == null)
+            {
+                cameraController = null;
+            }
+
+            if (cameraController == null && cameraControllerSource != null)
+            {
+                cameraController = cameraControllerSource as ITownCameraController;
+            }
+
+            if (cameraController == null)
+            {
+                ServiceRegistry.TryGet(out cameraController);
+            }
+
+            return cameraController;
+        }
+
+        private static void PlayAudio(AudioCueType cue)
+        {
+            if (ServiceRegistry.TryGet(out IAudioService audio))
+            {
+                audio.PlayCue(cue);
+            }
+        }
+    }
+}

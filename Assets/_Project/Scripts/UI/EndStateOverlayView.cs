@@ -25,8 +25,10 @@ namespace MindGame.UI
         [SerializeField] private Text detailText;
         [SerializeField] private Text summaryCountersText;
         [SerializeField] private Button restartButton;
+        [SerializeField] private Button selectChapterButton, mainMenuButton;
 
         public bool IsOverlayVisible => overlayRoot != null && overlayRoot.activeSelf;
+        public GameObject OverlayRoot => overlayRoot;
         public Text HeaderText => headerText;
         public Text ReasonText => reasonText;
         public Text DetailText => detailText;
@@ -43,7 +45,9 @@ namespace MindGame.UI
             Text reason,
             Text detail,
             Text counters,
-            Button restart)
+            Button restart,
+            Button selectChapter = null,
+            Button mainMenu = null)
         {
             overlayRoot = root;
             headerBannerBackground = headerBanner;
@@ -52,6 +56,7 @@ namespace MindGame.UI
             detailText = detail;
             summaryCountersText = counters;
             restartButton = restart;
+            selectChapterButton=selectChapter;mainMenuButton=mainMenu;
         }
 
         private void Awake()
@@ -60,6 +65,8 @@ namespace MindGame.UI
             {
                 restartButton.onClick.AddListener(OnClickRestart);
             }
+            if(selectChapterButton!=null)selectChapterButton.onClick.AddListener(OnClickSelectChapter);
+            if(mainMenuButton!=null)mainMenuButton.onClick.AddListener(OnClickMainMenu);
         }
 
         private void OnEnable()
@@ -76,7 +83,11 @@ namespace MindGame.UI
 
         private void Start()
         {
-            if (ServiceRegistry.TryGet(out IGameSessionController session))
+            if (ServiceRegistry.TryGet(out ITownSessionController townSession))
+            {
+                HandlePhaseChanged(townSession.CurrentPhase);
+            }
+            else if (ServiceRegistry.TryGet(out IGameSessionController session))
             {
                 HandlePhaseChanged(session.CurrentPhase);
             }
@@ -113,17 +124,23 @@ namespace MindGame.UI
                 detailText.text = detail ?? string.Empty;
             }
 
-            int civilians = 0;
-            int spies = 0;
-            if (ServiceRegistry.TryGet(out IGameSessionController session))
-            {
-                civilians = session.CiviliansApprovedCount;
-                spies = session.SpiesEliminatedCount;
-            }
-
             if (summaryCountersText != null)
             {
-                summaryCountersText.text = $"Civilians Approved: {civilians}   |   Spies Neutralized: {spies}";
+                if (ServiceRegistry.TryGet(out ITownSessionController townSession))
+                {
+                    int spiesEliminated = townSession.SpiesEliminatedCount;
+                    int totalSpies = townSession.TotalSpiesCount;
+                    int intelCount = townSession.GetCollectedIntel() != null ? townSession.GetCollectedIntel().Count : 0;
+                    summaryCountersText.text = $"Spies Neutralized: {spiesEliminated} / {totalSpies}   |   Intel Collected: {intelCount}";
+                }
+                else if (ServiceRegistry.TryGet(out IGameSessionController session))
+                {
+                    summaryCountersText.text = $"Civilians Approved: {session.CiviliansApprovedCount}   |   Spies Neutralized: {session.SpiesEliminatedCount}";
+                }
+                else
+                {
+                    summaryCountersText.text = "Civilians Approved: 0   |   Spies Neutralized: 0";
+                }
             }
         }
 
@@ -168,10 +185,17 @@ namespace MindGame.UI
                 audio.PlayCue(AudioCueType.UiClick);
             }
 
-            if (ServiceRegistry.TryGet(out IGameSessionController session))
+            if (ServiceRegistry.TryGet(out ITownSessionController townSession))
+            {
+                townSession.RestartGame();
+            }
+            else if (ServiceRegistry.TryGet(out IGameSessionController session))
             {
                 session.RestartGame();
             }
         }
+
+        private static void OnClickSelectChapter(){if(ServiceRegistry.TryGet(out ICampaignFlowController campaign))campaign.OpenChapterSelect();}
+        private static void OnClickMainMenu(){if(ServiceRegistry.TryGet(out ICampaignFlowController campaign))campaign.OpenMainMenu();}
     }
 }

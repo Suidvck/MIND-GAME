@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MindGame.Core
@@ -100,5 +101,121 @@ namespace MindGame.Core
         void SetPlayerBlockHeld(bool held);
         void SetPlayerMoveInput(Vector2 moveInput);
         CombatStateSnapshot GetSnapshot();
+    }
+
+    public interface ITownSessionController
+    {
+        GamePhase CurrentPhase { get; }
+        GameZone CurrentZone { get; }
+        ShelfItemType HeldPropItem { get; }
+        string ActiveDialogueNpcId { get; }
+        int SpiesEliminatedCount { get; }
+        int TotalSpiesCount { get; }
+        IReadOnlyList<ITownNpcController> TownNpcs { get; }
+
+        ITownNpcController GetNpcById(string npcId);
+        void PickUpTownProp(ShelfItemType itemType);
+        void OpenDialogueWithNpc(string npcId);
+        void CloseDialogue();
+        void RequestSmallTalkObservation();
+        void GiveHeldItemToNpc(string npcId);
+        void OpenLureSelectionInDialogue();
+        void BackFromLureSelection();
+        void SelectLureBaitForActiveNpc(int optionIndex);
+        StealAttemptOutcome AttemptPluckHair(string npcId);
+        StealAttemptOutcome AttemptPickpocket(string npcId);
+        void HandlePublicCombatViolation();
+        void CompleteAlleyCombat(bool playerWon);
+        void TriggerLoss(GameEndReason reason, string detail);
+        void RestartGame();
+        MissionStatusSnapshot GetMissionSnapshot();
+        IReadOnlyList<MindReadLogEntry> GetCollectedIntel();
+    }
+
+    public interface ITownNpcController
+    {
+        NpcProfileData Profile { get; }
+        Transform ActorTransform { get; }
+        Vector3 WorldPosition { get; }
+        Vector3 Forward { get; }
+        int Suspicion { get; }
+        int Trust { get; }
+        AttentionState Attention { get; }
+        NpcBehaviorState BehaviorState { get; }
+        float DistractedTimeRemaining { get; }
+        bool HairPlucked { get; }
+        bool PocketEvidenceStolen { get; }
+        bool WeaponIntelStolen { get; }
+        bool HasTier3CombatBuff { get; }
+        bool IsEliminated { get; }
+
+        bool IsPointInVisionCone(Vector3 worldPoint, float crouchMultiplier);
+        bool IsPointInBehindStealthArc(Vector3 worldPoint, float maxDistance);
+        TownNpcSummarySnapshot BuildTownSnapshot();
+    }
+
+    public interface ITownPlayerController
+    {
+        Transform PlayerTransform { get; }
+        Vector3 WorldPosition { get; }
+        Vector3 Forward { get; }
+        bool IsCrouching { get; }
+        bool IsMovementLocked { get; }
+
+        void SetMovementLocked(bool locked);
+        void TeleportTo(Vector3 position, float yawDegrees);
+        void SetHeldPropVisual(ShelfItemType itemType);
+        void PlayStealthGesture(StealthActionType action);
+    }
+
+    public interface ITownNpcVisualController
+    {
+        void ApplyProfileAppearance(NpcProfileData profile);
+        void UpdateDiegeticState(NpcBehaviorState behavior, AttentionState attention, int suspicion, bool behindStealthReady, bool isEliminated);
+        void UpdateVisionConeGeometry(float range, float halfAngleDegrees);
+        void PlayReactionFlash(bool positive);
+    }
+
+    public interface ITownPropInteractable
+    {
+        ShelfItemType ItemType { get; }
+        string PropLabel { get; }
+        Vector3 WorldPosition { get; }
+        void SetHighlighted(bool highlighted);
+    }
+
+    public interface ITownCameraController
+    {
+        Transform CameraTransform { get; }
+        float CurrentYaw { get; }
+
+        void SetExploreTarget(Transform followTarget);
+        void EnterAlleyCombatFraming();
+        void ExitAlleyCombatFraming();
+        void SetCameraInputEnabled(bool enabled);
+        void TriggerShake(float intensity, float duration);
+    }
+
+    public interface ICampaignFlowController
+    {
+        string ActiveChapterId { get; }
+        bool HasActiveOperation { get; }
+        IReadOnlyList<ChapterDefinitionData> Chapters { get; }
+
+        void OpenMainMenu();
+        void OpenChapterSelect();
+        void ResumeActiveOperation();
+        void StartChapter(string chapterId, bool playCutscene = true);
+        void AdvanceCutsceneBeat();
+        void SkipCutscene();
+        void QuitApplication();
+        CutsceneOverlaySnapshot GetCutsceneSnapshot();
+    }
+
+    public interface ICinematicCameraController
+    {
+        void EnterMenuOrbit();
+        void SetCinematicShot(Vector3 position, Vector3 lookAtPoint, float fov, bool instant);
+        void ExitCinematicToExplore();
     }
 }

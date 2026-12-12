@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Civilian_Boris
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_civilian_boris
+    displayName: Boris Kalinin
+    role: 0
+    coverStory: "Night Watchman \u2014 District Grid"
+    placeholderCoatColor: {r: 0.369, g: 0.294, b: 0.235, a: 1}
+    initialSuspicion: 10
+    initialTrust: 15
+    cravingItem: 1
+    greetingLine: Evening, Inspector. Checking lamp relays along the south promenade.
+    approveLine: Stay sharp out there. Half the lamps flicker after midnight.
+    tier1Item:
+      tier: 1
+      itemName: Soot-Dusted Hair Strand
+      mindReadText: Long patrol in the freezing wind... another hot coffee would
+        keep me awake on night watch.
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: Municipal Watch Punchcard
+      mindReadText: "CONFIRMED CIVILIAN \u2014 Genuine Sector 9 night watchman logging
+        streetlamp checks and gate seals."
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: Iron Lantern Baton
+      mindReadText: Swings a heavy lantern baton in wide arcs from the LEFT hand.
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 1
+      combatWeaknessLabel: Wide Left Lantern Swing
+    lureBaits:
+    - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
+        come check the seal."
+      isCorrectMatch: 1
+      reactionDialogue: Again? That old junction box always shorts in winter fog.
+        Lead the way.
+    - optionText: "Your diplomatic visa expired at midnight \u2014 step inside."
+      isCorrectMatch: 0
+      reactionDialogue: Diplomatic visa? I guard streetlamps, Inspector!
+    - optionText: "Tram Line 7 reported an unpunched manifest \u2014 follow me."
+      isCorrectMatch: 0
+      reactionDialogue: Take tram complaints to Dmitri on the west side, not me.
+    maxHp: 85
+    lightDamage: 11
+    heavyDamage: 19
+    primaryAttackSide: 1
+    townLocationLabel: South-East Promenade
+    spawnPosition: {x: 4.5, y: 0, z: -8.5}
+    spawnYaw: -45
+    patrolWaypoints:
+    - {x: 4.5, y: 0, z: -8.5}
+    - {x: 9.2, y: 0, z: -6.5}
+    - {x: 2.2, y: 0, z: -6}
+    scanYawOffsets:
+    - -45
+    - 45
+    observationDialogueLines:
+    - Evening, Inspector. Checking lamp relays along the south promenade.
+    - "Someone tested the iron alley gate latch twice tonight \u2014 watch the eastern
+      side."
+    - Wind off the river cuts straight through wool by midnight.
+    hairSampleName: Soot-Dusted Hair Strand
+    hairMindReadText: Long patrol in the freezing wind... another hot coffee would
+      keep me awake on night watch.
+    portraitResourcePath: Art/Portraits/Portrait_Boris

@@ -10,7 +10,7 @@ namespace MindGame.UI
     public sealed class PlaceholderAudioService : MonoBehaviour, IAudioService
     {
         private const int SampleRate = 22050;
-        private const int CueCount = 16;
+        private const int CueCount = 24;
 
         [SerializeField] private AudioSource[] audioSourcePool;
         [SerializeField] [Range(0f, 1f)] private float masterVolume = 0.45f;
@@ -18,6 +18,19 @@ namespace MindGame.UI
         private AudioClip[] cueClips;
         private int nextPoolIndex;
         private bool clipsInitialized;
+
+        public int SynthesizedCueCount => cueClips != null ? cueClips.Length : 0;
+
+        public bool HasClipForCue(AudioCueType cue)
+        {
+            if (!clipsInitialized || cueClips == null)
+            {
+                InitializeProceduralClips();
+            }
+
+            int idx = (int)cue;
+            return idx >= 0 && idx < cueClips.Length && cueClips[idx] != null;
+        }
 
         private void Awake()
         {
@@ -207,6 +220,19 @@ namespace MindGame.UI
             cueClips[(int)AudioCueType.Victory] = CreateTriadClip("Cue_Victory", 0.48f, 523.25f, 659.25f, 783.99f, 0.55f);
             // 15: Defeat - descending minor chord drop
             cueClips[(int)AudioCueType.Defeat] = CreateTriadClip("Cue_Defeat", 0.52f, 392.00f, 311.13f, 220.00f, 0.55f);
+            // 16: HairPluck - crisp delicate pluck/snip with fast exponential decay
+            cueClips[(int)AudioCueType.HairPluck] = CreatePluckClip("Cue_HairPluck", 0.085f, 1480f, 920f, 0.36f);
+            // 17: PickpocketSuccess - subtle ascending two-tone stealth chime
+            cueClips[(int)AudioCueType.PickpocketSuccess] = CreateTwoToneClip("Cue_PickpocketSuccess", 0.20f, 740f, 1110f, WaveformType.Triangle, 0.44f);
+            // 18: DialogueBlip - soft short conversational sine blip
+            cueClips[(int)AudioCueType.DialogueBlip] = CreateToneClip("Cue_DialogueBlip", 0.055f, 460f, 540f, WaveformType.Sine, 0.28f);
+            // 19: FootstepSoft - soft filtered cobblestone step tap
+            cueClips[(int)AudioCueType.FootstepSoft] = CreateSoftStepClip("Cue_FootstepSoft", 0.075f, 0.26f);
+            // 20: SuspicionAlert - sharp Cold War double-tone sawtooth warning sting
+            cueClips[(int)AudioCueType.SuspicionAlert] = CreateTwoToneClip("Cue_SuspicionAlert", 0.28f, 340f, 220f, WaveformType.Sawtooth, 0.52f);
+            cueClips[(int)AudioCueType.MenuHover] = CreateToneClip("Cue_MenuHover", 0.035f, 1080f, 1320f, WaveformType.Sine, 0.20f);
+            cueClips[(int)AudioCueType.MenuConfirm] = CreateTwoToneClip("Cue_MenuConfirm", 0.16f, 440f, 880f, WaveformType.Triangle, 0.42f);
+            cueClips[(int)AudioCueType.CutsceneBeat] = CreateMetallicRingClip("Cue_CutsceneBeat", 0.30f, 330f, 495f, 0.32f);
 
             clipsInitialized = true;
         }
@@ -239,6 +265,63 @@ namespace MindGame.UI
                 float wave = SampleWaveform(phase, waveform);
                 float env = ComputeEnvelope(t, 0.06f, 0.65f);
                 samples[i] = wave * env * amplitude;
+            }
+
+            return BuildClip(clipName, samples);
+        }
+
+        private static AudioClip CreatePluckClip(
+            string clipName,
+            float durationSeconds,
+            float startFreq,
+            float endFreq,
+            float amplitude)
+        {
+            int sampleCount = Mathf.Max(64, Mathf.RoundToInt(durationSeconds * SampleRate));
+            float[] samples = new float[sampleCount];
+            float phase = 0f;
+
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float t = (float)i / (sampleCount - 1);
+                float freq = Mathf.Lerp(startFreq, endFreq, t);
+                phase += freq / SampleRate;
+                float wave = 0.70f * SampleWaveform(phase, WaveformType.Triangle) +
+                             0.30f * Mathf.Sin(phase * 2.0f * Mathf.PI * 2f);
+                float attack = Mathf.Clamp01(t / 0.04f);
+                float decay = Mathf.Exp(-t * 10.5f);
+                samples[i] = wave * attack * decay * amplitude;
+            }
+
+            return BuildClip(clipName, samples);
+        }
+
+        private static AudioClip CreateSoftStepClip(
+            string clipName,
+            float durationSeconds,
+            float amplitude)
+        {
+            int sampleCount = Mathf.Max(64, Mathf.RoundToInt(durationSeconds * SampleRate));
+            float[] samples = new float[sampleCount];
+            uint seed = 0x51A7B3C9u;
+            float lp = 0f;
+            float phase = 0f;
+
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float t = (float)i / (sampleCount - 1);
+                seed = seed * 1664525u + 1013904223u;
+                float white = ((seed >> 16) / 32768f) - 1f;
+                float cutoff = Mathf.Lerp(0.18f, 0.04f, t);
+                lp += (white - lp) * cutoff;
+
+                float thumpFreq = Mathf.Lerp(135f, 68f, t);
+                phase += thumpFreq / SampleRate;
+                float thump = Mathf.Sin(phase * Mathf.PI * 2f);
+
+                float attack = Mathf.Clamp01(t / 0.08f);
+                float decay = Mathf.Exp(-t * 8.5f);
+                samples[i] = (0.55f * lp + 0.45f * thump) * attack * decay * amplitude;
             }
 
             return BuildClip(clipName, samples);

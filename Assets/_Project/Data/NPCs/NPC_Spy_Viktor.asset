@@ -68,3 +68,22 @@ MonoBehaviour:
     lightDamage: 14
     heavyDamage: 26
     primaryAttackSide: 2
+    townLocationLabel: East Fountain & Alley Archway
+    spawnPosition: {x: 5.8, y: 0, z: 0.5}
+    spawnYaw: -135
+    patrolWaypoints:
+    - {x: 5.8, y: 0, z: 0.5}
+    - {x: 3.8, y: 0, z: -4}
+    - {x: 8.2, y: 0, z: 2.8}
+    scanYawOffsets:
+    - -55
+    - 55
+    observationDialogueLines:
+    - Evening, Inspector. Ministry of Timber priority clearance.
+    - Timber shipments are strictly confidential. Keep your eyes on your own district.
+    - Why are you loitering near the eastern archway? Nothing behind there concerns
+      you.
+    hairSampleName: Smoke-Tainted Hair Strand
+    hairMindReadText: Nerves are frayed... I'm shaking, I desperately need a cigarette
+      to steady my hands.
+    portraitResourcePath: Art/Portraits/Portrait_Viktor

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using MindGame.Core;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,8 +14,9 @@ using UnityEngine.UI;
 namespace MindGame.Editor
 {
     /// <summary>
-    /// Constructs the 1920x1080 placeholder uGUI HUD, Mind-Read Log, Lure Modal, Backroom Combat HUD,
-    /// End-State Overlay, EventSystem (InputSystemUIInputModule), and PlaceholderAudioService into the active scene.
+    /// Constructs the Ultra-Minimal / Diegetic-First Town uGUI Canvas (<10% default exploration UI coverage),
+    /// Dialogue Interaction strip, Intel Notes overlay, Back Alley Combat HUD, End-State Overlay,
+    /// EventSystem (InputSystemUIInputModule), and PlaceholderAudioService into the active scene.
     /// </summary>
     public static class UISceneBuilder
     {
@@ -25,27 +27,62 @@ namespace MindGame.Editor
         public const string DefaultInputActionsPath =
             "Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions";
 
-        private const int LogRowPoolSize = 24;
+        public const float MaxDefaultUiCoverageFraction = 0.10f;
+
+        private const int IntelRowPoolSize = 18;
         private const int AudioPoolSize = 6;
 
-        private static readonly Color PanelBgColor = new Color(0.08f, 0.10f, 0.14f, 0.90f);
+        private static readonly Color PanelBgColor = new Color(0.07f, 0.09f, 0.13f, 0.91f);
         private static readonly Color SubPanelBgColor = new Color(0.11f, 0.14f, 0.19f, 0.94f);
         private static readonly Color HeaderTextColor = new Color(0.86f, 0.92f, 0.96f, 1f);
         private static readonly Color BodyTextColor = new Color(0.94f, 0.95f, 0.97f, 1f);
-        private static readonly Color MutedTextColor = new Color(0.68f, 0.74f, 0.80f, 1f);
+        private static readonly Color MutedTextColor = new Color(0.68f, 0.75f, 0.82f, 1f);
 
         private static readonly Color ButtonNeutralColor = new Color(0.20f, 0.25f, 0.32f, 0.98f);
-        private static readonly Color ButtonActionColor = new Color(0.16f, 0.38f, 0.48f, 0.98f);
-        private static readonly Color ButtonApproveColor = new Color(0.16f, 0.50f, 0.28f, 0.98f);
-        private static readonly Color ButtonLureColor = new Color(0.62f, 0.42f, 0.12f, 0.98f);
-        private static readonly Color ButtonDangerColor = new Color(0.68f, 0.16f, 0.16f, 0.98f);
+        private static readonly Color ButtonActionColor = new Color(0.15f, 0.38f, 0.48f, 0.98f);
+        private static readonly Color ButtonLureColor = new Color(0.62f, 0.40f, 0.12f, 0.98f);
+        private static readonly Color ButtonParryColor = new Color(0.20f, 0.34f, 0.48f, 0.98f);
 
         private static readonly Color SliderBgColor = new Color(0.16f, 0.18f, 0.22f, 1f);
-        private static readonly Color SuspicionFillColor = new Color(0.84f, 0.22f, 0.18f, 1f);
-        private static readonly Color TrustFillColor = new Color(0.18f, 0.72f, 0.46f, 1f);
         private static readonly Color PlayerHpFillColor = new Color(0.18f, 0.68f, 0.36f, 1f);
         private static readonly Color EnemyHpFillColor = new Color(0.80f, 0.20f, 0.20f, 1f);
         private static readonly Color TelegraphFillColor = new Color(0.95f, 0.74f, 0.16f, 1f);
+
+        private static readonly Vector2Int[] AuditResolutions =
+        {
+            new Vector2Int(1920, 1080),
+            new Vector2Int(1920, 1200),
+            new Vector2Int(1280, 960),
+            new Vector2Int(2560, 1080)
+        };
+        private const string ProceduralUiFolder = "Assets/_Project/Art/UI/Procedural";
+        private static Sprite cachedFrameSprite;
+
+        private static void BuildProceduralUiSprites()
+        {
+            EnsureUiFolder("Assets/_Project/Art"); EnsureUiFolder("Assets/_Project/Art/UI"); EnsureUiFolder(ProceduralUiFolder);
+            WriteSprite("ObsidianGlassFrame",256,256,(x,y,w,h)=>{
+                int edge=Math.Min(Math.Min(x,y),Math.Min(w-1-x,h-1-y)); int chamfer=Math.Min(Math.Min(x+y,w-1-x+y),Math.Min(x+h-1-y,w-1-x+h-1-y));
+                if(chamfer<10)return new Color32(0,0,0,0);
+                if(edge<1)return new Color32(200,162,83,255);
+                return new Color32(11,15,21,246);
+            },new Vector4(18,18,18,18));
+            WriteSprite("RadialAtmosphereVignette",512,512,(x,y,w,h)=>{float dx=(x-w*.5f)/(w*.5f),dy=(y-h*.5f)/(h*.5f);float a=Mathf.Clamp01((Mathf.Sqrt(dx*dx+dy*dy)-.42f)*.68f);return new Color32(2,5,10,(byte)(a*190));},Vector4.zero);
+            WriteSprite("LeftDarkGradient",512,256,(x,y,w,h)=>new Color32(4,7,12,(byte)(220*(1f-(float)x/w))),Vector4.zero);
+            WriteSprite("BottomDarkGradient",512,256,(x,y,w,h)=>new Color32(4,7,12,(byte)(220*(1f-(float)y/h))),Vector4.zero);
+            WriteSprite("BrassHairlineAccent",256,16,(x,y,w,h)=>new Color32(200,162,83,(byte)(y>1&&y<h-2?220:0)),Vector4.zero);
+            WriteSprite("KeycapFrame",64,64,(x,y,w,h)=>{int e=Math.Min(Math.Min(x,y),Math.Min(w-1-x,h-1-y));return e<1?new Color32(200,162,83,255):new Color32(11,15,21,245);},new Vector4(8,8,8,8));
+            AssetDatabase.Refresh();
+            cachedFrameSprite=AssetDatabase.LoadAssetAtPath<Sprite>(ProceduralUiFolder+"/ObsidianGlassFrame.png");
+        }
+        private static void EnsureUiFolder(string path){if(AssetDatabase.IsValidFolder(path))return;string parent=Path.GetDirectoryName(path).Replace('\\','/');string leaf=Path.GetFileName(path);EnsureUiFolder(parent);AssetDatabase.CreateFolder(parent,leaf);}
+        private static void WriteSprite(string name,int width,int height,Func<int,int,int,int,Color32> pixel,Vector4 border)
+        {
+            string path=ProceduralUiFolder+"/"+name+".png"; Texture2D tex=new Texture2D(width,height,TextureFormat.RGBA32,false);Color32[] pixels=new Color32[width*height];
+            for(int y=0;y<height;y++)for(int x=0;x<width;x++)pixels[y*width+x]=pixel(x,y,width,height);
+            tex.SetPixels32(pixels);tex.Apply(false,false);File.WriteAllBytes(path,tex.EncodeToPNG());UnityEngine.Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(path,ImportAssetOptions.ForceUpdate);TextureImporter importer=AssetImporter.GetAtPath(path) as TextureImporter;if(importer!=null){importer.textureType=TextureImporterType.Sprite;importer.spriteImportMode=SpriteImportMode.Single;importer.spriteBorder=border;importer.mipmapEnabled=false;importer.alphaIsTransparency=true;importer.SaveAndReimport();}
+        }
 
         [MenuItem("MindGame/Build UI Into Active Scene")]
         public static void BuildUIIntoActiveScene()
@@ -56,19 +93,8 @@ namespace MindGame.Editor
                 throw new InvalidOperationException("[UISceneBuilder] Failed to load built-in LegacyRuntime.ttf font.");
             }
 
-            NpcQueueConfigSO queueConfig = AssetDatabase.LoadAssetAtPath<NpcQueueConfigSO>(PrototypeAssetGenerator.QueueConfigAssetPath);
-            if (queueConfig == null)
-            {
-                PrototypeAssetGenerator.GenerateDefaultAssets();
-                queueConfig = AssetDatabase.LoadAssetAtPath<NpcQueueConfigSO>(PrototypeAssetGenerator.QueueConfigAssetPath);
-            }
-
-            if (queueConfig == null)
-            {
-                throw new InvalidOperationException("[UISceneBuilder] Missing NpcQueueConfig.asset in Assets/_Project/Data/Config/.");
-            }
-
             Scene activeScene = SceneManager.GetActiveScene();
+            BuildProceduralUiSprites();
             DestroyExistingUiRoots(activeScene);
 
             int uiLayer = LayerMask.NameToLayer("UI");
@@ -77,13 +103,21 @@ namespace MindGame.Editor
                 uiLayer = 5;
             }
 
-            // 1. PlaceholderAudioService on [Systems]
+            // 1. PlaceholderAudioService on [Systems] + align TownInteractionController dialogue hotkey ownership
             MindGame.UI.PlaceholderAudioService audioService = BuildOrUpdateAudioService(activeScene);
+
+            MindGame.Gameplay.TownInteractionController townInteraction =
+                UnityEngine.Object.FindFirstObjectByType<MindGame.Gameplay.TownInteractionController>(FindObjectsInactive.Include);
+            if (townInteraction != null)
+            {
+                townInteraction.SetDialogueHotkeysEnabled(false);
+                EditorUtility.SetDirty(townInteraction);
+            }
 
             // 2. EventSystem with InputSystemUIInputModule
             EventSystem eventSystem = BuildEventSystem();
 
-            // 3. [UI_Canvas] root + controllers
+            // 3. [UI_Canvas] root + v2 Ultra-Minimal controllers
             GameObject canvasGo = new GameObject(CanvasRootName);
             canvasGo.layer = uiLayer;
             Canvas canvas = canvasGo.AddComponent<Canvas>();
@@ -97,312 +131,416 @@ namespace MindGame.Editor
 
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            MindGame.UI.MindGameHUDController hudController = canvasGo.AddComponent<MindGame.UI.MindGameHUDController>();
-            MindGame.UI.MindReadLogPanel logPanelController = canvasGo.AddComponent<MindGame.UI.MindReadLogPanel>();
-            MindGame.UI.LureBaitModalView lureModalController = canvasGo.AddComponent<MindGame.UI.LureBaitModalView>();
+            MindGame.UI.MinimalTownHudController townHudController = canvasGo.AddComponent<MindGame.UI.MinimalTownHudController>();
+            MindGame.UI.DialogueInteractionView dialogueView = canvasGo.AddComponent<MindGame.UI.DialogueInteractionView>();
+            MindGame.UI.IntelNotesOverlayView intelNotesView = canvasGo.AddComponent<MindGame.UI.IntelNotesOverlayView>();
             MindGame.UI.CombatHUDView combatHudController = canvasGo.AddComponent<MindGame.UI.CombatHUDView>();
             MindGame.UI.EndStateOverlayView endOverlayController = canvasGo.AddComponent<MindGame.UI.EndStateOverlayView>();
+            MindGame.UI.MainMenuView mainMenuView = canvasGo.AddComponent<MindGame.UI.MainMenuView>();
+            MindGame.UI.ChapterSelectView chapterSelectView = canvasGo.AddComponent<MindGame.UI.ChapterSelectView>();
+            MindGame.UI.IntroCutsceneView introCutsceneView = canvasGo.AddComponent<MindGame.UI.IntroCutsceneView>();
 
             RectTransform canvasRect = canvasGo.GetComponent<RectTransform>();
 
-            // 4. Top Status Bar (Top-Stretch + HorizontalLayoutGroup)
-            GameObject topBarGo = CreateStretchPanel(
-                "TopBarPanel",
+            // 4. MissionBriefBar (Top-Left, compact, active by default, <4% of 1920x1080)
+            GameObject missionBriefGo = CreateEdgeAnchoredPanel(
+                "MissionBriefBar",
                 canvasRect,
                 new Vector2(0f, 1f),
-                new Vector2(1f, 1f),
-                new Vector2(0.5f, 1f),
-                new Vector2(16f, -124f),
-                new Vector2(-16f, -16f),
-                PanelBgColor);
-            RectTransform topBarRect = topBarGo.GetComponent<RectTransform>();
-            HorizontalLayoutGroup topBarHlg = topBarGo.AddComponent<HorizontalLayoutGroup>();
-            topBarHlg.padding = new RectOffset(14, 14, 10, 10);
-            topBarHlg.spacing = 14f;
-            topBarHlg.childAlignment = TextAnchor.MiddleLeft;
-            topBarHlg.childControlWidth = true;
-            topBarHlg.childControlHeight = true;
-            topBarHlg.childForceExpandWidth = false;
-            topBarHlg.childForceExpandHeight = true;
-
-            Image zoneBg = CreateLayoutChildPanel("ZoneBadge", topBarRect, new Color(0.14f, 0.34f, 0.48f, 0.96f), 240f, 250f, 0f);
-            Text zoneTxt = CreateLabel("ZoneBadgeText", zoneBg.rectTransform, legacyFont, "ZONE: CHECKPOINT", 20, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
-            StretchFull(zoneTxt.rectTransform, 8f, 8f);
-
-            Image npcInfoImg = CreateLayoutChildPanel("NpcInfoBlock", topBarRect, SubPanelBgColor, 420f, 500f, 1.4f);
-            RectTransform npcInfoRect = npcInfoImg.rectTransform;
-            Text npcQueueAndNameTxt = CreateStretchText(
-                "NpcQueueAndNameText",
-                npcInfoRect,
-                new Vector2(0f, 0.5f),
+                new Vector2(0f, 1f),
+                new Vector2(0f, 1f),
+                new Vector2(18f, -16f),
+                new Vector2(560f, 66f),
+                new Color(0.06f, 0.08f, 0.12f, 0.84f),
+                false);
+            RectTransform missionBriefRect = missionBriefGo.GetComponent<RectTransform>();
+            Text missionObjectiveTxt = CreateStretchText(
+                "MissionObjectiveText",
+                missionBriefRect,
+                new Vector2(0f, 0.42f),
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(12f, 2f),
-                new Vector2(-12f, -4f),
+                new Vector2(14f, 2f),
+                new Vector2(-14f, -6f),
                 legacyFont,
-                "NPC 1/2 — Subject",
-                22,
+                "Roam plaza: observe residents & sneak behind to expose the Spy.",
+                16,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
                 BodyTextColor);
-            Text npcCoverTxt = CreateStretchText(
-                "NpcCoverStoryText",
-                npcInfoRect,
+            Text controlsLegendTxt = CreateStretchText(
+                "ControlsLegendText",
+                missionBriefRect,
                 new Vector2(0f, 0f),
-                new Vector2(1f, 0.5f),
+                new Vector2(1f, 0.42f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(12f, 4f),
-                new Vector2(-12f, -2f),
+                new Vector2(14f, 6f),
+                new Vector2(-14f, -2f),
                 legacyFont,
-                "Cover Identity",
-                17,
+                "WASD  C Crouch  Tab Notes",
+                13,
                 FontStyle.Normal,
                 TextAnchor.MiddleLeft,
                 MutedTextColor);
+            Text crouchIndicatorTxt=CreateStretchText("CrouchStealthIndicator",missionBriefRect,new Vector2(0.70f,0.03f),new Vector2(0.98f,0.40f),new Vector2(1f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"CROUCH",12,FontStyle.Bold,TextAnchor.MiddleRight,new Color(0.42f,0.92f,0.96f,1f));
+            crouchIndicatorTxt.gameObject.SetActive(false);
 
-            // Suspicion Bar
-            Image suspicionGroupImg = CreateLayoutChildPanel("SuspicionGroup", topBarRect, SubPanelBgColor, 340f, 370f, 1.0f);
-            RectTransform suspRect = suspicionGroupImg.rectTransform;
-            CreateStretchText(
-                "SuspicionTitle",
-                suspRect,
-                new Vector2(0f, 0.5f),
-                new Vector2(0.55f, 1f),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(12f, 2f),
-                new Vector2(-4f, -6f),
-                legacyFont,
-                "SUSPICION",
-                17,
-                FontStyle.Bold,
-                TextAnchor.MiddleLeft,
-                BodyTextColor);
-            Text suspValueTxt = CreateStretchText(
-                "SuspicionValueText",
-                suspRect,
-                new Vector2(0.55f, 0.5f),
-                new Vector2(1f, 1f),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(4f, 2f),
-                new Vector2(-12f, -6f),
-                legacyFont,
-                "0 / 100",
-                18,
-                FontStyle.Bold,
-                TextAnchor.MiddleRight,
-                new Color(0.98f, 0.54f, 0.48f, 1f));
-            Slider suspSlider = CreateStretchSlider(
-                "SuspicionSlider",
-                suspRect,
-                new Vector2(0f, 0f),
-                new Vector2(1f, 0f),
-                new Vector2(0.5f, 0f),
-                new Vector2(12f, 12f),
-                new Vector2(-12f, 36f),
-                0f,
-                100f,
-                true,
-                SliderBgColor,
-                SuspicionFillColor);
-
-            // Trust Bar
-            Image trustGroupImg = CreateLayoutChildPanel("TrustGroup", topBarRect, SubPanelBgColor, 340f, 370f, 1.0f);
-            RectTransform trustRect = trustGroupImg.rectTransform;
-            CreateStretchText(
-                "TrustTitle",
-                trustRect,
-                new Vector2(0f, 0.5f),
-                new Vector2(0.55f, 1f),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(12f, 2f),
-                new Vector2(-4f, -6f),
-                legacyFont,
-                "TRUST",
-                17,
-                FontStyle.Bold,
-                TextAnchor.MiddleLeft,
-                BodyTextColor);
-            Text trustValueTxt = CreateStretchText(
-                "TrustValueText",
-                trustRect,
-                new Vector2(0.55f, 0.5f),
-                new Vector2(1f, 1f),
-                new Vector2(0.5f, 0.5f),
-                new Vector2(4f, 2f),
-                new Vector2(-12f, -6f),
-                legacyFont,
-                "0 / 100",
-                18,
-                FontStyle.Bold,
-                TextAnchor.MiddleRight,
-                new Color(0.45f, 0.94f, 0.68f, 1f));
-            Slider trustSlider = CreateStretchSlider(
-                "TrustSlider",
-                trustRect,
-                new Vector2(0f, 0f),
-                new Vector2(1f, 0f),
-                new Vector2(0.5f, 0f),
-                new Vector2(12f, 12f),
-                new Vector2(-12f, 36f),
-                0f,
-                100f,
-                true,
-                SliderBgColor,
-                TrustFillColor);
-
-            // Attention Badge
-            Image attentionBg = CreateLayoutChildPanel("AttentionBadge", topBarRect, new Color(0.78f, 0.16f, 0.16f, 0.96f), 270f, 290f, 0.2f);
-            Text attentionTxt = CreateLabel("AttentionBadgeText", attentionBg.rectTransform, legacyFont, "LOOKING AT PLAYER", 19, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
-            StretchFull(attentionTxt.rectTransform, 8f, 8f);
-
-            // 5. Checkpoint Action Panel (Left-Stretch)
-            GameObject checkpointPanelGo = CreateStretchPanel(
-                "CheckpointActionPanel",
+            // 5. HeldPropChip (Bottom-Left, hidden by default unless carrying a physical prop)
+            GameObject heldPropChipGo = CreateEdgeAnchoredPanel(
+                "HeldPropChip",
                 canvasRect,
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(0f, 0f),
+                new Vector2(18f, 18f),
+                new Vector2(250f, 44f),
+                PanelBgColor,
+                false);
+            RectTransform heldPropChipRect = heldPropChipGo.GetComponent<RectTransform>();
+            Image heldPropAccentImg = CreateStretchPanel(
+                "HeldPropAccent",
+                heldPropChipRect,
                 new Vector2(0f, 0f),
                 new Vector2(0f, 1f),
                 new Vector2(0f, 0.5f),
-                new Vector2(16f, 24f),
-                new Vector2(446f, -140f),
-                PanelBgColor);
-            RectTransform checkpointRect = checkpointPanelGo.GetComponent<RectTransform>();
-            VerticalLayoutGroup cpVlg = checkpointPanelGo.AddComponent<VerticalLayoutGroup>();
-            cpVlg.padding = new RectOffset(14, 14, 14, 14);
-            cpVlg.spacing = 10f;
-            cpVlg.childAlignment = TextAnchor.UpperCenter;
-            cpVlg.childControlWidth = true;
-            cpVlg.childControlHeight = false;
-            cpVlg.childForceExpandWidth = true;
-            cpVlg.childForceExpandHeight = false;
-
-            List<Button> checkpointButtons = new List<Button>(10);
-
-            CreateLayoutLabel("Header_CheckpointActions", checkpointRect, legacyFont, "CHECKPOINT ACTIONS", 20, FontStyle.Bold, TextAnchor.MiddleLeft, HeaderTextColor, 32f);
-            Text heldItemTxt = CreateLayoutLabel("HeldItemStatusText", checkpointRect, legacyFont, "Held Item: None", 17, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.55f, 0.90f, 0.98f, 1f), 28f);
-
-            Button giveHeldBtn = CreateLayoutButton("Btn_GiveHeldItem", checkpointRect, legacyFont, "Give Held Shelf Item", 17, ButtonActionColor, 44f, out _, out _);
-            checkpointButtons.Add(giveHeldBtn);
-
-            CreateLayoutLabel("Header_Shelf", checkpointRect, legacyFont, "SHELF MANIPULATION", 16, FontStyle.Bold, TextAnchor.MiddleLeft, MutedTextColor, 26f);
-            Button coffeeBtn = CreateLayoutButton("Btn_GiveCoffee", checkpointRect, legacyFont, "Give Coffee", 18, ButtonNeutralColor, 46f, out _, out _);
-            Button cigaretteBtn = CreateLayoutButton("Btn_GiveCigarette", checkpointRect, legacyFont, "Give Cigarette", 18, ButtonNeutralColor, 46f, out _, out _);
-            Button newspaperBtn = CreateLayoutButton("Btn_GiveNewspaper", checkpointRect, legacyFont, "Give Newspaper", 18, ButtonNeutralColor, 46f, out _, out _);
-            checkpointButtons.Add(coffeeBtn);
-            checkpointButtons.Add(cigaretteBtn);
-            checkpointButtons.Add(newspaperBtn);
-
-            CreateLayoutLabel("Header_Steal", checkpointRect, legacyFont, "STEAL & MIND-READ", 16, FontStyle.Bold, TextAnchor.MiddleLeft, MutedTextColor, 26f);
-            Button steal1Btn = CreateLayoutButton("Btn_StealTier1", checkpointRect, legacyFont, "Steal Tier 1 (Surface) [READY]", 17, ButtonActionColor, 52f, out Image steal1Img, out Text steal1Txt);
-            Button steal2Btn = CreateLayoutButton("Btn_StealTier2", checkpointRect, legacyFont, "Steal Tier 2 (Personal) [LOCKED]", 17, ButtonNeutralColor, 52f, out Image steal2Img, out Text steal2Txt);
-            Button steal3Btn = CreateLayoutButton("Btn_StealTier3", checkpointRect, legacyFont, "Steal Tier 3 (Core) [LOCKED]", 17, ButtonNeutralColor, 52f, out Image steal3Img, out Text steal3Txt);
-            checkpointButtons.Add(steal1Btn);
-            checkpointButtons.Add(steal2Btn);
-            checkpointButtons.Add(steal3Btn);
-
-            CreateLayoutLabel("Header_Decision", checkpointRect, legacyFont, "INTERROGATION DECISION", 16, FontStyle.Bold, TextAnchor.MiddleLeft, MutedTextColor, 26f);
-            Button approveBtn = CreateLayoutButton("Btn_Approve", checkpointRect, legacyFont, "Approve (Let Pass)", 18, ButtonApproveColor, 54f, out _, out _);
-            Button lureBtn = CreateLayoutButton("Btn_LureToBackroom", checkpointRect, legacyFont, "Lure to Backroom", 18, ButtonLureColor, 54f, out _, out _);
-            Button attackPublicBtn = CreateLayoutButton("Btn_AttackPublicRisk", checkpointRect, legacyFont, "Attack Here (Public Risk)", 17, ButtonDangerColor, 54f, out _, out _);
-            checkpointButtons.Add(approveBtn);
-            checkpointButtons.Add(lureBtn);
-            checkpointButtons.Add(attackPublicBtn);
-
-            // 6. Right-Side Mind-Read Log Panel (Right-Stretch)
-            GameObject logPanelGo = CreateStretchPanel(
-                "MindReadLogPanel",
-                canvasRect,
-                new Vector2(1f, 0f),
+                new Vector2(6f, 6f),
+                new Vector2(14f, -6f),
+                new Color(0.58f, 0.36f, 0.18f, 1f),
+                false).GetComponent<Image>();
+            GameObject heldIconGo=new GameObject("HeldPropIcon",typeof(RectTransform));heldIconGo.transform.SetParent(heldPropChipGo.transform,false);RectTransform heldIconRect=heldIconGo.GetComponent<RectTransform>();heldIconRect.anchorMin=new Vector2(0f,.15f);heldIconRect.anchorMax=new Vector2(0f,.85f);heldIconRect.pivot=new Vector2(0f,.5f);heldIconRect.anchoredPosition=new Vector2(22f,0f);heldIconRect.sizeDelta=new Vector2(32f,0f);RawImage heldPropIcon=heldIconGo.AddComponent<RawImage>();heldPropIcon.enabled=false;heldPropIcon.raycastTarget=false;
+            Text heldPropTxt = CreateStretchText(
+                "HeldPropText",
+                heldPropChipRect,
+                new Vector2(0f, 0f),
                 new Vector2(1f, 1f),
-                new Vector2(1f, 0.5f),
-                new Vector2(-456f, 24f),
-                new Vector2(-16f, -140f),
-                PanelBgColor);
-            RectTransform logPanelRect = logPanelGo.GetComponent<RectTransform>();
-            CreateStretchText(
-                "Header_MindReadLog",
-                logPanelRect,
-                new Vector2(0f, 1f),
-                new Vector2(1f, 1f),
-                new Vector2(0.5f, 1f),
-                new Vector2(14f, -52f),
-                new Vector2(-14f, -14f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(60f, 4f),
+                new Vector2(-10f, -4f),
                 legacyFont,
-                "MIND-READ & INTEL LOG",
-                20,
+                "Holding: Hot Coffee",
+                16,
+                FontStyle.Bold,
+                TextAnchor.MiddleLeft,
+                BodyTextColor);
+
+            // 6. WhisperSubtitleBar (Bottom-Center, hidden when idle, auto-fades)
+            GameObject whisperRootGo = CreateEdgeAnchoredPanel(
+                "WhisperSubtitleBar",
+                canvasRect,
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0f, 18f),
+                new Vector2(820f, 68f),
+                new Color(0.06f, 0.08f, 0.12f, 0.88f),
+                false);
+            RectTransform whisperRootRect = whisperRootGo.GetComponent<RectTransform>();
+            Image whisperBg = whisperRootGo.GetComponent<Image>();
+            CanvasGroup whisperGroup = whisperRootGo.AddComponent<CanvasGroup>();
+            whisperGroup.alpha = 1f;
+            whisperGroup.interactable = false;
+            whisperGroup.blocksRaycasts = false;
+            Text whisperSpeakerTxt = CreateStretchText(
+                "WhisperSpeakerText",
+                whisperRootRect,
+                new Vector2(0f, 0.62f),
+                new Vector2(1f, 1f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(16f, 0f),
+                new Vector2(-16f, -6f),
+                legacyFont,
+                "Mind-Read",
+                14,
+                FontStyle.Bold,
+                TextAnchor.MiddleLeft,
+                new Color(0.42f, 0.92f, 0.96f, 1f));
+            Text whisperBodyTxt = CreateStretchText(
+                "WhisperBodyText",
+                whisperRootRect,
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0.64f),
+                new Vector2(0.5f, 0.5f),
+                new Vector2(16f, 6f),
+                new Vector2(-16f, 0f),
+                legacyFont,
+                "Subtitle whisper message.",
+                16,
+                FontStyle.Normal,
+                TextAnchor.MiddleLeft,
+                BodyTextColor);
+
+            // 7. WorldPromptPill (Lower-Center, hidden when !snapshot.hasPrompt)
+            GameObject worldPromptGo = CreateEdgeAnchoredPanel(
+                "WorldPromptPill",
+                canvasRect,
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0f, 96f),
+                new Vector2(560f, 56f),
+                PanelBgColor,
+                false);
+            RectTransform worldPromptRect = worldPromptGo.GetComponent<RectTransform>();
+            Image worldPromptBg = worldPromptGo.GetComponent<Image>();
+            VerticalLayoutGroup promptVlg = worldPromptGo.AddComponent<VerticalLayoutGroup>();
+            promptVlg.padding = new RectOffset(14, 14, 6, 6);
+            promptVlg.spacing = 2f;
+            promptVlg.childAlignment = TextAnchor.MiddleCenter;
+            promptVlg.childControlWidth = true;
+            promptVlg.childControlHeight = true;
+            promptVlg.childForceExpandWidth = true;
+            promptVlg.childForceExpandHeight = true;
+
+            Text primaryPromptTxt = CreateLabel(
+                "PrimaryPromptText",
+                worldPromptRect,
+                legacyFont,
+                "[E] Talk — Resident",
+                18,
+                FontStyle.Bold,
+                TextAnchor.MiddleCenter,
+                Color.white);
+            Text secondaryPromptTxt = CreateLabel(
+                "SecondaryPromptText",
+                worldPromptRect,
+                legacyFont,
+                "[F] Pluck Hair  ·  [R] Pickpocket",
+                14,
+                FontStyle.Normal,
+                TextAnchor.MiddleCenter,
+                new Color(0.68f, 0.92f, 0.98f, 1f));
+
+            // 8. DialogueInteractionRoot (Bottom-Center compact strip, hidden 100% by default)
+            GameObject dialogueRootGo = CreateEdgeAnchoredPanel(
+                "DialogueInteractionRoot",
+                canvasRect,
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(0f, 18f),
+                new Vector2(1120f, 316f),
+                PanelBgColor,
+                true);
+            RectTransform dialogueRootRect = dialogueRootGo.GetComponent<RectTransform>();
+            GameObject residentPortraitGo=new GameObject("ResidentPortrait",typeof(RectTransform));residentPortraitGo.transform.SetParent(dialogueRootRect,false);RectTransform portraitRect=residentPortraitGo.GetComponent<RectTransform>();portraitRect.anchorMin=new Vector2(.02f,.56f);portraitRect.anchorMax=new Vector2(.12f,.94f);portraitRect.offsetMin=portraitRect.offsetMax=Vector2.zero;RawImage residentPortrait=residentPortraitGo.AddComponent<RawImage>();residentPortrait.enabled=false;residentPortrait.raycastTarget=false;
+
+            Text dialogueSpeakerTxt = CreateStretchText(
+                "DialogueSpeakerNameText",
+                dialogueRootRect,
+                new Vector2(0.13f, 1f),
+                new Vector2(0.45f, 1f),
+                new Vector2(0f, 1f),
+                new Vector2(20f, -48f),
+                new Vector2(-8f, -12f),
+                legacyFont,
+                "Resident Name",
+                21,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
                 HeaderTextColor);
+            Text dialogueCoverTxt = CreateStretchText(
+                "DialogueCoverStoryText",
+                dialogueRootRect,
+                new Vector2(0.45f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(8f, -48f),
+                new Vector2(-20f, -12f),
+                legacyFont,
+                "Cover Identity",
+                16,
+                FontStyle.Normal,
+                TextAnchor.MiddleRight,
+                MutedTextColor);
+            Text dialogueLineTxt = CreateStretchText(
+                "DialogueLineText",
+                dialogueRootRect,
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(0.5f, 1f),
+                new Vector2(142f, -118f),
+                new Vector2(-20f, -52f),
+                legacyFont,
+                "\"Dialogue line.\"",
+                18,
+                FontStyle.Normal,
+                TextAnchor.UpperLeft,
+                BodyTextColor);
 
-            GameObject scrollGo = CreateStretchPanel(
-                "LogScrollView",
-                logPanelRect,
+            GameObject normalActionsGo = CreateStretchPanel(
+                "NormalActionsRow",
+                dialogueRootRect,
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(20f, 16f),
+                new Vector2(-20f, 74f),
+                new Color(0f, 0f, 0f, 0f),
+                false);
+            RectTransform normalActionsRect = normalActionsGo.GetComponent<RectTransform>();
+            HorizontalLayoutGroup normalHlg = normalActionsGo.AddComponent<HorizontalLayoutGroup>();
+            normalHlg.spacing = 12f;
+            normalHlg.childAlignment = TextAnchor.MiddleCenter;
+            normalHlg.childControlWidth = true;
+            normalHlg.childControlHeight = true;
+            normalHlg.childForceExpandWidth = true;
+            normalHlg.childForceExpandHeight = true;
+
+            Button observeTalkBtn = CreateLayoutButton("Btn_ObserveTalk", normalActionsRect, legacyFont, "[1] Observe & Talk", 16, ButtonActionColor, 54f, out _, out _);
+            Button giveHeldBtn = CreateLayoutButton("Btn_GiveHeldItem", normalActionsRect, legacyFont, "[2] Give Item (None Held)", 15, ButtonActionColor, 54f, out _, out Text giveHeldTxt);
+            Button lureToAlleyBtn = CreateLayoutButton("Btn_LureToAlley", normalActionsRect, legacyFont, "[3] Lure to Back Alley", 16, ButtonLureColor, 54f, out _, out _);
+            Button leaveDialogueBtn = CreateLayoutButton("Btn_LeaveDialogue", normalActionsRect, legacyFont, "[Esc] Leave", 16, ButtonNeutralColor, 54f, out _, out _);
+            List<Button> normalDialogueButtons = new List<Button>(4)
+            {
+                observeTalkBtn,
+                giveHeldBtn,
+                lureToAlleyBtn,
+                leaveDialogueBtn
+            };
+
+            GameObject lureBaitsGo = CreateStretchPanel(
+                "LureBaitsContainer",
+                dialogueRootRect,
+                new Vector2(0f, 0f),
+                new Vector2(1f, 0f),
+                new Vector2(0.5f, 0f),
+                new Vector2(20f, 14f),
+                new Vector2(-20f, 194f),
+                new Color(0f, 0f, 0f, 0f),
+                false);
+            RectTransform lureBaitsRect = lureBaitsGo.GetComponent<RectTransform>();
+            VerticalLayoutGroup baitsVlg = lureBaitsGo.AddComponent<VerticalLayoutGroup>();
+            baitsVlg.spacing = 6f;
+            baitsVlg.childAlignment = TextAnchor.LowerCenter;
+            baitsVlg.childControlWidth = true;
+            baitsVlg.childControlHeight = false;
+            baitsVlg.childForceExpandWidth = true;
+            baitsVlg.childForceExpandHeight = false;
+
+            Button[] baitBtns = new Button[3];
+            Text[] baitTxts = new Text[3];
+            List<Button> lureDialogueButtons = new List<Button>(4);
+            for (int i = 0; i < 3; i++)
+            {
+                Button baitBtn = CreateLayoutButton($"Btn_DialogueBait_{i}", lureBaitsRect, legacyFont, $"[{i + 1}] Bait Option", 15, ButtonActionColor, 42f, out _, out Text baitTxt);
+                baitTxt.alignment = TextAnchor.MiddleLeft;
+                StretchFull(baitTxt.rectTransform, 14f, 4f);
+                baitBtns[i] = baitBtn;
+                baitTxts[i] = baitTxt;
+                lureDialogueButtons.Add(baitBtn);
+            }
+
+            Button lureBackBtn = CreateLayoutButton("Btn_DialogueLureBack", lureBaitsRect, legacyFont, "[Esc] Back", 15, ButtonNeutralColor, 34f, out _, out _);
+            lureDialogueButtons.Add(lureBackBtn);
+
+            // 9. IntelNotesOverlayRoot (On-demand [Tab] modal, hidden by default)
+            GameObject intelRootGo = CreateFullscreenPanel("IntelNotesOverlayRoot", canvasRect, new Color(0.02f, 0.03f, 0.05f, 0.78f));
+            RectTransform intelBackdropRect = intelRootGo.GetComponent<RectTransform>();
+            GameObject intelCardGo = CreateCenteredPanel("IntelNotesCard", intelBackdropRect, 840f, 620f, PanelBgColor);
+            RectTransform intelCardRect = intelCardGo.GetComponent<RectTransform>();
+
+            Text intelHeaderTxt = CreateStretchText(
+                "IntelHeaderText",
+                intelCardRect,
+                new Vector2(0f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(0.5f, 1f),
+                new Vector2(20f, -62f),
+                new Vector2(-156f, -16f),
+                legacyFont,
+                "INTEL DOSSIER — COLLECTED NOTES",
+                21,
+                FontStyle.Bold,
+                TextAnchor.MiddleLeft,
+                HeaderTextColor);
+            Text residentRosterTxt=CreateStretchText("ResidentDossierRoster",intelCardRect,new Vector2(0f,1f),new Vector2(1f,1f),new Vector2(.5f,1f),new Vector2(20f,-166f),new Vector2(-20f,-76f),legacyFont,"RESIDENT ROSTER",15,FontStyle.Bold,TextAnchor.UpperLeft,BodyTextColor);
+            Button intelCloseBtn = CreateEdgeAnchoredButton(
+                "Btn_CloseIntelNotes",
+                intelCardRect,
+                new Vector2(1f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(1f, 1f),
+                new Vector2(-20f, -18f),
+                new Vector2(124f, 40f),
+                legacyFont,
+                "[Esc] Close",
+                15,
+                ButtonNeutralColor,
+                out _,
+                out _);
+
+            GameObject intelScrollGo = CreateStretchPanel(
+                "IntelScrollView",
+                intelCardRect,
                 new Vector2(0f, 0f),
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(12f, 12f),
-                new Vector2(-12f, -60f),
-                SubPanelBgColor);
-            RectTransform scrollRectTransform = scrollGo.GetComponent<RectTransform>();
-            ScrollRect scrollRect = scrollGo.AddComponent<ScrollRect>();
-            scrollRect.horizontal = false;
-            scrollRect.vertical = true;
-            scrollRect.movementType = ScrollRect.MovementType.Clamped;
-            scrollRect.scrollSensitivity = 28f;
+                new Vector2(20f, 20f),
+                new Vector2(-20f, -190f),
+                SubPanelBgColor,
+                true);
+            List<RectTransform> intelControls=new List<RectTransform>(4){intelHeaderTxt.rectTransform,residentRosterTxt.rectTransform,intelCloseBtn.GetComponent<RectTransform>(),intelScrollGo.GetComponent<RectTransform>()};
+            RectTransform intelScrollRectTransform = intelScrollGo.GetComponent<RectTransform>();
+            ScrollRect intelScrollRect = intelScrollGo.AddComponent<ScrollRect>();
+            intelScrollRect.horizontal = false;
+            intelScrollRect.vertical = true;
+            intelScrollRect.movementType = ScrollRect.MovementType.Clamped;
+            intelScrollRect.scrollSensitivity = 28f;
 
-            GameObject viewportGo = new GameObject("Viewport", typeof(RectTransform));
-            viewportGo.transform.SetParent(scrollRectTransform, false);
-            RectTransform viewportRect = viewportGo.GetComponent<RectTransform>();
-            StretchFull(viewportRect, 6f, 6f);
-            viewportGo.AddComponent<RectMask2D>();
+            GameObject intelViewportGo = new GameObject("Viewport", typeof(RectTransform));
+            intelViewportGo.transform.SetParent(intelScrollRectTransform, false);
+            RectTransform intelViewportRect = intelViewportGo.GetComponent<RectTransform>();
+            StretchFull(intelViewportRect, 6f, 6f);
+            intelViewportGo.AddComponent<RectMask2D>();
 
-            GameObject emptyHintGo = new GameObject("EmptyHintText", typeof(RectTransform));
-            emptyHintGo.transform.SetParent(viewportRect, false);
-            RectTransform emptyHintRect = emptyHintGo.GetComponent<RectTransform>();
-            StretchFull(emptyHintRect, 14f, 14f);
-            Text emptyHintTxt = emptyHintGo.AddComponent<Text>();
-            emptyHintTxt.font = legacyFont;
-            emptyHintTxt.fontSize = 17;
-            emptyHintTxt.alignment = TextAnchor.UpperLeft;
-            emptyHintTxt.color = MutedTextColor;
-            emptyHintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
-            emptyHintTxt.verticalOverflow = VerticalWrapMode.Overflow;
-            emptyHintTxt.raycastTarget = false;
-            emptyHintTxt.text = "Steal personal items while the NPC looks away or is distracted to extract intel.";
+            GameObject intelEmptyHintGo = new GameObject("EmptyIntelHintText", typeof(RectTransform));
+            intelEmptyHintGo.transform.SetParent(intelViewportRect, false);
+            RectTransform intelEmptyHintRect = intelEmptyHintGo.GetComponent<RectTransform>();
+            StretchFull(intelEmptyHintRect, 14f, 14f);
+            Text intelEmptyHintTxt = intelEmptyHintGo.AddComponent<Text>();
+            intelEmptyHintTxt.font = legacyFont;
+            intelEmptyHintTxt.fontSize = 17;
+            intelEmptyHintTxt.alignment = TextAnchor.UpperLeft;
+            intelEmptyHintTxt.color = MutedTextColor;
+            intelEmptyHintTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            intelEmptyHintTxt.verticalOverflow = VerticalWrapMode.Overflow;
+            intelEmptyHintTxt.raycastTarget = false;
+            intelEmptyHintTxt.text = "No mind-read or pocket intel collected yet.\nSneak behind residents in the plaza: [F] Pluck Hair, [R] Pickpocket.";
 
-            GameObject contentGo = new GameObject("Content", typeof(RectTransform));
-            contentGo.transform.SetParent(viewportRect, false);
-            RectTransform contentRect = contentGo.GetComponent<RectTransform>();
-            contentRect.anchorMin = new Vector2(0f, 1f);
-            contentRect.anchorMax = new Vector2(1f, 1f);
-            contentRect.pivot = new Vector2(0.5f, 1f);
-            contentRect.anchoredPosition = Vector2.zero;
-            contentRect.sizeDelta = new Vector2(0f, 0f);
+            GameObject intelContentGo = new GameObject("Content", typeof(RectTransform));
+            intelContentGo.transform.SetParent(intelViewportRect, false);
+            RectTransform intelContentRect = intelContentGo.GetComponent<RectTransform>();
+            intelContentRect.anchorMin = new Vector2(0f, 1f);
+            intelContentRect.anchorMax = new Vector2(1f, 1f);
+            intelContentRect.pivot = new Vector2(0.5f, 1f);
+            intelContentRect.anchoredPosition = Vector2.zero;
+            intelContentRect.sizeDelta = Vector2.zero;
 
-            VerticalLayoutGroup contentVlg = contentGo.AddComponent<VerticalLayoutGroup>();
-            contentVlg.padding = new RectOffset(6, 6, 6, 6);
-            contentVlg.spacing = 8f;
-            contentVlg.childAlignment = TextAnchor.UpperCenter;
-            contentVlg.childControlWidth = true;
-            contentVlg.childControlHeight = true;
-            contentVlg.childForceExpandWidth = true;
-            contentVlg.childForceExpandHeight = false;
+            VerticalLayoutGroup intelContentVlg = intelContentGo.AddComponent<VerticalLayoutGroup>();
+            intelContentVlg.padding = new RectOffset(6, 6, 6, 6);
+            intelContentVlg.spacing = 8f;
+            intelContentVlg.childAlignment = TextAnchor.UpperCenter;
+            intelContentVlg.childControlWidth = true;
+            intelContentVlg.childControlHeight = true;
+            intelContentVlg.childForceExpandWidth = true;
+            intelContentVlg.childForceExpandHeight = false;
 
-            ContentSizeFitter contentFitter = contentGo.AddComponent<ContentSizeFitter>();
-            contentFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            contentFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            ContentSizeFitter intelContentFitter = intelContentGo.AddComponent<ContentSizeFitter>();
+            intelContentFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            intelContentFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            scrollRect.viewport = viewportRect;
-            scrollRect.content = contentRect;
+            intelScrollRect.viewport = intelViewportRect;
+            intelScrollRect.content = intelContentRect;
 
-            GameObject[] rowObjects = new GameObject[LogRowPoolSize];
-            Image[] rowBackgrounds = new Image[LogRowPoolSize];
-            Text[] rowTexts = new Text[LogRowPoolSize];
-            for (int i = 0; i < LogRowPoolSize; i++)
+            GameObject[] intelRowObjects = new GameObject[IntelRowPoolSize];
+            Image[] intelRowBackgrounds = new Image[IntelRowPoolSize];
+            Text[] intelRowTexts = new Text[IntelRowPoolSize];
+            for (int i = 0; i < IntelRowPoolSize; i++)
             {
-                GameObject rowGo = new GameObject($"LogEntry_{i}", typeof(RectTransform));
-                rowGo.transform.SetParent(contentRect, false);
+                GameObject rowGo = new GameObject($"IntelRow_{i}", typeof(RectTransform));
+                rowGo.transform.SetParent(intelContentRect, false);
                 Image rowBg = rowGo.AddComponent<Image>();
-                rowBg.color = new Color(0.14f, 0.22f, 0.28f, 0.94f);
+                rowBg.color = new Color(0.10f, 0.28f, 0.34f, 0.96f);
                 rowBg.raycastTarget = false;
 
                 VerticalLayoutGroup rowVlg = rowGo.AddComponent<VerticalLayoutGroup>();
@@ -430,26 +568,24 @@ namespace MindGame.Editor
                 rowTxt.text = string.Empty;
 
                 rowGo.SetActive(false);
-                rowObjects[i] = rowGo;
-                rowBackgrounds[i] = rowBg;
-                rowTexts[i] = rowTxt;
+                intelRowObjects[i] = rowGo;
+                intelRowBackgrounds[i] = rowBg;
+                intelRowTexts[i] = rowTxt;
             }
 
-            // 7. Combat HUD View (Stretch-Safe across 16:9, 16:10, 4:3, 21:9)
+            // 10. CombatHudRoot (Slim Back Alley Combat HUD, hidden 100% during TownExploration)
             GameObject combatRootGo = CreateStretchPanel(
                 "CombatHudRoot",
                 canvasRect,
                 new Vector2(0f, 0f),
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(24f, 24f),
-                new Vector2(-472f, -140f),
-                new Color(0f, 0f, 0f, 0f));
-            Image combatRootBg = combatRootGo.GetComponent<Image>();
-            combatRootBg.raycastTarget = false;
+                new Vector2(16f, 16f),
+                new Vector2(-16f, -16f),
+                new Color(0f, 0f, 0f, 0f),
+                false);
             RectTransform combatRootRect = combatRootGo.GetComponent<RectTransform>();
 
-            // Combat Top Bars
             GameObject playerHpBox = CreateEdgeAnchoredPanel(
                 "PlayerHpBox",
                 combatRootRect,
@@ -457,34 +593,35 @@ namespace MindGame.Editor
                 new Vector2(0f, 1f),
                 new Vector2(0f, 1f),
                 new Vector2(16f, -14f),
-                new Vector2(560f, 112f),
-                PanelBgColor);
+                new Vector2(520f, 74f),
+                PanelBgColor,
+                false);
             RectTransform playerHpBoxRect = playerHpBox.GetComponent<RectTransform>();
             CreateStretchText(
                 "PlayerCombatLabel",
                 playerHpBoxRect,
-                new Vector2(0f, 0.5f),
-                new Vector2(0.5f, 1f),
+                new Vector2(0f, 0.52f),
+                new Vector2(0.48f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(14f, 4f),
-                new Vector2(-4f, -10f),
+                new Vector2(14f, 2f),
+                new Vector2(-4f, -6f),
                 legacyFont,
-                "GUARD (PLAYER)",
-                20,
+                "INSPECTOR",
+                17,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
                 HeaderTextColor);
             Text playerHpTxt = CreateStretchText(
                 "PlayerHpText",
                 playerHpBoxRect,
-                new Vector2(0.5f, 0.5f),
+                new Vector2(0.48f, 0.52f),
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(4f, 4f),
-                new Vector2(-14f, -10f),
+                new Vector2(4f, 2f),
+                new Vector2(-14f, -6f),
                 legacyFont,
                 "PLAYER HP: 100 / 100",
-                20,
+                17,
                 FontStyle.Bold,
                 TextAnchor.MiddleRight,
                 new Color(0.54f, 0.96f, 0.68f, 1f));
@@ -494,8 +631,8 @@ namespace MindGame.Editor
                 new Vector2(0f, 0f),
                 new Vector2(1f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(14f, 18f),
-                new Vector2(-14f, 52f),
+                new Vector2(14f, 12f),
+                new Vector2(-14f, 34f),
                 0f,
                 100f,
                 true,
@@ -509,34 +646,35 @@ namespace MindGame.Editor
                 new Vector2(1f, 1f),
                 new Vector2(1f, 1f),
                 new Vector2(-16f, -14f),
-                new Vector2(560f, 112f),
-                PanelBgColor);
+                new Vector2(520f, 74f),
+                PanelBgColor,
+                false);
             RectTransform enemyHpBoxRect = enemyHpBox.GetComponent<RectTransform>();
             Text enemyNameTxt = CreateStretchText(
                 "EnemyNameText",
                 enemyHpBoxRect,
-                new Vector2(0f, 0.5f),
+                new Vector2(0f, 0.52f),
                 new Vector2(0.52f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(14f, 4f),
-                new Vector2(-4f, -10f),
+                new Vector2(14f, 2f),
+                new Vector2(-4f, -6f),
                 legacyFont,
                 "HOSTILE SUBJECT",
-                20,
+                17,
                 FontStyle.Bold,
                 TextAnchor.MiddleLeft,
                 new Color(0.98f, 0.68f, 0.68f, 1f));
             Text enemyHpTxt = CreateStretchText(
                 "EnemyHpText",
                 enemyHpBoxRect,
-                new Vector2(0.52f, 0.5f),
+                new Vector2(0.52f, 0.52f),
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(4f, 4f),
-                new Vector2(-14f, -10f),
+                new Vector2(4f, 2f),
+                new Vector2(-14f, -6f),
                 legacyFont,
                 "ENEMY HP: 100 / 100",
-                20,
+                17,
                 FontStyle.Bold,
                 TextAnchor.MiddleRight,
                 new Color(0.98f, 0.56f, 0.56f, 1f));
@@ -546,223 +684,242 @@ namespace MindGame.Editor
                 new Vector2(0f, 0f),
                 new Vector2(1f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(14f, 18f),
-                new Vector2(-14f, 52f),
+                new Vector2(14f, 12f),
+                new Vector2(-14f, 34f),
                 0f,
                 100f,
                 true,
                 SliderBgColor,
                 EnemyHpFillColor);
 
-            // Mind-Read Buff Badge
-            Image buffBadgeBg = CreateEdgeAnchoredPanel(
+            GameObject buffBadgeGo = CreateEdgeAnchoredPanel(
                 "MindReadBuffBadge",
                 combatRootRect,
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
-                new Vector2(0f, -142f),
-                new Vector2(960f, 52f),
-                new Color(0.06f, 0.44f, 0.52f, 0.96f)).GetComponent<Image>();
-            Text buffTxt = CreateLabel("MindReadBuffText", buffBadgeBg.rectTransform, legacyFont, "MIND-READ BUFF ACTIVE", 20, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.84f, 1f, 1f, 1f));
+                new Vector2(0f, -100f),
+                new Vector2(840f, 42f),
+                new Color(0.06f, 0.44f, 0.52f, 0.96f),
+                false);
+            RectTransform buffBadgeRect = buffBadgeGo.GetComponent<RectTransform>();
+            Text buffTxt = CreateLabel("MindReadBuffText", buffBadgeRect, legacyFont, "MIND-READ BUFF ACTIVE", 18, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.84f, 1f, 1f, 1f));
             StretchFull(buffTxt.rectTransform, 12f, 4f);
 
-            // Telegraph Warning Banner
-            Image telegraphBannerBg = CreateEdgeAnchoredPanel(
+            GameObject telegraphBannerGo = CreateEdgeAnchoredPanel(
                 "TelegraphBanner",
                 combatRootRect,
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
-                new Vector2(0f, -208f),
-                new Vector2(960f, 92f),
-                new Color(0.14f, 0.16f, 0.21f, 0.94f)).GetComponent<Image>();
+                new Vector2(0f, -152f),
+                new Vector2(840f, 72f),
+                new Color(0.14f, 0.16f, 0.21f, 0.94f),
+                false);
+            RectTransform telegraphBannerRect = telegraphBannerGo.GetComponent<RectTransform>();
+            Image telegraphBannerBg = telegraphBannerGo.GetComponent<Image>();
             Text telegraphTxt = CreateStretchText(
                 "EnemyStateTelegraphText",
-                telegraphBannerBg.rectTransform,
-                new Vector2(0f, 0.4f),
+                telegraphBannerRect,
+                new Vector2(0f, 0.42f),
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 0.5f),
-                new Vector2(16f, 4f),
-                new Vector2(-16f, -8f),
+                new Vector2(16f, 2f),
+                new Vector2(-16f, -6f),
                 legacyFont,
                 "ENEMY READY",
-                24,
+                21,
                 FontStyle.Bold,
                 TextAnchor.MiddleCenter,
                 Color.white);
             Slider telegraphSlider = CreateStretchSlider(
                 "TelegraphProgressSlider",
-                telegraphBannerBg.rectTransform,
+                telegraphBannerRect,
                 new Vector2(0f, 0f),
                 new Vector2(1f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(24f, 12f),
-                new Vector2(-24f, 30f),
+                new Vector2(20f, 10f),
+                new Vector2(-20f, 24f),
                 0f,
                 1f,
                 false,
                 SliderBgColor,
                 TelegraphFillColor);
 
-            // Combat Event Banner
-            Image combatEventBg = CreateEdgeAnchoredPanel(
+            GameObject combatEventGo = CreateEdgeAnchoredPanel(
                 "CombatEventBanner",
                 combatRootRect,
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
                 new Vector2(0.5f, 1f),
-                new Vector2(0f, -312f),
-                new Vector2(840f, 50f),
-                new Color(0.08f, 0.10f, 0.14f, 0.84f)).GetComponent<Image>();
-            combatEventBg.raycastTarget = false;
-            Text combatEventBannerTxt = CreateLabel("CombatEventBannerText", combatEventBg.rectTransform, legacyFont, string.Empty, 20, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(1f, 0.90f, 0.46f, 1f));
+                new Vector2(0f, -234f),
+                new Vector2(760f, 40f),
+                new Color(0.08f, 0.10f, 0.14f, 0.84f),
+                false);
+            RectTransform combatEventRect = combatEventGo.GetComponent<RectTransform>();
+            Text combatEventBannerTxt = CreateLabel("CombatEventBannerText", combatEventRect, legacyFont, string.Empty, 17, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(1f, 0.90f, 0.46f, 1f));
             StretchFull(combatEventBannerTxt.rectTransform, 12f, 4f);
 
-            // Bottom Combat Buttons
             GameObject combatControlsBar = CreateEdgeAnchoredPanel(
                 "CombatControlsBar",
                 combatRootRect,
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
                 new Vector2(0.5f, 0f),
-                new Vector2(0f, 12f),
-                new Vector2(1120f, 114f),
-                PanelBgColor);
+                new Vector2(0f, 14f),
+                new Vector2(920f, 92f),
+                PanelBgColor,
+                false);
             RectTransform combatControlsRect = combatControlsBar.GetComponent<RectTransform>();
-            CreateStretchText(
+            Text combatHintTxt = CreateStretchText(
                 "CombatInputHint",
                 combatControlsRect,
                 new Vector2(0f, 1f),
                 new Vector2(1f, 1f),
                 new Vector2(0.5f, 1f),
-                new Vector2(20f, -36f),
-                new Vector2(-20f, -8f),
+                new Vector2(16f, -30f),
+                new Vector2(-16f, -6f),
                 legacyFont,
-                "Move: WASD / Arrows   |   Light Attack: J / LMB   |   Heavy Attack: K / RMB   |   Parry / Block: Space / Left Shift",
-                16,
+                "WASD Move | J Light | K Heavy | Space Parry/Block",
+                15,
                 FontStyle.Normal,
                 TextAnchor.MiddleCenter,
                 MutedTextColor);
 
-            List<Button> combatButtons = new List<Button>(3);
-            Button lightBtn = CreateAnchoredButton("Btn_LightAttack", combatControlsRect, 40f, 12f, 320f, 60f, legacyFont, "Light Attack (J)", 20, ButtonActionColor, out _, out _);
-            Button heavyBtn = CreateAnchoredButton("Btn_HeavyAttack", combatControlsRect, 400f, 12f, 320f, 60f, legacyFont, "Heavy Attack (K)", 20, ButtonLureColor, out _, out _);
-            Button parryBtn = CreateAnchoredButton("Btn_ParryBlock", combatControlsRect, 760f, 12f, 320f, 60f, legacyFont, "Parry / Block (Space)", 20, new Color(0.20f, 0.34f, 0.48f, 0.98f), out Image parryImg, out Text parryTxt);
+            Button lightBtn = CreateAnchoredButton("Btn_LightAttack", combatControlsRect, 22f, 10f, 276f, 48f, legacyFont, "Light (J)", 18, ButtonActionColor, out _, out _);
+            Button heavyBtn = CreateAnchoredButton("Btn_HeavyAttack", combatControlsRect, 322f, 10f, 276f, 48f, legacyFont, "Heavy (K)", 18, ButtonLureColor, out _, out _);
+            Button parryBtn = CreateAnchoredButton("Btn_ParryBlock", combatControlsRect, 622f, 10f, 276f, 48f, legacyFont, "Parry / Block (Space)", 18, ButtonParryColor, out Image parryImg, out Text parryTxt);
             MindGame.UI.ParryBlockButtonHandler parryHandler = parryBtn.gameObject.AddComponent<MindGame.UI.ParryBlockButtonHandler>();
             parryHandler.ConfigureReferences(combatHudController);
-            combatButtons.Add(lightBtn);
-            combatButtons.Add(heavyBtn);
-            combatButtons.Add(parryBtn);
+            List<Button> combatButtons = new List<Button>(3) { lightBtn, heavyBtn, parryBtn };
 
-            // 8. Lure Bait Modal View (fullscreen dim + centered 860x500 box)
-            GameObject lureModalRoot = CreateFullscreenPanel("LureBaitModalRoot", canvasRect, new Color(0.02f, 0.03f, 0.05f, 0.78f));
-            RectTransform lureBackdropRect = lureModalRoot.GetComponent<RectTransform>();
-            GameObject lureBox = CreateCenteredPanel("LureModalDialog", lureBackdropRect, 860f, 500f, PanelBgColor);
-            RectTransform lureBoxRect = lureBox.GetComponent<RectTransform>();
-            VerticalLayoutGroup lureVlg = lureBox.AddComponent<VerticalLayoutGroup>();
-            lureVlg.padding = new RectOffset(28, 28, 24, 24);
-            lureVlg.spacing = 16f;
-            lureVlg.childAlignment = TextAnchor.UpperCenter;
-            lureVlg.childControlWidth = true;
-            lureVlg.childControlHeight = false;
-            lureVlg.childForceExpandWidth = true;
-            lureVlg.childForceExpandHeight = false;
-
-            Text lureHeaderTxt = CreateLayoutLabel("LureModalHeader", lureBoxRect, legacyFont, "LURE TO BACKROOM — SELECT INTERROGATION BAIT", 22, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor, 46f);
-
-            List<Button> lureModalButtons = new List<Button>(4);
-            Button[] baitBtns = new Button[3];
-            Text[] baitTexts = new Text[3];
-            for (int i = 0; i < 3; i++)
-            {
-                Button baitBtn = CreateLayoutButton($"Btn_BaitOption_{i}", lureBoxRect, legacyFont, $"Option {i + 1}", 19, ButtonActionColor, 88f, out _, out Text baitTxt);
-                baitTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
-                baitTxt.verticalOverflow = VerticalWrapMode.Truncate;
-                baitBtns[i] = baitBtn;
-                baitTexts[i] = baitTxt;
-                lureModalButtons.Add(baitBtn);
-            }
-
-            Button lureCancelBtn = CreateLayoutButton("Btn_CancelLure", lureBoxRect, legacyFont, "Cancel — Return to Checkpoint", 19, ButtonNeutralColor, 54f, out _, out _);
-            lureModalButtons.Add(lureCancelBtn);
-
-            // 9. End-State Overlay View (fullscreen dim + centered 760x470 card)
+            // 11. EndStateOverlayRoot (fullscreen dim + centered 740x440 card, hidden by default)
             GameObject endOverlayRoot = CreateFullscreenPanel("EndStateOverlayRoot", canvasRect, new Color(0.02f, 0.02f, 0.04f, 0.86f));
             RectTransform endBackdropRect = endOverlayRoot.GetComponent<RectTransform>();
-            GameObject endCard = CreateCenteredPanel("EndStateCard", endBackdropRect, 760f, 470f, PanelBgColor);
+            GameObject endCard = CreateCenteredPanel("EndStateCard", endBackdropRect, 740f, 510f, PanelBgColor);
             RectTransform endCardRect = endCard.GetComponent<RectTransform>();
             VerticalLayoutGroup endVlg = endCard.AddComponent<VerticalLayoutGroup>();
-            endVlg.padding = new RectOffset(28, 28, 26, 26);
-            endVlg.spacing = 18f;
+            endVlg.padding = new RectOffset(24, 24, 24, 24);
+            endVlg.spacing = 14f;
             endVlg.childAlignment = TextAnchor.UpperCenter;
             endVlg.childControlWidth = true;
             endVlg.childControlHeight = false;
             endVlg.childForceExpandWidth = true;
             endVlg.childForceExpandHeight = false;
 
-            Image endHeaderBanner = CreateLayoutImage("EndHeaderBanner", endCardRect, new Color(0.14f, 0.56f, 0.28f, 0.98f), 76f);
-            Text endHeaderTxt = CreateLabel("EndHeaderText", endHeaderBanner.rectTransform, legacyFont, "WIN — MISSION ACCOMPLISHED", 30, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
+            Image endHeaderBanner = CreateLayoutImage("EndHeaderBanner", endCardRect, new Color(0.14f, 0.56f, 0.28f, 0.98f), 72f);
+            Text endHeaderTxt = CreateLabel("EndHeaderText", endHeaderBanner.rectTransform, legacyFont, "WIN — MISSION ACCOMPLISHED", 28, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
             StretchFull(endHeaderTxt.rectTransform, 12f, 6f);
 
-            Text endReasonTxt = CreateLayoutLabel("EndReasonText", endCardRect, legacyFont, "Reason: AllThreatsNeutralized", 22, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.98f, 0.88f, 0.52f, 1f), 40f);
-            Text endDetailTxt = CreateLayoutLabel("EndDetailText", endCardRect, legacyFont, "Detail explanation.", 20, FontStyle.Normal, TextAnchor.MiddleCenter, BodyTextColor, 114f);
+            Text endReasonTxt = CreateLayoutLabel("EndReasonText", endCardRect, legacyFont, "Reason: AllThreatsNeutralized", 21, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.98f, 0.88f, 0.52f, 1f), 38f);
+            Text endDetailTxt = CreateLayoutLabel("EndDetailText", endCardRect, legacyFont, "Detail explanation.", 19, FontStyle.Normal, TextAnchor.MiddleCenter, BodyTextColor, 108f);
             endDetailTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
             endDetailTxt.verticalOverflow = VerticalWrapMode.Truncate;
 
-            Text endCountersTxt = CreateLayoutLabel("EndCountersText", endCardRect, legacyFont, "Civilians Approved: 0   |   Spies Neutralized: 0", 21, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor, 44f);
-            Button restartBtn = CreateLayoutButton("Btn_RestartPrototype", endCardRect, legacyFont, "Restart Prototype", 23, ButtonActionColor, 66f, out _, out _);
+            Text endCountersTxt = CreateLayoutLabel("EndCountersText", endCardRect, legacyFont, "Spies Neutralized: 0 / 1   |   Intel Collected: 0", 20, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor, 40f);
+            Button restartBtn = CreateLayoutButton("Btn_RestartPrototype", endCardRect, legacyFont, "RESTART OPERATION", 18, ButtonActionColor, 50f, out _, out _);
+            Button endSelectChapter=CreateLayoutButton("Btn_EndSelectChapter",endCardRect,legacyFont,"SELECT CHAPTER",17,ButtonNeutralColor,46f,out _,out _);
+            Button endMainMenu=CreateLayoutButton("Btn_EndMainMenu",endCardRect,legacyFont,"MAIN MENU",17,ButtonNeutralColor,46f,out _,out _);
+            List<Button> endButtons = new List<Button>(3) { restartBtn, endSelectChapter, endMainMenu };
 
-            List<Button> endButtons = new List<Button>(1) { restartBtn };
+            // v3 campaign screens; roots are event-driven and remain hidden outside their phase.
+            GameObject menuRoot = CreateFullscreenPanel("MainMenuRoot", canvasRect, new Color(0.01f, 0.02f, 0.035f, 0.78f));
+            RectTransform menuRect = menuRoot.GetComponent<RectTransform>();
+            GameObject menuArtGo=new GameObject("TitleKeyArt",typeof(RectTransform));menuArtGo.transform.SetParent(menuRect,false);RectTransform menuArtRect=menuArtGo.GetComponent<RectTransform>();menuArtRect.anchorMin=new Vector2(.52f,0f);menuArtRect.anchorMax=Vector2.one;menuArtRect.offsetMin=Vector2.zero;menuArtRect.offsetMax=Vector2.zero;RawImage menuArt=menuArtGo.AddComponent<RawImage>();menuArt.raycastTarget=false;
+            GameObject menuPanel = CreateEdgeAnchoredPanel("MainMenuObsidianPanel", menuRect, Vector2.zero, new Vector2(0.52f, 1f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, new Color(0.025f, 0.035f, 0.05f, 0.96f), false);
+            RectTransform menuPanelRect = menuPanel.GetComponent<RectTransform>();
+            List<RectTransform> menuControls=new List<RectTransform>(7);
+            Text menuTitle = CreateStretchText("MainMenuTitle", menuPanelRect, new Vector2(0.09f, 0.70f), new Vector2(0.92f, 0.88f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "MIND GAME", 56, FontStyle.Bold, TextAnchor.MiddleLeft, HeaderTextColor);
+            Text menuSubtitle = CreateStretchText("MainMenuSubtitle", menuPanelRect, new Vector2(0.09f, 0.62f), new Vector2(0.94f, 0.68f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "SECTOR 9 · COLD WAR COUNTER-INTELLIGENCE", 18, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.78f, 0.62f, 0.30f, 1f));
+            Image menuDivider=CreateStretchPanel("MainMenuBrassDivider",menuPanelRect,new Vector2(.09f,.688f),new Vector2(.52f,.691f),new Vector2(0f,.5f),Vector2.zero,Vector2.zero,new Color(.78f,.62f,.30f,1f),false).GetComponent<Image>();
+            Button menuResume = CreateAnchoredButton("Btn_ResumeOperation", menuPanelRect, 96f, 420f, 420f, 54f, legacyFont, "RESUME OPERATION", 18, ButtonNeutralColor, out _, out _);
+            Button menuStart = CreateAnchoredButton("Btn_StartOperation", menuPanelRect, 96f, 350f, 420f, 54f, legacyFont, "START OPERATION", 18, ButtonActionColor, out _, out _);
+            Button menuChapters = CreateAnchoredButton("Btn_SelectChapter", menuPanelRect, 96f, 280f, 420f, 54f, legacyFont, "SELECT CHAPTER", 18, ButtonNeutralColor, out _, out _);
+            Button menuQuit = CreateAnchoredButton("Btn_Quit", menuPanelRect, 96f, 210f, 420f, 54f, legacyFont, "QUIT", 18, ButtonNeutralColor, out _, out _);
+            menuControls.Add(menuTitle.rectTransform);menuControls.Add(menuSubtitle.rectTransform);menuControls.Add(menuDivider.rectTransform);menuControls.Add(menuResume.GetComponent<RectTransform>());menuControls.Add(menuStart.GetComponent<RectTransform>());menuControls.Add(menuChapters.GetComponent<RectTransform>());menuControls.Add(menuQuit.GetComponent<RectTransform>());
+            mainMenuView.ConfigureReferences(menuRoot, menuTitle, menuSubtitle, menuResume, menuStart, menuChapters, menuQuit, menuArt);
 
-            // 10. Wire every MindGame.UI controller
-            hudController.ConfigureReferences(
-                queueConfig,
-                topBarGo,
-                zoneBg,
-                zoneTxt,
-                npcQueueAndNameTxt,
-                npcCoverTxt,
-                suspSlider,
-                suspValueTxt,
-                trustSlider,
-                trustValueTxt,
-                attentionBg,
-                attentionTxt,
-                checkpointPanelGo,
-                heldItemTxt,
+            GameObject chapterRoot = CreateFullscreenPanel("ChapterSelectRoot", canvasRect, new Color(0.01f, 0.02f, 0.035f, 0.90f));
+            RectTransform chapterRect = chapterRoot.GetComponent<RectTransform>();
+            Text chapterHeading = CreateStretchText("ChapterSelectHeading", chapterRect, new Vector2(0.08f, 0.83f), new Vector2(0.92f, 0.93f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.zero, legacyFont, "CASE FILES  /  SECTOR 9", 32, FontStyle.Bold, TextAnchor.MiddleLeft, HeaderTextColor);
+            List<RectTransform> chapterCards=new List<RectTransform>(3);List<RectTransform> chapterControls=new List<RectTransform>(3){chapterHeading.rectTransform};List<RectTransform> chapterTextRects=new List<RectTransform>(3);List<RectTransform> chapterBannerRects=new List<RectTransform>(3);
+            Text[] chapterTexts = new Text[3]; Button[] chapterButtons = new Button[3]; RawImage[] chapterBanners=new RawImage[3];
+            for (int i=0;i<3;i++)
+            {
+                GameObject card=CreateEdgeAnchoredPanel("ChapterDossier_"+(i+1),chapterRect,new Vector2(.05f+i*.31f,.5f),new Vector2(.33f+i*.31f,.5f),new Vector2(0f,.5f),Vector2.zero,new Vector2(0f,360f),new Color(0.025f,0.035f,0.05f,0.97f),true);
+                RectTransform cr=card.GetComponent<RectTransform>();chapterCards.Add(cr);
+                GameObject bannerGo=new GameObject("ChapterBanner_"+(i+1),typeof(RectTransform));bannerGo.transform.SetParent(cr,false);RectTransform br=bannerGo.GetComponent<RectTransform>();br.anchorMin=new Vector2(.04f,.55f);br.anchorMax=new Vector2(.96f,.94f);br.offsetMin=br.offsetMax=Vector2.zero;chapterBannerRects.Add(br);
+                chapterBanners[i]=bannerGo.AddComponent<RawImage>();chapterBanners[i].raycastTarget=false;
+                chapterTexts[i]=CreateStretchText("ChapterDossierText_"+(i+1),cr,new Vector2(0.06f,0.08f),new Vector2(0.94f,0.53f),new Vector2(0.5f,0.5f),Vector2.zero,Vector2.zero,legacyFont,string.Empty,19,FontStyle.Normal,TextAnchor.UpperLeft,BodyTextColor);chapterTextRects.Add(chapterTexts[i].rectTransform);chapterTexts[i].supportRichText=true;
+                chapterButtons[i]=card.AddComponent<Button>();chapterButtons[i].targetGraphic=card.GetComponent<Image>();
+            }
+            Button chapterLaunch=CreateAnchoredButton("Btn_LaunchOperation",chapterRect,770f,90f,360f,56f,legacyFont,"LAUNCH OPERATION",18,ButtonActionColor,out _,out _);
+            Button chapterBack=CreateAnchoredButton("Btn_BackToMenu",chapterRect,170f,90f,300f,56f,legacyFont,"BACK",18,ButtonNeutralColor,out _,out _);
+            chapterControls.Add(chapterLaunch.GetComponent<RectTransform>());chapterControls.Add(chapterBack.GetComponent<RectTransform>());
+            chapterSelectView.ConfigureReferences(chapterRoot,chapterTexts,chapterButtons,chapterLaunch,chapterBack,chapterBanners);
+
+            GameObject cutsceneRoot=CreateFullscreenPanel("IntroCutsceneRoot",canvasRect,new Color(0.005f,0.01f,0.02f,0.22f)); RectTransform cutRect=cutsceneRoot.GetComponent<RectTransform>();
+            CreateEdgeAnchoredPanel("CinematicLetterboxTop",cutRect,new Vector2(0f,1f),Vector2.one,new Vector2(0.5f,1f),Vector2.zero,new Vector2(0f,110f),Color.black,false);
+            CreateEdgeAnchoredPanel("CinematicLetterboxBottom",cutRect,Vector2.zero,new Vector2(1f,0f),new Vector2(0.5f,0f),Vector2.zero,new Vector2(0f,110f),Color.black,false);
+            GameObject cinematicCard=CreateEdgeAnchoredPanel("CutsceneNarrationCard",cutRect,new Vector2(0.08f,0f),new Vector2(0.92f,0f),new Vector2(0.5f,0f),new Vector2(0f,130f),new Vector2(0f,210f),new Color(0.02f,0.03f,0.045f,0.84f),false); RectTransform cineRect=cinematicCard.GetComponent<RectTransform>();
+            GameObject cutArtGo=new GameObject("CutsceneKeyframeArt",typeof(RectTransform)); cutArtGo.transform.SetParent(cutRect,false); StretchFull(cutArtGo.GetComponent<RectTransform>(),0f,110f); RawImage cutArt=cutArtGo.AddComponent<RawImage>(); cutArt.color=Color.white; cutArt.raycastTarget=false;
+            Text cutStamp=CreateStretchText("CutsceneLocationStamp",cutRect,new Vector2(0.08f,0.82f),new Vector2(0.92f,0.90f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"SECTOR 9 · EAST DISTRICT SQUARE · 21:40",18,FontStyle.Bold,TextAnchor.MiddleLeft,HeaderTextColor);
+            Text cutNarration=CreateStretchText("CutsceneNarration",cineRect,new Vector2(0.05f,0.40f),new Vector2(0.95f,0.88f),new Vector2(0.5f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"",24,FontStyle.Normal,TextAnchor.MiddleLeft,BodyTextColor);
+            Text cutPips=CreateStretchText("CutsceneProgressPips",cineRect,new Vector2(0.05f,0.16f),new Vector2(0.25f,0.36f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,legacyFont,"◇ ◇ ◇ ◇",18,FontStyle.Bold,TextAnchor.MiddleLeft,new Color(0.78f,0.62f,0.30f,1f));
+            Button cutContinue=CreateAnchoredButton("Btn_CutsceneContinue",cineRect,620f,18f,270f,48f,legacyFont,"[SPACE / CLICK] CONTINUE",15,ButtonActionColor,out _,out _);
+            Button cutSkip=CreateAnchoredButton("Btn_CutsceneSkip",cineRect,900f,18f,170f,48f,legacyFont,"[ESC] SKIP",15,ButtonNeutralColor,out _,out _);
+            List<RectTransform> introControls=new List<RectTransform>(5){cutStamp.rectTransform,cutNarration.rectTransform,cutPips.rectTransform,cutContinue.GetComponent<RectTransform>(),cutSkip.GetComponent<RectTransform>()};
+            introCutsceneView.ConfigureReferences(cutsceneRoot,cutStamp,cutNarration,cutPips,cutArt,cutContinue,cutSkip);
+
+            menuRoot.SetActive(false); chapterRoot.SetActive(false); cutsceneRoot.SetActive(false);
+
+            // 12. Wire all v2 UI controllers (0 null serialized references)
+            townHudController.ConfigureReferences(
+                missionBriefGo,
+                missionObjectiveTxt,
+                controlsLegendTxt,
+                heldPropChipGo,
+                heldPropAccentImg,
+                heldPropTxt,
+                worldPromptGo,
+                worldPromptBg,
+                primaryPromptTxt,
+                secondaryPromptTxt,
+                whisperRootGo,
+                whisperGroup,
+                whisperBg,
+                whisperSpeakerTxt,
+                whisperBodyTxt);
+            townHudController.ConfigureCrouchIndicator(crouchIndicatorTxt.gameObject,heldPropIcon);
+
+            dialogueView.ConfigureReferences(
+                dialogueRootGo,
+                dialogueSpeakerTxt,
+                dialogueCoverTxt,
+                dialogueLineTxt,
+                normalActionsGo,
+                observeTalkBtn,
                 giveHeldBtn,
-                coffeeBtn,
-                cigaretteBtn,
-                newspaperBtn,
-                steal1Btn,
-                steal1Txt,
-                steal1Img,
-                steal2Btn,
-                steal2Txt,
-                steal2Img,
-                steal3Btn,
-                steal3Txt,
-                steal3Img,
-                approveBtn,
-                lureBtn,
-                attackPublicBtn);
-
-            logPanelController.ConfigureReferences(
-                logPanelGo,
-                scrollRect,
-                contentRect,
-                emptyHintGo,
-                rowObjects,
-                rowBackgrounds,
-                rowTexts);
-
-            lureModalController.ConfigureReferences(
-                lureModalRoot,
-                lureHeaderTxt,
+                giveHeldTxt,
+                lureToAlleyBtn,
+                leaveDialogueBtn,
+                lureBaitsGo,
                 baitBtns,
-                baitTexts,
-                lureCancelBtn);
+                baitTxts,
+                lureBackBtn);
+            dialogueView.ConfigurePortrait(residentPortrait);
+
+            intelNotesView.ConfigureReferences(
+                intelRootGo,
+                intelHeaderTxt,
+                intelCloseBtn,
+                intelScrollRect,
+                intelContentRect,
+                intelEmptyHintGo,
+                intelRowObjects,
+                intelRowBackgrounds,
+                intelRowTexts,
+                residentRosterTxt);
 
             combatHudController.ConfigureReferences(
                 combatRootGo,
@@ -775,14 +932,15 @@ namespace MindGame.Editor
                 telegraphTxt,
                 telegraphSlider,
                 combatEventBannerTxt,
-                buffBadgeBg.gameObject,
+                buffBadgeGo,
                 buffTxt,
                 lightBtn,
                 heavyBtn,
                 parryBtn,
                 parryTxt,
                 parryImg,
-                parryHandler);
+                parryHandler,
+                combatHintTxt);
 
             endOverlayController.ConfigureReferences(
                 endOverlayRoot,
@@ -791,7 +949,9 @@ namespace MindGame.Editor
                 endReasonTxt,
                 endDetailTxt,
                 endCountersTxt,
-                restartBtn);
+                restartBtn,
+                endSelectChapter,
+                endMainMenu);
 
             SetLayerRecursively(canvasGo, uiLayer);
 
@@ -804,40 +964,67 @@ namespace MindGame.Editor
             }
 
             LayoutRebuilder.ForceRebuildLayoutImmediate(canvasRect);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(topBarRect);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(checkpointRect);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(logPanelRect);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(dialogueRootRect);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(normalActionsRect);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(lureBaitsRect);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(intelCardRect);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(intelContentRect);
             LayoutRebuilder.ForceRebuildLayoutImmediate(combatRootRect);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(lureBoxRect);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(combatControlsRect);
             LayoutRebuilder.ForceRebuildLayoutImmediate(endCardRect);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
+
+            // Apply initial default visibility states (Ultra-Minimal Town Exploration default)
+            missionBriefGo.SetActive(true);
+            heldPropChipGo.SetActive(false);
+            worldPromptGo.SetActive(false);
+            whisperRootGo.SetActive(false);
+            lureBaitsGo.SetActive(false);
+            dialogueRootGo.SetActive(false);
+            intelRootGo.SetActive(false);
+            buffBadgeGo.SetActive(false);
+            combatRootGo.SetActive(false);
+            endOverlayRoot.SetActive(false);
 
             RunUIAudit(
                 activeScene,
                 legacyFont,
+                scaler,
+                canvasRect,
                 eventSystem,
-                topBarRect,
-                checkpointRect,
-                logPanelRect,
+                missionBriefRect,
+                heldPropChipRect,
+                worldPromptRect,
+                whisperRootRect,
+                dialogueRootRect,
+                intelCardRect,
                 combatRootRect,
-                checkpointButtons,
+                playerHpBoxRect,
+                enemyHpBoxRect,
+                buffBadgeRect,
+                telegraphBannerRect,
+                combatEventRect,
+                combatControlsRect,
+                endCardRect,
+                normalDialogueButtons,
+                lureDialogueButtons,
                 combatButtons,
-                lureModalButtons,
-                endButtons);
-
-            // Set initial default panel visibility for clean start state
-            buffBadgeBg.gameObject.SetActive(false);
-            combatRootGo.SetActive(false);
-            lureModalRoot.SetActive(false);
-            endOverlayRoot.SetActive(false);
+                endButtons,
+                intelControls,
+                menuControls,
+                chapterCards,
+                chapterControls,
+                chapterTextRects,
+                chapterBannerRects,
+                introControls);
 
             EditorUtility.SetDirty(audioService);
             EditorUtility.SetDirty(eventSystem);
-            EditorUtility.SetDirty(hudController);
-            EditorUtility.SetDirty(logPanelController);
-            EditorUtility.SetDirty(lureModalController);
+            EditorUtility.SetDirty(townHudController);
+            EditorUtility.SetDirty(dialogueView);
+            EditorUtility.SetDirty(intelNotesView);
             EditorUtility.SetDirty(combatHudController);
             EditorUtility.SetDirty(endOverlayController);
+            EditorUtility.SetDirty(mainMenuView); EditorUtility.SetDirty(chapterSelectView); EditorUtility.SetDirty(introCutsceneView);
             EditorUtility.SetDirty(parryHandler);
 
             EditorSceneManager.MarkSceneDirty(activeScene);
@@ -1004,7 +1191,8 @@ namespace MindGame.Editor
             Vector2 pivot,
             Vector2 offsetMin,
             Vector2 offsetMax,
-            Color color)
+            Color color,
+            bool raycastTarget)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -1016,9 +1204,11 @@ namespace MindGame.Editor
             rt.offsetMax = offsetMax;
 
             Image img = go.AddComponent<Image>();
-            img.sprite = null;
+            img.sprite = cachedFrameSprite;
+            if (img.sprite != null) { img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1f; }
             img.material = null;
             img.color = color;
+            img.raycastTarget = raycastTarget;
             return go;
         }
 
@@ -1030,7 +1220,8 @@ namespace MindGame.Editor
             Vector2 pivot,
             Vector2 anchoredPosition,
             Vector2 sizeDelta,
-            Color color)
+            Color color,
+            bool raycastTarget)
         {
             GameObject go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -1042,33 +1233,12 @@ namespace MindGame.Editor
             rt.sizeDelta = sizeDelta;
 
             Image img = go.AddComponent<Image>();
-            img.sprite = null;
+            img.sprite = cachedFrameSprite;
+            if (img.sprite != null) { img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1f; }
             img.material = null;
             img.color = color;
+            img.raycastTarget = raycastTarget;
             return go;
-        }
-
-        private static Image CreateLayoutChildPanel(
-            string name,
-            RectTransform parent,
-            Color color,
-            float minWidth,
-            float preferredWidth,
-            float flexibleWidth)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-
-            Image img = go.AddComponent<Image>();
-            img.sprite = null;
-            img.material = null;
-            img.color = color;
-
-            LayoutElement le = go.AddComponent<LayoutElement>();
-            le.minWidth = minWidth;
-            le.preferredWidth = preferredWidth;
-            le.flexibleWidth = flexibleWidth;
-            return img;
         }
 
         private static GameObject CreateFullscreenPanel(string name, RectTransform parent, Color color)
@@ -1228,6 +1398,33 @@ namespace MindGame.Editor
             return ConfigureButton(go, font, label, fontSize, bgColor, out bgImage, out labelText);
         }
 
+        private static Button CreateEdgeAnchoredButton(
+            string name,
+            RectTransform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 pivot,
+            Vector2 anchoredPosition,
+            Vector2 sizeDelta,
+            Font font,
+            string label,
+            int fontSize,
+            Color bgColor,
+            out Image bgImage,
+            out Text labelText)
+        {
+            GameObject go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = anchoredPosition;
+            rt.sizeDelta = sizeDelta;
+
+            return ConfigureButton(go, font, label, fontSize, bgColor, out bgImage, out labelText);
+        }
+
         private static Button ConfigureButton(
             GameObject go,
             Font font,
@@ -1339,15 +1536,34 @@ namespace MindGame.Editor
         private static void RunUIAudit(
             Scene scene,
             Font legacyFont,
+            CanvasScaler scaler,
+            RectTransform canvasRect,
             EventSystem eventSystem,
-            RectTransform topBarRect,
-            RectTransform checkpointRect,
-            RectTransform logPanelRect,
+            RectTransform missionBriefRect,
+            RectTransform heldPropChipRect,
+            RectTransform worldPromptRect,
+            RectTransform whisperRootRect,
+            RectTransform dialogueRootRect,
+            RectTransform intelCardRect,
             RectTransform combatRootRect,
-            List<Button> checkpointButtons,
+            RectTransform playerHpBoxRect,
+            RectTransform enemyHpBoxRect,
+            RectTransform buffBadgeRect,
+            RectTransform telegraphBannerRect,
+            RectTransform combatEventRect,
+            RectTransform combatControlsRect,
+            RectTransform endCardRect,
+            List<Button> normalDialogueButtons,
+            List<Button> lureDialogueButtons,
             List<Button> combatButtons,
-            List<Button> lureButtons,
-            List<Button> endButtons)
+            List<Button> endButtons,
+            List<RectTransform> intelControls,
+            List<RectTransform> menuControls,
+            List<RectTransform> chapterCards,
+            List<RectTransform> chapterControls,
+            List<RectTransform> chapterTextRects,
+            List<RectTransform> chapterBannerRects,
+            List<RectTransform> introControls)
         {
             int missingScripts = 0;
             int nullRefs = 0;
@@ -1355,6 +1571,8 @@ namespace MindGame.Editor
             int tmpComponents = 0;
             int textCount = 0;
             int overlapErrors = 0;
+            int clipErrors = 0;
+            bool hasMenu=false, hasChapter=false, hasCutscene=false, hasMinimal=false, hasDialogue=false, hasIntel=false, hasCombat=false, hasEnd=false;
 
             List<GameObject> allObjects = new List<GameObject>(256);
             GameObject[] roots = scene.GetRootGameObjects();
@@ -1367,6 +1585,14 @@ namespace MindGame.Editor
             {
                 GameObject go = allObjects[i];
                 missingScripts += GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(go);
+                if(go.GetComponent<MindGame.UI.MainMenuView>()!=null)hasMenu=true;
+                if(go.GetComponent<MindGame.UI.ChapterSelectView>()!=null)hasChapter=true;
+                if(go.GetComponent<MindGame.UI.IntroCutsceneView>()!=null)hasCutscene=true;
+                if(go.GetComponent<MindGame.UI.MinimalTownHudController>()!=null)hasMinimal=true;
+                if(go.GetComponent<MindGame.UI.DialogueInteractionView>()!=null)hasDialogue=true;
+                if(go.GetComponent<MindGame.UI.IntelNotesOverlayView>()!=null)hasIntel=true;
+                if(go.GetComponent<MindGame.UI.CombatHUDView>()!=null)hasCombat=true;
+                if(go.GetComponent<MindGame.UI.EndStateOverlayView>()!=null)hasEnd=true;
 
                 Text txt = go.GetComponent<Text>();
                 if (txt != null)
@@ -1419,27 +1645,189 @@ namespace MindGame.Editor
                 throw new InvalidOperationException("[UISceneBuilder] EventSystem is missing InputSystemUIInputModule.");
             }
 
-            overlapErrors += CheckRectOverlaps("CheckpointButtons", checkpointButtons);
+            InputSystemUIInputModule uiModule = eventSystem.GetComponent<InputSystemUIInputModule>();
+            if (uiModule.actionsAsset == null)
+            {
+                throw new InvalidOperationException("[UISceneBuilder] InputSystemUIInputModule.actionsAsset is null.");
+            }
+
+            // Button group overlap audit on reference 1920x1080 canvas
+            overlapErrors += CheckRectOverlaps("NormalDialogueButtons", normalDialogueButtons);
+            overlapErrors += CheckRectOverlaps("LureDialogueButtons", lureDialogueButtons);
             overlapErrors += CheckRectOverlaps("CombatButtons", combatButtons);
-            overlapErrors += CheckRectOverlaps("LureButtons", lureButtons);
             overlapErrors += CheckRectOverlaps("EndButtons", endButtons);
 
-            overlapErrors += CheckPairOverlap("TopBar vs CheckpointPanel", topBarRect, checkpointRect);
-            overlapErrors += CheckPairOverlap("TopBar vs MindReadLog", topBarRect, logPanelRect);
-            overlapErrors += CheckPairOverlap("TopBar vs CombatHud", topBarRect, combatRootRect);
-            overlapErrors += CheckPairOverlap("CheckpointPanel vs MindReadLog", checkpointRect, logPanelRect);
-            overlapErrors += CheckPairOverlap("CombatHud vs MindReadLog", combatRootRect, logPanelRect);
+            // Multi-resolution clipping & pairwise overlap audit across 1920x1080, 1920x1200, 1280x960, 2560x1080
+            for (int r = 0; r < AuditResolutions.Length; r++)
+            {
+                Vector2Int res = AuditResolutions[r];
+                ComputeLogicalCanvasSize(scaler, res.x, res.y, out float canvasW, out float canvasH);
+                AuditRectGroup("MainMenu controls",menuControls,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditRectGroup("Chapter cards",chapterCards,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditRectGroup("Chapter controls",chapterControls,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditRectGroup("Chapter card text",chapterTextRects,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditRectGroup("Chapter banners",chapterBannerRects,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditRectGroup("Intro cutscene controls",introControls,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditRectGroup("Intel dossier controls",intelControls,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditButtonGroup("Dialogue action buttons",normalDialogueButtons,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditButtonGroup("Lure choice buttons",lureDialogueButtons,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditButtonGroup("Combat buttons",combatButtons,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditButtonGroup("End-state buttons",endButtons,res,canvasW,canvasH,ref overlapErrors,ref clipErrors);
+                AuditCrossGroup("Chapter cards",chapterCards,"Chapter controls",chapterControls,res,canvasW,canvasH,ref overlapErrors);
+                AuditCrossGroup("Chapter text",chapterTextRects,"Chapter banners",chapterBannerRects,res,canvasW,canvasH,ref overlapErrors);
+
+                Rect briefRect = ComputeLogicalPanelRect(missionBriefRect, canvasW, canvasH);
+                Rect chipRect = ComputeLogicalPanelRect(heldPropChipRect, canvasW, canvasH);
+                Rect promptRect = ComputeLogicalPanelRect(worldPromptRect, canvasW, canvasH);
+                Rect whisperRect = ComputeLogicalPanelRect(whisperRootRect, canvasW, canvasH);
+                Rect dlgRect = ComputeLogicalPanelRect(dialogueRootRect, canvasW, canvasH);
+                Rect intelRect = ComputeLogicalPanelRect(intelCardRect, canvasW, canvasH);
+                Rect combatSafeRect = ComputeLogicalPanelRect(combatRootRect, canvasW, canvasH);
+                Rect endRect = ComputeLogicalPanelRect(endCardRect, canvasW, canvasH);
+
+                Rect[] topLevelRects =
+                {
+                    briefRect,
+                    chipRect,
+                    promptRect,
+                    whisperRect,
+                    dlgRect,
+                    intelRect,
+                    combatSafeRect,
+                    endRect
+                };
+                string[] topLevelNames =
+                {
+                    "MissionBriefBar",
+                    "HeldPropChip",
+                    "WorldPromptPill",
+                    "WhisperSubtitleBar",
+                    "DialogueInteractionRoot",
+                    "IntelNotesCard",
+                    "CombatHudRoot",
+                    "EndStateCard"
+                };
+
+                for (int p = 0; p < topLevelRects.Length; p++)
+                {
+                    if (IsRectClipped(topLevelRects[p], canvasW, canvasH))
+                    {
+                        clipErrors++;
+                        Debug.LogError($"[UISceneBuilder] Clipping on {res.x}x{res.y} (canvas {canvasW:F1}x{canvasH:F1}): {topLevelNames[p]} rect={topLevelRects[p]}");
+                    }
+                }
+
+                // Pairwise overlap among Town exploration HUD panels
+                overlapErrors += CheckLogicalPairOverlap(res, "MissionBriefBar", briefRect, "HeldPropChip", chipRect);
+                overlapErrors += CheckLogicalPairOverlap(res, "MissionBriefBar", briefRect, "WorldPromptPill", promptRect);
+                overlapErrors += CheckLogicalPairOverlap(res, "MissionBriefBar", briefRect, "WhisperSubtitleBar", whisperRect);
+                overlapErrors += CheckLogicalPairOverlap(res, "HeldPropChip", chipRect, "WorldPromptPill", promptRect);
+                overlapErrors += CheckLogicalPairOverlap(res, "HeldPropChip", chipRect, "WhisperSubtitleBar", whisperRect);
+                overlapErrors += CheckLogicalPairOverlap(res, "WorldPromptPill", promptRect, "WhisperSubtitleBar", whisperRect);
+
+                // Dialogue strip vs persistent/semi-persistent Town HUD panels
+                overlapErrors += CheckLogicalPairOverlap(res, "MissionBriefBar", briefRect, "DialogueInteractionRoot", dlgRect);
+                overlapErrors += CheckLogicalPairOverlap(res, "HeldPropChip", chipRect, "DialogueInteractionRoot", dlgRect);
+
+                // Combat sub-panels inside CombatHudRoot
+                Rect pHpRect = ComputeChildRectInCanvas(playerHpBoxRect, combatSafeRect);
+                Rect eHpRect = ComputeChildRectInCanvas(enemyHpBoxRect, combatSafeRect);
+                Rect bBadgeRect = ComputeChildRectInCanvas(buffBadgeRect, combatSafeRect);
+                Rect teleRect = ComputeChildRectInCanvas(telegraphBannerRect, combatSafeRect);
+                Rect evtRect = ComputeChildRectInCanvas(combatEventRect, combatSafeRect);
+                Rect ctrlRect = ComputeChildRectInCanvas(combatControlsRect, combatSafeRect);
+
+                Rect[] combatSubRects = { pHpRect, eHpRect, bBadgeRect, teleRect, evtRect, ctrlRect };
+                string[] combatSubNames =
+                {
+                    "PlayerHpBox",
+                    "EnemyHpBox",
+                    "MindReadBuffBadge",
+                    "TelegraphBanner",
+                    "CombatEventBanner",
+                    "CombatControlsBar"
+                };
+
+                for (int c = 0; c < combatSubRects.Length; c++)
+                {
+                    if (IsRectClipped(combatSubRects[c], canvasW, canvasH))
+                    {
+                        clipErrors++;
+                        Debug.LogError($"[UISceneBuilder] Combat sub-panel clipped on {res.x}x{res.y}: {combatSubNames[c]} rect={combatSubRects[c]}");
+                    }
+
+                    for (int c2 = c + 1; c2 < combatSubRects.Length; c2++)
+                    {
+                        overlapErrors += CheckLogicalPairOverlap(res, combatSubNames[c], combatSubRects[c], combatSubNames[c2], combatSubRects[c2]);
+                    }
+                }
+            }
+
+            // Default TownExploration visibility & <10% screen coverage verification
+            if (!missionBriefRect.gameObject.activeSelf ||
+                heldPropChipRect.gameObject.activeSelf ||
+                worldPromptRect.gameObject.activeSelf ||
+                whisperRootRect.gameObject.activeSelf ||
+                dialogueRootRect.gameObject.activeSelf ||
+                intelCardRect.transform.parent.gameObject.activeSelf ||
+                combatRootRect.gameObject.activeSelf ||
+                endCardRect.transform.parent.gameObject.activeSelf)
+            {
+                throw new InvalidOperationException("[UISceneBuilder] Default TownExploration UI visibility state violated.");
+            }
+
+            float activeUiArea = 0f;
+            for (int i = 0; i < canvasRect.childCount; i++)
+            {
+                Transform child = canvasRect.GetChild(i);
+                if (child == null || !child.gameObject.activeSelf)
+                {
+                    continue;
+                }
+
+                RectTransform childRt = child.GetComponent<RectTransform>();
+                if (childRt == null)
+                {
+                    continue;
+                }
+
+                Rect r = ComputeLogicalPanelRect(childRt, 1920f, 1080f);
+                float xMin = Mathf.Clamp(r.xMin, 0f, 1920f);
+                float xMax = Mathf.Clamp(r.xMax, 0f, 1920f);
+                float yMin = Mathf.Clamp(r.yMin, 0f, 1080f);
+                float yMax = Mathf.Clamp(r.yMax, 0f, 1080f);
+                if (xMax > xMin && yMax > yMin)
+                {
+                    activeUiArea += (xMax - xMin) * (yMax - yMin);
+                }
+            }
+
+            float totalScreenArea = 1920f * 1080f;
+            float coverageFraction = activeUiArea / totalScreenArea;
+            float coveragePercent = coverageFraction * 100f;
 
             Debug.Log(
-                $"[UISceneBuilder] Audit: textCount={textCount}, invalidFonts={invalidFonts}, tmpComponents={tmpComponents}, " +
-                $"missingScripts={missingScripts}, nullRefs={nullRefs}, overlapErrors={overlapErrors}");
+                $"[UISceneBuilder] Audit: defaultCoverage={coveragePercent:F2}% (<10%), textCount={textCount}, " +
+                $"invalidFonts={invalidFonts}, tmpComponents={tmpComponents}, missingScripts={missingScripts}, " +
+                $"nullRefs={nullRefs}, overlapErrors={overlapErrors}, clipErrors={clipErrors}");
 
-            if (missingScripts > 0 || nullRefs > 0 || invalidFonts > 0 || tmpComponents > 0 || overlapErrors > 0)
+            if (missingScripts > 0 ||
+                nullRefs > 0 ||
+                invalidFonts > 0 ||
+                tmpComponents > 0 ||
+                overlapErrors > 0 ||
+                clipErrors > 0 ||
+                coverageFraction >= MaxDefaultUiCoverageFraction)
             {
                 throw new InvalidOperationException(
-                    $"[UISceneBuilder] UI audit failed: missingScripts={missingScripts}, nullRefs={nullRefs}, " +
-                    $"invalidFonts={invalidFonts}, tmpComponents={tmpComponents}, overlapErrors={overlapErrors}.");
+                    $"[UISceneBuilder] UI audit failed: coverage={coveragePercent:F2}%, missingScripts={missingScripts}, " +
+                    $"nullRefs={nullRefs}, invalidFonts={invalidFonts}, tmpComponents={tmpComponents}, " +
+                    $"overlapErrors={overlapErrors}, clipErrors={clipErrors}.");
             }
+            if(!hasMenu||!hasChapter||!hasCutscene||!hasMinimal||!hasDialogue||!hasIntel||!hasCombat||!hasEnd)
+                throw new InvalidOperationException("[UISceneBuilder] One or more required v3 UI views are missing.");
+            string[] spriteNames={"ObsidianGlassFrame","RadialAtmosphereVignette","LeftDarkGradient","BottomDarkGradient","BrassHairlineAccent","KeycapFrame"};
+            for(int i=0;i<spriteNames.Length;i++)if(AssetDatabase.LoadAssetAtPath<Sprite>(ProceduralUiFolder+"/"+spriteNames[i]+".png")==null)throw new InvalidOperationException("[UISceneBuilder] Missing procedural Sprite: "+spriteNames[i]);
         }
 
         private static int CheckRectOverlaps(string groupName, List<Button> buttons)
@@ -1462,28 +1850,95 @@ namespace MindGame.Editor
             return overlaps;
         }
 
-        private static int CheckPairOverlap(string label, RectTransform a, RectTransform b)
+        private static int CheckLogicalPairOverlap(Vector2Int res, string nameA, Rect rectA, string nameB, Rect rectB)
         {
-            Rect rectA = GetScreenRect(a);
-            Rect rectB = GetScreenRect(b);
             if (RectsOverlapStrict(rectA, rectB))
             {
-                Debug.LogError($"[UISceneBuilder] Panel overlap {label}: {rectA} vs {rectB}");
+                Debug.LogError($"[UISceneBuilder] Panel overlap on {res.x}x{res.y}: {nameA} {rectA} vs {nameB} {rectB}");
                 return 1;
             }
 
             return 0;
         }
 
+        private static void AuditRectGroup(string name,List<RectTransform> items,Vector2Int res,float canvasW,float canvasH,ref int overlaps,ref int clips)
+        {
+            for(int i=0;i<items.Count;i++)
+            {
+                Rect a=ComputeAbsoluteRect(items[i],canvasW,canvasH);
+                if(IsRectClipped(a,canvasW,canvasH)){clips++;Debug.LogError($"[UISceneBuilder] {name} clipped on {res.x}x{res.y}: {items[i].name} {a}");}
+                for(int j=i+1;j<items.Count;j++){Rect b=ComputeAbsoluteRect(items[j],canvasW,canvasH);overlaps+=CheckLogicalPairOverlap(res,name+"/"+items[i].name,a,name+"/"+items[j].name,b);}
+            }
+        }
+
+        private static void AuditCrossGroup(string nameA,List<RectTransform> aItems,string nameB,List<RectTransform> bItems,Vector2Int res,float canvasW,float canvasH,ref int overlaps)
+        {
+            for(int i=0;i<aItems.Count;i++){Rect a=ComputeAbsoluteRect(aItems[i],canvasW,canvasH);for(int j=0;j<bItems.Count;j++){Rect b=ComputeAbsoluteRect(bItems[j],canvasW,canvasH);overlaps+=CheckLogicalPairOverlap(res,nameA+"/"+aItems[i].name,a,nameB+"/"+bItems[j].name,b);}}
+        }
+
+        private static void AuditButtonGroup(string name,List<Button> buttons,Vector2Int res,float canvasW,float canvasH,ref int overlaps,ref int clips)
+        {
+            for(int i=0;i<buttons.Count;i++)
+            {
+                RectTransform aTransform=buttons[i].GetComponent<RectTransform>();Rect a=ComputeAbsoluteRect(aTransform,canvasW,canvasH);
+                if(IsRectClipped(a,canvasW,canvasH)){clips++;Debug.LogError($"[UISceneBuilder] {name} clipped on {res.x}x{res.y}: {buttons[i].name} {a}");}
+                for(int j=i+1;j<buttons.Count;j++){Rect b=ComputeAbsoluteRect(buttons[j].GetComponent<RectTransform>(),canvasW,canvasH);overlaps+=CheckLogicalPairOverlap(res,name+"/"+buttons[i].name,a,name+"/"+buttons[j].name,b);}
+            }
+        }
+
+        private static Rect ComputeAbsoluteRect(RectTransform rt,float canvasW,float canvasH)
+        {
+            if(rt.parent is not RectTransform parent || parent.parent==null)return ComputeLogicalPanelRect(rt,canvasW,canvasH);
+            Rect parentRect=ComputeAbsoluteRect(parent,canvasW,canvasH);Rect local=ComputeLogicalPanelRect(rt,parentRect.width,parentRect.height);
+            return Rect.MinMaxRect(parentRect.xMin+local.xMin,parentRect.yMin+local.yMin,parentRect.xMin+local.xMax,parentRect.yMin+local.yMax);
+        }
+
+        private static bool IsRectClipped(Rect rect, float canvasW, float canvasH)
+        {
+            return rect.xMin < -0.5f ||
+                   rect.xMax > canvasW + 0.5f ||
+                   rect.yMin < -0.5f ||
+                   rect.yMax > canvasH + 0.5f;
+        }
+
+        private static void ComputeLogicalCanvasSize(CanvasScaler scaler, int resW, int resH, out float canvasW, out float canvasH)
+        {
+            float refW = Mathf.Max(1f, scaler.referenceResolution.x);
+            float refH = Mathf.Max(1f, scaler.referenceResolution.y);
+            float scale = Mathf.Min(resW / refW, resH / refH);
+            canvasW = resW / scale;
+            canvasH = resH / scale;
+        }
+
+        private static Rect ComputeLogicalPanelRect(RectTransform rt, float parentW, float parentH)
+        {
+            float anchorMinX = rt.anchorMin.x * parentW;
+            float anchorMaxX = rt.anchorMax.x * parentW;
+            float anchorMinY = rt.anchorMin.y * parentH;
+            float anchorMaxY = rt.anchorMax.y * parentH;
+
+            float xMin = anchorMinX + rt.offsetMin.x;
+            float xMax = anchorMaxX + rt.offsetMax.x;
+            float yMin = anchorMinY + rt.offsetMin.y;
+            float yMax = anchorMaxY + rt.offsetMax.y;
+            return Rect.MinMaxRect(xMin, yMin, xMax, yMax);
+        }
+
+        private static Rect ComputeChildRectInCanvas(RectTransform child, Rect parentCanvasRect)
+        {
+            Rect localRect = ComputeLogicalPanelRect(child, parentCanvasRect.width, parentCanvasRect.height);
+            return Rect.MinMaxRect(
+                parentCanvasRect.xMin + localRect.xMin,
+                parentCanvasRect.yMin + localRect.yMin,
+                parentCanvasRect.xMin + localRect.xMax,
+                parentCanvasRect.yMin + localRect.yMax);
+        }
+
         private static Rect GetScreenRect(RectTransform rt)
         {
             Vector3[] corners = new Vector3[4];
             rt.GetWorldCorners(corners);
-            float minX = corners[0].x;
-            float maxX = corners[2].x;
-            float minY = corners[0].y;
-            float maxY = corners[2].y;
-            return Rect.MinMaxRect(minX, minY, maxX, maxY);
+            return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
         }
 
         private static bool RectsOverlapStrict(Rect a, Rect b)

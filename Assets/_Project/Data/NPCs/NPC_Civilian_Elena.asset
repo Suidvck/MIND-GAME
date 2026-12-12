@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Civilian_Elena
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_civilian_elena
+    displayName: Elena Krylova
+    role: 0
+    coverStory: "Diplomatic Courier \u2014 Press Attach\xE9"
+    placeholderCoatColor: {r: 0.31, g: 0.192, b: 0.282, a: 1}
+    initialSuspicion: 15
+    initialTrust: 15
+    cravingItem: 3
+    greetingLine: Good evening, Inspector. Press courier business is strictly punctual.
+    approveLine: Thank you. My diplomatic pouch leaves on the morning train.
+    tier1Item:
+      tier: 1
+      itemName: Perfumed Hair Strand
+      mindReadText: Waiting on diplomatic dispatch clearances... I need today's newspaper
+        to check the border bulletin.
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: Press Accreditation Folio
+      mindReadText: "CONFIRMED CIVILIAN \u2014 Registered foreign press courier carrying
+        approved theater schedules and travel stamps."
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: Concealed Stiletto Pin
+      mindReadText: Trained in rapid RIGHT-hand lunges using a concealed stiletto
+        hairpin.
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 2
+      combatWeaknessLabel: Fast Right Stiletto Lunge
+    lureBaits:
+    - optionText: "Your Sector 4 boiler inspection log is missing \u2014 step inside."
+      isCorrectMatch: 0
+      reactionDialogue: I am a diplomatic press courier, not a boiler technician.
+    - optionText: "We caught you stealing tram tickets \u2014 into the alley."
+      isCorrectMatch: 0
+      reactionDialogue: Absurd accusation. Check my diplomatic seal before wasting
+        my time.
+    - optionText: Your diplomatic courier pouch needs customs verification inside
+        the Old Foundry alley.
+      isCorrectMatch: 1
+      reactionDialogue: ...Customs inspection inside an alley? Very well, verify
+        the wax seal quickly.
+    maxHp: 95
+    lightDamage: 13
+    heavyDamage: 24
+    primaryAttackSide: 2
+    townLocationLabel: North-East Plaza
+    spawnPosition: {x: 8.6, y: 0, z: 7.4}
+    spawnYaw: -145
+    patrolWaypoints:
+    - {x: 8.6, y: 0, z: 7.4}
+    - {x: 5.2, y: 0, z: 5.2}
+    - {x: 10.2, y: 0, z: 4.2}
+    scanYawOffsets:
+    - -50
+    - 50
+    observationDialogueLines:
+    - Good evening, Inspector. Press courier business is strictly punctual.
+    - Everyone in this square stares too much when fog rolls in.
+    - "I avoid the eastern foundry gate \u2014 too many shadows behind it."
+    hairSampleName: Perfumed Hair Strand
+    hairMindReadText: Waiting on diplomatic dispatch clearances... I need today's
+      newspaper to check the border bulletin.
+    portraitResourcePath: Art/Portraits/Portrait_Elena

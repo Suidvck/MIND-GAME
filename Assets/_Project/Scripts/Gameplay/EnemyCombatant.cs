@@ -85,7 +85,8 @@ namespace MindGame.Gameplay
             CombatConfigSO config,
             float deltaTime,
             out bool enteredTelegraph,
-            out bool enteredActiveStrike)
+            out bool enteredActiveStrike,
+            bool useAlleyBounds = false)
         {
             enteredTelegraph = false;
             enteredActiveStrike = false;
@@ -95,10 +96,18 @@ namespace MindGame.Gameplay
                 return;
             }
 
-            float minX = config != null ? config.arenaMinX : 8.0f;
-            float maxX = config != null ? config.arenaMaxX : 18.0f;
-            float minZ = config != null ? config.arenaMinZ : -4.0f;
-            float maxZ = config != null ? config.arenaMaxZ : 4.0f;
+            float minX = useAlleyBounds
+                ? (config != null ? config.alleyArenaMinX : 14.0f)
+                : (config != null ? config.arenaMinX : 8.0f);
+            float maxX = useAlleyBounds
+                ? (config != null ? config.alleyArenaMaxX : 24.0f)
+                : (config != null ? config.arenaMaxX : 18.0f);
+            float minZ = useAlleyBounds
+                ? (config != null ? config.alleyArenaMinZ : -4.2f)
+                : (config != null ? config.arenaMinZ : -4.0f);
+            float maxZ = useAlleyBounds
+                ? (config != null ? config.alleyArenaMaxZ : 4.2f)
+                : (config != null ? config.arenaMaxZ : 4.0f);
             float moveSpeed = config != null ? config.enemyMoveSpeed : 3.2f;
             float attackRange = config != null ? config.enemyAttackRange : 2.20f;
             float baseTelegraph = config != null ? config.enemyBaseTelegraphDuration : 0.55f;

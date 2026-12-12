@@ -170,19 +170,32 @@ namespace MindGame.Gameplay
         }
 
         /// <summary>
-        /// Moves the player within Backroom bounds and auto-faces the enemy on the XZ plane.
+        /// Moves the player within Backroom or Back Alley bounds and auto-faces the enemy on the XZ plane.
         /// </summary>
-        public void TickMovement(Vector2 moveInput, Vector3 enemyPosition, CombatConfigSO config, float deltaTime)
+        public void TickMovement(
+            Vector2 moveInput,
+            Vector3 enemyPosition,
+            CombatConfigSO config,
+            float deltaTime,
+            bool useAlleyBounds = false)
         {
             if (IsDead || deltaTime <= 0f)
             {
                 return;
             }
 
-            float minX = config != null ? config.arenaMinX : 8.0f;
-            float maxX = config != null ? config.arenaMaxX : 18.0f;
-            float minZ = config != null ? config.arenaMinZ : -4.0f;
-            float maxZ = config != null ? config.arenaMaxZ : 4.0f;
+            float minX = useAlleyBounds
+                ? (config != null ? config.alleyArenaMinX : 14.0f)
+                : (config != null ? config.arenaMinX : 8.0f);
+            float maxX = useAlleyBounds
+                ? (config != null ? config.alleyArenaMaxX : 24.0f)
+                : (config != null ? config.arenaMaxX : 18.0f);
+            float minZ = useAlleyBounds
+                ? (config != null ? config.alleyArenaMinZ : -4.2f)
+                : (config != null ? config.arenaMinZ : -4.0f);
+            float maxZ = useAlleyBounds
+                ? (config != null ? config.alleyArenaMaxZ : 4.2f)
+                : (config != null ? config.arenaMaxZ : 4.0f);
             float moveSpeed = config != null ? config.playerMoveSpeed : 5.5f;
 
             if (CurrentAttackPhase != AttackPhase.Idle || IsBlocking)

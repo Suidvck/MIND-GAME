@@ -72,6 +72,7 @@ namespace MindGame.UI
         [SerializeField] private Text parryBlockButtonText;
         [SerializeField] private Image parryBlockButtonImage;
         [SerializeField] private ParryBlockButtonHandler parryBlockHandler;
+        [SerializeField] private Text combatControlsHintText;
 
         private bool hasSyncedSnapshot;
         private int lastPlayerHp = -1;
@@ -90,6 +91,7 @@ namespace MindGame.UI
         private bool uiBlockHoldRequested;
 
         public bool IsCombatHudVisible => combatHudRoot != null && combatHudRoot.activeSelf;
+        public GameObject CombatHudRoot => combatHudRoot;
         public Button LightAttackButton => lightAttackButton;
         public Button HeavyAttackButton => heavyAttackButton;
         public Button ParryBlockButton => parryBlockButton;
@@ -101,6 +103,7 @@ namespace MindGame.UI
         public GameObject MindReadBuffBadgeRoot => mindReadBuffBadgeRoot;
         public Text MindReadBuffText => mindReadBuffText;
         public Text CombatEventBannerText => combatEventBannerText;
+        public Text CombatControlsHintText => combatControlsHintText;
 
         /// <summary>
         /// Wires all Combat HUD UI references from UISceneBuilder or tests.
@@ -123,7 +126,8 @@ namespace MindGame.UI
             Button parryBtn,
             Text parryTxt,
             Image parryImg,
-            ParryBlockButtonHandler parryHandler)
+            ParryBlockButtonHandler parryHandler,
+            Text controlsHintTxt = null)
         {
             combatHudRoot = root;
             playerHpSlider = pHpSlider;
@@ -143,6 +147,7 @@ namespace MindGame.UI
             parryBlockButtonText = parryTxt;
             parryBlockButtonImage = parryImg;
             parryBlockHandler = parryHandler;
+            combatControlsHintText = controlsHintTxt;
         }
 
         private void Awake()
@@ -180,10 +185,19 @@ namespace MindGame.UI
 
         private void Start()
         {
-            if (ServiceRegistry.TryGet(out IGameSessionController session))
+            if (ServiceRegistry.TryGet(out ITownSessionController townSession))
+            {
+                HandlePhaseChanged(townSession.CurrentPhase);
+                if ((townSession.CurrentPhase == GamePhase.AlleyCombat || townSession.CurrentPhase == GamePhase.BackroomCombat) &&
+                    ServiceRegistry.TryGet(out IBackroomCombatController combat))
+                {
+                    HandleCombatStateUpdated(combat.GetSnapshot());
+                }
+            }
+            else if (ServiceRegistry.TryGet(out IGameSessionController session))
             {
                 HandlePhaseChanged(session.CurrentPhase);
-                if (session.CurrentPhase == GamePhase.BackroomCombat &&
+                if ((session.CurrentPhase == GamePhase.AlleyCombat || session.CurrentPhase == GamePhase.BackroomCombat) &&
                     ServiceRegistry.TryGet(out IBackroomCombatController combat))
                 {
                     HandleCombatStateUpdated(combat.GetSnapshot());
@@ -226,7 +240,7 @@ namespace MindGame.UI
 
         private void HandlePhaseChanged(GamePhase phase)
         {
-            bool showCombat = phase == GamePhase.BackroomCombat;
+            bool showCombat = phase == GamePhase.AlleyCombat || phase == GamePhase.BackroomCombat;
             if (combatHudRoot != null)
             {
                 combatHudRoot.SetActive(showCombat);

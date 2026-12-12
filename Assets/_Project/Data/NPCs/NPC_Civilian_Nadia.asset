@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Civilian_Nadia
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_civilian_nadia
+    displayName: Nadia Morozova
+    role: 0
+    coverStory: "City Archivist \u2014 North District"
+    placeholderCoatColor: {r: 0.243, g: 0.384, b: 0.329, a: 1}
+    initialSuspicion: 10
+    initialTrust: 15
+    cravingItem: 3
+    greetingLine: "Good evening. I catalog municipal rail timetables \u2014 nothing
+      glamorous."
+    approveLine: Thank you. Those archive ledgers cannot wait until morning.
+    tier1Item:
+      tier: 1
+      itemName: Ink-Scented Hair Strand
+      mindReadText: Long shift in the basement stacks... I badly want today's newspaper
+        to check the municipal notices.
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: Municipal Archive Badge
+      mindReadText: "CONFIRMED CIVILIAN \u2014 Genuine City Hall archivist. Only
+        carrying library ledger slips and house keys."
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: Brass Security Whistle
+      mindReadText: Keeps a heavy brass whistle on a left lanyard; swings wildly
+        from the left if cornered.
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 1
+      combatWeaknessLabel: Wild Left Whistle Swing
+    lureBaits:
+    - optionText: "Your Sector 4 boiler inspection log is forged \u2014 step into
+        the alley."
+      isCorrectMatch: 0
+      reactionDialogue: Boiler inspection? I work in City Archives, not Sector 4!
+    - optionText: "We found encrypted timber permits in the kiosk \u2014 follow me."
+      isCorrectMatch: 0
+      reactionDialogue: Timber permits have nothing to do with municipal archives!
+    - optionText: "There is an uncataloged archive crate behind the Old Foundry alley
+        \u2014 verify your ledger."
+      isCorrectMatch: 1
+      reactionDialogue: An uncataloged archive crate? Lead the way, I had better
+        inspect the serial stamp.
+    maxHp: 70
+    lightDamage: 9
+    heavyDamage: 16
+    primaryAttackSide: 1
+    townLocationLabel: North Newsstand & Park Bench
+    spawnPosition: {x: 1.8, y: 0, z: 8.2}
+    spawnYaw: 180
+    patrolWaypoints:
+    - {x: 1.8, y: 0, z: 8.2}
+    - {x: -3.6, y: 0, z: 8.6}
+    - {x: 4.5, y: 0, z: 8.4}
+    scanYawOffsets:
+    - -40
+    - 40
+    observationDialogueLines:
+    - "Good evening. I catalog municipal rail timetables \u2014 nothing glamorous."
+    - If you ask me, watch the tall man by the fountain. He claims Timber Ministry,
+      yet he keeps glancing toward the Old Foundry gate.
+    - Evenings in this square used to be quiet until the midnight freight started
+      passing.
+    hairSampleName: Ink-Scented Hair Strand
+    hairMindReadText: Long shift in the basement stacks... I badly want today's newspaper
+      to check the municipal notices.
+    portraitResourcePath: Art/Portraits/Portrait_Nadia

@@ -1,10 +1,11 @@
 using MindGame.Core;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace MindGame.Gameplay
 {
     /// <summary>
-    /// Runs the 1v1 Backroom combat loop with zero-GC Physics.OverlapBoxNonAlloc hitboxes,
+    /// Runs the 1v1 Backroom / Back Alley combat loop with zero-GC Physics.OverlapBoxNonAlloc hitboxes,
     /// Parry/Block resolution, Tier 3 Mind-Read Buff bonuses, and Win/Loss routing.
     /// </summary>
     public sealed class BackroomCombatController : MonoBehaviour, IBackroomCombatController
@@ -13,12 +14,14 @@ namespace MindGame.Gameplay
         private static readonly Vector3 DefaultEnemySpawn = new Vector3(14.5f, 0.0f, 0.0f);
 
         private const string BannerCombatStart = "BACKROOM 1v1 — FIGHT!";
+        private const string BannerAlleyCombatStart = "BACK ALLEY 1v1 — FIGHT!";
         private const string BannerParrySuccess = "PERFECT PARRY! ENEMY STAGGERED (1.5x DMG)";
         private const string BannerBlockHit = "BLOCKED STRIKE (-75% DMG)";
         private const string BannerFirstHitBuff = "MIND-READ STRIKE! 2.0x FIRST-HIT DAMAGE!";
 
         [Header("Core References")]
-        [SerializeField] private GameSessionController sessionController;
+        [FormerlySerializedAs("sessionController")]
+        [SerializeField] private MonoBehaviour sessionControllerSource;
         [SerializeField] private CombatConfigSO combatConfig;
         [SerializeField] private PlayerCombatant playerCombatant;
         [SerializeField] private EnemyCombatant enemyCombatant;
@@ -34,6 +37,8 @@ namespace MindGame.Gameplay
 
         private readonly Collider[] hitboxBuffer = new Collider[8];
 
+        private IGameSessionController legacySessionController;
+        private ITownSessionController townSessionController;
         private ICombatVisualController combatVisual;
         private ICameraRigController cameraRig;
         private CombatConfigSO runtimeFallbackConfig;
@@ -54,6 +59,7 @@ namespace MindGame.Gameplay
         private void Awake()
         {
             ServiceRegistry.Register<IBackroomCombatController>(this);
+            ResolveSessionControllers();
             ResolveCombatVisual();
             ResolveCameraRig();
         }
@@ -74,7 +80,7 @@ namespace MindGame.Gameplay
         }
 
         /// <summary>
-        /// Wires all Backroom combat dependencies from scene builders or tests.
+        /// Wires all Backroom combat dependencies from v1 scene builders or tests.
         /// </summary>
         public void ConfigureReferences(
             GameSessionController session,
@@ -86,12 +92,43 @@ namespace MindGame.Gameplay
             MonoBehaviour combatVisualComponent = null,
             MonoBehaviour cameraRigComponent = null)
         {
-            sessionController = session;
+            sessionControllerSource = session;
+            legacySessionController = session;
+            townSessionController = null;
             combatConfig = config;
             playerCombatant = player;
             enemyCombatant = enemy;
             playerSpawnPoint = backroomPlayerSpawn;
             enemySpawnPoint = backroomEnemySpawn;
+            combatVisualSource = combatVisualComponent;
+            cameraRigSource = cameraRigComponent;
+            combatVisual = combatVisualComponent as ICombatVisualController;
+            cameraRig = cameraRigComponent as ICameraRigController;
+
+            ServiceRegistry.Register<IBackroomCombatController>(this);
+        }
+
+        /// <summary>
+        /// Wires all Back Alley combat dependencies for Semi-Open-World Town District sessions.
+        /// </summary>
+        public void ConfigureTownReferences(
+            MonoBehaviour sessionSource,
+            CombatConfigSO config,
+            PlayerCombatant player,
+            EnemyCombatant enemy,
+            Transform alleyPlayerSpawn,
+            Transform alleyEnemySpawn,
+            MonoBehaviour combatVisualComponent = null,
+            MonoBehaviour cameraRigComponent = null)
+        {
+            sessionControllerSource = sessionSource;
+            townSessionController = sessionSource as ITownSessionController;
+            legacySessionController = sessionSource as IGameSessionController;
+            combatConfig = config;
+            playerCombatant = player;
+            enemyCombatant = enemy;
+            playerSpawnPoint = alleyPlayerSpawn;
+            enemySpawnPoint = alleyEnemySpawn;
             combatVisualSource = combatVisualComponent;
             cameraRigSource = cameraRigComponent;
             combatVisual = combatVisualComponent as ICombatVisualController;
@@ -139,12 +176,15 @@ namespace MindGame.Gameplay
         }
 
         /// <summary>
-        /// Initializes player HP for Checkpoint/Restart without starting Backroom combat.
+        /// Initializes player HP for Checkpoint/Town restart without starting combat.
         /// </summary>
         public void ResetPlayerForRestart()
         {
             CombatConfigSO cfg = ResolveConfig();
-            Vector3 playerPos = playerSpawnPoint != null ? playerSpawnPoint.position : DefaultPlayerSpawn;
+            bool alleyMode = IsTownAlleyMode();
+            Vector3 playerPos = playerSpawnPoint != null
+                ? playerSpawnPoint.position
+                : (alleyMode ? cfg.alleyPlayerSpawn : DefaultPlayerSpawn);
             if (playerCombatant != null)
             {
                 playerCombatant.Initialize(cfg.playerMaxHp, playerPos, Quaternion.LookRotation(Vector3.right, Vector3.up));
@@ -156,12 +196,17 @@ namespace MindGame.Gameplay
             ServiceRegistry.Register<IBackroomCombatController>(this);
 
             CombatConfigSO cfg = ResolveConfig();
+            bool alleyMode = IsTownAlleyMode();
             NpcProfileData activeProfile = enemyProfile != null
                 ? enemyProfile
                 : DefaultSampleNpcFactory.CreateSpyViktor();
 
-            Vector3 playerSpawn = playerSpawnPoint != null ? playerSpawnPoint.position : DefaultPlayerSpawn;
-            Vector3 enemySpawn = enemySpawnPoint != null ? enemySpawnPoint.position : DefaultEnemySpawn;
+            Vector3 playerSpawn = playerSpawnPoint != null
+                ? playerSpawnPoint.position
+                : (alleyMode ? cfg.alleyPlayerSpawn : DefaultPlayerSpawn);
+            Vector3 enemySpawn = enemySpawnPoint != null
+                ? enemySpawnPoint.position
+                : (alleyMode ? cfg.alleyEnemySpawn : DefaultEnemySpawn);
 
             Vector3 dir = enemySpawn - playerSpawn;
             dir.y = 0f;
@@ -214,7 +259,7 @@ namespace MindGame.Gameplay
 
             GameEvents.RaiseCombatBannerMessage(hasTier3Buff
                 ? $"TIER 3 INTEL ACTIVE: {cachedWeaknessLabel} (2.0x First Hit + Extended Telegraph)"
-                : BannerCombatStart);
+                : (alleyMode ? BannerAlleyCombatStart : BannerCombatStart));
             GameEvents.RaiseCombatStateUpdated(GetSnapshot());
         }
 
@@ -314,16 +359,18 @@ namespace MindGame.Gameplay
             }
 
             CombatConfigSO cfg = ResolveConfig();
+            bool useAlleyBounds = IsTownAlleyMode();
 
             playerCombatant.TickTimers(deltaTime);
-            playerCombatant.TickMovement(currentMoveInput, enemyCombatant.Position, cfg, deltaTime);
+            playerCombatant.TickMovement(currentMoveInput, enemyCombatant.Position, cfg, deltaTime, useAlleyBounds);
 
             enemyCombatant.TickAI(
                 playerCombatant.Position,
                 cfg,
                 deltaTime,
                 out bool enteredTelegraph,
-                out bool _);
+                out bool _,
+                useAlleyBounds);
 
             if (enteredTelegraph)
             {
@@ -424,7 +471,7 @@ namespace MindGame.Gameplay
                 IsCombatActive = false;
                 ResolveCombatVisual()?.SetEnemyTelegraph(false, AttackSide.Center, false, 0f, false);
                 GameEvents.RaiseCombatStateUpdated(GetSnapshot());
-                sessionController?.CompleteBackroomCombat(true);
+                NotifyCombatCompleted(true);
             }
         }
 
@@ -488,7 +535,7 @@ namespace MindGame.Gameplay
                 IsCombatActive = false;
                 ResolveCombatVisual()?.SetEnemyTelegraph(false, AttackSide.Center, false, 0f, false);
                 GameEvents.RaiseCombatStateUpdated(GetSnapshot());
-                sessionController?.CompleteBackroomCombat(false);
+                NotifyCombatCompleted(false);
             }
         }
 
@@ -609,6 +656,73 @@ namespace MindGame.Gameplay
             }
 
             return cameraRig;
+        }
+
+        private void ResolveSessionControllers()
+        {
+            if (townSessionController is Object townUnityObj && townUnityObj == null)
+            {
+                townSessionController = null;
+            }
+
+            if (legacySessionController is Object legacyUnityObj && legacyUnityObj == null)
+            {
+                legacySessionController = null;
+            }
+
+            if (sessionControllerSource != null)
+            {
+                if (townSessionController == null)
+                {
+                    townSessionController = sessionControllerSource as ITownSessionController;
+                }
+
+                if (legacySessionController == null)
+                {
+                    legacySessionController = sessionControllerSource as IGameSessionController;
+                }
+
+                return;
+            }
+
+            if (townSessionController == null)
+            {
+                ServiceRegistry.TryGet(out townSessionController);
+            }
+
+            if (legacySessionController == null)
+            {
+                ServiceRegistry.TryGet(out legacySessionController);
+            }
+        }
+
+        private ITownSessionController ResolveTownSession()
+        {
+            ResolveSessionControllers();
+            return townSessionController;
+        }
+
+        private IGameSessionController ResolveLegacySession()
+        {
+            ResolveSessionControllers();
+            return legacySessionController;
+        }
+
+        private bool IsTownAlleyMode()
+        {
+            return ResolveTownSession() != null;
+        }
+
+        private void NotifyCombatCompleted(bool playerWon)
+        {
+            ITownSessionController townSession = ResolveTownSession();
+            if (townSession != null)
+            {
+                townSession.CompleteAlleyCombat(playerWon);
+                return;
+            }
+
+            ResolveLegacySession()?.CompleteBackroomCombat(playerWon);
         }
 
         private static void PlayAudio(AudioCueType cue)

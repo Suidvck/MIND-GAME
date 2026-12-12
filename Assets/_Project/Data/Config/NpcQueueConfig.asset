@@ -30,3 +30,21 @@ MonoBehaviour:
   lookAtDurationMax: 5
   lookAwayDurationMin: 2.5
   lookAwayDurationMax: 3.5
+  interactRange: 2.6
+  stealthReachRange: 2.25
+  behindArcMaxDot: -0.2
+  npcVisionRange: 7.5
+  npcVisionHalfAngleDeg: 52
+  distractedVisionRange: 2.2
+  distractedVisionHalfAngleDeg: 30
+  crouchVisionRangeMultiplier: 0.68
+  npcPatrolSpeed: 1.65
+  npcWalkToAlleySpeed: 2.8
+  caughtPluckHairSuspicion: 25
+  caughtPickpocketSuspicion: 35
+  playerWalkSpeed: 4.6
+  playerCrouchSpeed: 2.4
+  playerSprintSpeed: 6.4
+  suspicionDecayDelaySeconds: 4
+  suspicionDecayRatePerSecond: 0
+  suspicionMinFloor: 0

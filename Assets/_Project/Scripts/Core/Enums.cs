@@ -8,13 +8,22 @@ namespace MindGame.Core
         TransitioningToBackroom = 3,
         BackroomCombat = 4,
         GameOverWin = 5,
-        GameOverLose = 6
+        GameOverLose = 6,
+        TownExploration = 7,
+        DialogueOverlay = 8,
+        LureLeadingToAlley = 9,
+        AlleyCombat = 10,
+        MainMenu = 11,
+        ChapterSelect = 12,
+        IntroCutscene = 13
     }
 
     public enum GameZone
     {
         Checkpoint = 0,
-        Backroom = 1
+        Backroom = 1,
+        TownDistrict = 2,
+        BackAlley = 3
     }
 
     public enum NpcRole
@@ -108,6 +117,42 @@ namespace MindGame.Core
         ParrySuccess = 12,
         BlockHit = 13,
         Victory = 14,
-        Defeat = 15
+        Defeat = 15,
+        HairPluck = 16,
+        PickpocketSuccess = 17,
+        DialogueBlip = 18,
+        FootstepSoft = 19,
+        SuspicionAlert = 20,
+        MenuHover = 21,
+        MenuConfirm = 22,
+        CutsceneBeat = 23
+    }
+
+    public enum StealthActionType
+    {
+        None = 0,
+        PluckHair = 1,
+        Pickpocket = 2
+    }
+
+    public enum InteractableKind
+    {
+        None = 0,
+        TownProp = 1,
+        NpcTalk = 2,
+        NpcBehindStealth = 3,
+        AlleyGate = 4
+    }
+
+    public enum NpcBehaviorState
+    {
+        Idle = 0,
+        Patrolling = 1,
+        Scanning = 2,
+        Conversing = 3,
+        Distracted = 4,
+        Alerted = 5,
+        WalkingToAlley = 6,
+        InCombat = 7
     }
 }
