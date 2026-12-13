@@ -19,6 +19,14 @@ namespace MindGame.Gameplay
         private static readonly RaycastHit[] GroundHits = new RaycastHit[8];
         private static readonly RaycastHit[] VisionHits = new RaycastHit[16];
         private static readonly HashSet<Collider> RegisteredNpcColliders = new HashSet<Collider>();
+
+        /// <summary>
+        /// Zero-GC lookup used by TownPlayerController so NPC capsules never pin or trap the player.
+        /// </summary>
+        public static bool IsRegisteredNpcCollider(Collider col)
+        {
+            return col != null && RegisteredNpcColliders.Contains(col);
+        }
         private const float VisionEyeHeight = 1.50f;
         private const float TargetEyeHeight = 0.95f;
         // Curbs, plinths and low steps up to 0.35 m are traversed cleanly (matching TownPlayerController).
@@ -1107,7 +1115,7 @@ namespace MindGame.Gameplay
             float dx = playerPos.x - pos.x;
             float dz = playerPos.z - pos.z;
             float distSq = dx * dx + dz * dz;
-            float stopDist = cfg.escortFollowStopDistance > 0f ? cfg.escortFollowStopDistance : 1.75f;
+            float stopDist = Mathf.Max(1.65f, cfg.escortFollowStopDistance > 0f ? cfg.escortFollowStopDistance : 1.75f);
 
             if (distSq > stopDist * stopDist)
             {

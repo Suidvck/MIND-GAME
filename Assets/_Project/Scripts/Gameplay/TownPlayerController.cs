@@ -540,13 +540,34 @@ namespace MindGame.Gameplay
                 float nearestDistance = float.MaxValue;
                 for (int i = 0; i < count; i++)
                 {
-                    Collider hitCollider = CollisionHits[i].collider;
-                    if (hitCollider == null || hitCollider.transform == transform || hitCollider.transform.IsChildOf(transform))
+                    RaycastHit candidateHit = CollisionHits[i];
+                    Collider hitCollider = candidateHit.collider;
+                    if (hitCollider == null ||
+                        hitCollider.transform == transform ||
+                        hitCollider.transform.IsChildOf(transform) ||
+                        TownNpcAgent.IsRegisteredNpcCollider(hitCollider))
                     {
                         continue;
                     }
 
-                    float hitDistance = CollisionHits[i].distance;
+                    // Ignore floor/shallow ramps so they never collapse horizontal slide normal to zero.
+                    if (Mathf.Abs(candidateHit.normal.y) > 0.7f)
+                    {
+                        continue;
+                    }
+
+                    // If already overlapping at distance ~0, let the player walk away freely instead of freezing.
+                    if (candidateHit.distance <= 0.0001f)
+                    {
+                        Vector3 horizNormal = candidateHit.normal;
+                        horizNormal.y = 0f;
+                        if (horizNormal.sqrMagnitude <= 0.0001f || Vector3.Dot(remaining, horizNormal) >= 0f)
+                        {
+                            continue;
+                        }
+                    }
+
+                    float hitDistance = candidateHit.distance;
                     if (hitDistance < nearestDistance)
                     {
                         nearestDistance = hitDistance;
@@ -580,8 +601,8 @@ namespace MindGame.Gameplay
                     remaining -= normal * intoSurface;
                 }
 
-                bottom = new Vector3(start.x, start.y + radius + CollisionSkin + stepLift, start.z);
-                top = new Vector3(start.x, start.y + height - radius - CollisionSkin, start.z);
+                bottom = new Vector3(start.x, start.y + centerY - height * 0.5f + radius + stepLift, start.z);
+                top = new Vector3(start.x, start.y + centerY + height * 0.5f - radius, start.z);
             }
 
             start.y = 0f;
