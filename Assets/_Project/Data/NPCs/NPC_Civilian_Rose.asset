@@ -25,28 +25,33 @@ MonoBehaviour:
     approveLine: Take care out in the fog, friend.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมติดดินสวน"
-      mindReadText: "แบกลังผักเข้ามาส่งในจัตุรัสตั้งแต่ค่ำ... อยากได้กาแฟร้อนๆ แก้อาการหนาวสั่นจัง"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E15\u0E34\u0E14\u0E14\u0E34\u0E19\u0E2A\u0E27\u0E19"
+      mindReadText: "\u0E41\u0E1A\u0E01\u0E25\u0E31\u0E07\u0E1C\u0E31\u0E01\u0E40\u0E02\u0E49\u0E32\u0E21\u0E32\u0E2A\u0E48\u0E07\u0E43\u0E19\u0E08\u0E31\u0E15\u0E38\u0E23\u0E31\u0E2A\u0E15\u0E31\u0E49\u0E07\u0E41\u0E15\u0E48\u0E04\u0E48\u0E33...
+        \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E01\u0E32\u0E41\u0E1F\u0E23\u0E49\u0E2D\u0E19\u0E46
+        \u0E41\u0E01\u0E49\u0E2D\u0E32\u0E01\u0E32\u0E23\u0E2B\u0E19\u0E32\u0E27\u0E2A\u0E31\u0E48\u0E19\u0E08\u0E31\u0E07"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "ใบส่งผักตลาดกลาง"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — แม่ค้าผักและเกษตรกร พกแค่ใบชั่งน้ำหนักผักกับเชือกฟาง"
+      itemName: "\u0E43\u0E1A\u0E2A\u0E48\u0E07\u0E1C\u0E31\u0E01\u0E15\u0E25\u0E32\u0E14\u0E01\u0E25\u0E32\u0E07"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E41\u0E21\u0E48\u0E04\u0E49\u0E32\u0E1C\u0E31\u0E01\u0E41\u0E25\u0E30\u0E40\u0E01\u0E29\u0E15\u0E23\u0E01\u0E23
+        \u0E1E\u0E01\u0E41\u0E04\u0E48\u0E43\u0E1A\u0E0A\u0E31\u0E48\u0E07\u0E19\u0E49\u0E33\u0E2B\u0E19\u0E31\u0E01\u0E1C\u0E31\u0E01\u0E01\u0E31\u0E1A\u0E40\u0E0A\u0E37\u0E2D\u0E01\u0E1F\u0E32\u0E07"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "เหล็กงัดลังไม้"
-      mindReadText: "เก็บเหล็กงัดลังไว้ในผ้ากันเปื้อนซ้าย เหวี่ยงสั้นจากฝั่งซ้าย"
+      itemName: "\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E07\u0E31\u0E14\u0E25\u0E31\u0E07\u0E44\u0E21\u0E49"
+      mindReadText: "\u0E40\u0E01\u0E47\u0E1A\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E07\u0E31\u0E14\u0E25\u0E31\u0E07\u0E44\u0E27\u0E49\u0E43\u0E19\u0E1C\u0E49\u0E32\u0E01\u0E31\u0E19\u0E40\u0E1B\u0E37\u0E49\u0E2D\u0E19\u0E0B\u0E49\u0E32\u0E22
+        \u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E2A\u0E31\u0E49\u0E19\u0E08\u0E32\u0E01\u0E1D\u0E31\u0E48\u0E07\u0E0B\u0E49\u0E32\u0E22"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "เหวี่ยงเหล็กงัดจากซ้าย"
+      combatWeaknessLabel: "\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E07\u0E31\u0E14\u0E08\u0E32\u0E01\u0E0B\u0E49\u0E32\u0E22"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -68,39 +73,63 @@ MonoBehaviour:
     spawnYaw: 318
     patrolWaypoints:
     - {x: 2.0000007, y: 0, z: 13.000001}
-    - {x: -7.5999994, y: 0, z: 13.600001}
-    - {x: -14.2, y: 0, z: 12.800001}
-    - {x: -14.2, y: 0, z: 10.600001}
-    - {x: -13.799999, y: 0, z: 4.800001}
-    - {x: -12.799999, y: 0, z: -0.9999989}
-    - {x: -12.799999, y: 0, z: -1.799999}
-    - {x: -12.2, y: 0, z: -1.9999989}
-    - {x: 2.4000008, y: 0, z: -1.9999989}
-    - {x: 2.4000008, y: 0, z: 1.8000011}
-    - {x: 3.0000007, y: 0, z: 2.0000012}
-    - {x: 14.000001, y: 0, z: 2.0000012}
-    - {x: 14.000001, y: 0, z: 12.800001}
-    - {x: 13.400001, y: 0, z: 13.200002}
-    - {x: 8.400001, y: 0, z: 14.400002}
-    - {x: 14.000001, y: 0, z: 13.000001}
-    - {x: 14.000001, y: 0, z: 4.800001}
-    - {x: 13.000001, y: 0, z: 2.0000012}
-    - {x: 0.00000067055225, y: 0, z: 2.0000012}
-    - {x: 0.00000067055225, y: 0, z: -0.79999894}
-    - {x: -2.7999995, y: 0, z: -1.9999989}
-    - {x: -13.2, y: 0, z: -1.9999989}
-    - {x: -13.2, y: 0, z: 2.0000012}
-    - {x: -14.2, y: 0, z: 7.800001}
-    - {x: -14.2, y: 0, z: 11.800001}
-    - {x: -12.799999, y: 0, z: 13.000001}
-    - {x: -5.5999994, y: 0, z: 13.600001}
+    - {x: -2.9999993, y: 0, z: 18.000002}
+    - {x: -3.1999993, y: 0, z: 21.400002}
+    - {x: -3.7999995, y: 0, z: 21.800001}
+    - {x: -18.4, y: 0, z: 21.800001}
+    - {x: -18.4, y: 0, z: 21.2}
+    - {x: -11.4, y: 0, z: 21.800001}
+    - {x: -2.5999994, y: 0, z: 21.800001}
+    - {x: -2.5999994, y: 0, z: 2.2000012}
+    - {x: -7.5999994, y: 0, z: 0.8000011}
+    - {x: -6.5999994, y: 0, z: 0.8000011}
+    - {x: -7.1999993, y: 0, z: -0.3999989}
+    - {x: -6.799999, y: 0, z: -1.3999989}
+    - {x: -5.799999, y: 0, z: -1.9999989}
+    - {x: 2.4000008, y: 0, z: -0.9999989}
+    - {x: 1.8000007, y: 0, z: 1.0000011}
+    - {x: 3.8000007, y: 0, z: 1.0000011}
+    - {x: 15.400001, y: 0, z: 2.600001}
+    - {x: 15.400001, y: 0, z: 2.8000011}
+    - {x: 12.000001, y: 0, z: 2.2000012}
+    - {x: 3.2000008, y: 0, z: 2.2000012}
     - {x: 3.2000008, y: 0, z: 12.400002}
+    - {x: 3.8000007, y: 0, z: 12.800001}
+    - {x: 9.000001, y: 0, z: 13.000001}
+    - {x: 9.200001, y: 0, z: 14.600001}
+    - {x: 8.200001, y: 0, z: 14.400002}
+    - {x: 8.000001, y: 0, z: 13.000001}
+    - {x: 3.2000008, y: 0, z: 12.800001}
+    - {x: 3.2000008, y: 0, z: 2.600001}
+    - {x: 3.8000007, y: 0, z: 2.2000012}
+    - {x: 16, y: 0, z: 2.2000012}
+    - {x: 16, y: 0, z: 4.400001}
+    - {x: 12.000001, y: 0, z: 0.0000010877848}
+    - {x: -0.99999934, y: 0, z: 2.0000012}
+    - {x: -0.5999993, y: 0, z: 0.0000010877848}
+    - {x: -2.9999993, y: 0, z: -0.3999989}
+    - {x: -6.1999993, y: 0, z: -0.3999989}
+    - {x: -5.799999, y: 0, z: 1.8000011}
+    - {x: -5.1999993, y: 0, z: 0.0000010877848}
+    - {x: -2.5999994, y: 0, z: 2.400001}
+    - {x: -2.5999994, y: 0, z: 12.600001}
+    - {x: -3.1999993, y: 0, z: 21.400002}
+    - {x: -3.7999995, y: 0, z: 21.800001}
+    - {x: -19.4, y: 0, z: 21.800001}
+    - {x: -19.4, y: 0, z: 21.2}
+    - {x: -11.2, y: 0, z: 21.800001}
+    - {x: -1.9999994, y: 0, z: 21.800001}
+    - {x: -1.9999994, y: 0, z: 16.400002}
+    - {x: -0.99999934, y: 0, z: 14.200002}
+    - {x: 3.0000007, y: 0, z: 11.400002}
     scanYawOffsets:
     - -45
     - 45
     observationDialogueLines:
     - Just passing through Central Plaza.
     - Lots of footsteps echoing between these brick walls tonight.
-    hairSampleName: "เส้นผมติดดินสวน"
-    hairMindReadText: "แบกลังผักเข้ามาส่งในจัตุรัสตั้งแต่ค่ำ... อยากได้กาแฟร้อนๆ แก้อาการหนาวสั่นจัง"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E15\u0E34\u0E14\u0E14\u0E34\u0E19\u0E2A\u0E27\u0E19"
+    hairMindReadText: "\u0E41\u0E1A\u0E01\u0E25\u0E31\u0E07\u0E1C\u0E31\u0E01\u0E40\u0E02\u0E49\u0E32\u0E21\u0E32\u0E2A\u0E48\u0E07\u0E43\u0E19\u0E08\u0E31\u0E15\u0E38\u0E23\u0E31\u0E2A\u0E15\u0E31\u0E49\u0E07\u0E41\u0E15\u0E48\u0E04\u0E48\u0E33...
+      \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E01\u0E32\u0E41\u0E1F\u0E23\u0E49\u0E2D\u0E19\u0E46
+      \u0E41\u0E01\u0E49\u0E2D\u0E32\u0E01\u0E32\u0E23\u0E2B\u0E19\u0E32\u0E27\u0E2A\u0E31\u0E48\u0E19\u0E08\u0E31\u0E07"
     portraitResourcePath: Art/Portraits/Portrait_Boris

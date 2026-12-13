@@ -26,28 +26,33 @@ MonoBehaviour:
     approveLine: Thank you. Last bell rings at quarter past.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมเปื้อนคราบน้ำมัน"
-      mindReadText: "รถรางเที่ยวสุดท้ายจะออกในอีกยี่สิบนาที... ขอสูบบุหรี่สักมวนก่อนขับฝ่าลมหนาวคงดี"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E40\u0E1B\u0E37\u0E49\u0E2D\u0E19\u0E04\u0E23\u0E32\u0E1A\u0E19\u0E49\u0E33\u0E21\u0E31\u0E19"
+      mindReadText: "\u0E23\u0E16\u0E23\u0E32\u0E07\u0E40\u0E17\u0E35\u0E48\u0E22\u0E27\u0E2A\u0E38\u0E14\u0E17\u0E49\u0E32\u0E22\u0E08\u0E30\u0E2D\u0E2D\u0E01\u0E43\u0E19\u0E2D\u0E35\u0E01\u0E22\u0E35\u0E48\u0E2A\u0E34\u0E1A\u0E19\u0E32\u0E17\u0E35...
+        \u0E02\u0E2D\u0E2A\u0E39\u0E1A\u0E1A\u0E38\u0E2B\u0E23\u0E35\u0E48\u0E2A\u0E31\u0E01\u0E21\u0E27\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E02\u0E31\u0E1A\u0E1D\u0E48\u0E32\u0E25\u0E21\u0E2B\u0E19\u0E32\u0E27\u0E04\u0E07\u0E14\u0E35"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "ม้วนตั๋วรถรางสาย 7"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — พนักงานเก็บตั๋วรถรางสาย 7 กะดึกตัวจริง พกหางตั๋วที่เจาะแล้วกับตารางเวร"
+      itemName: "\u0E21\u0E49\u0E27\u0E19\u0E15\u0E31\u0E4B\u0E27\u0E23\u0E16\u0E23\u0E32\u0E07\u0E2A\u0E32\u0E22
+        7"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E1E\u0E19\u0E31\u0E01\u0E07\u0E32\u0E19\u0E40\u0E01\u0E47\u0E1A\u0E15\u0E31\u0E4B\u0E27\u0E23\u0E16\u0E23\u0E32\u0E07\u0E2A\u0E32\u0E22
+        7 \u0E01\u0E30\u0E14\u0E36\u0E01\u0E15\u0E31\u0E27\u0E08\u0E23\u0E34\u0E07
+        \u0E1E\u0E01\u0E2B\u0E32\u0E07\u0E15\u0E31\u0E4B\u0E27\u0E17\u0E35\u0E48\u0E40\u0E08\u0E32\u0E30\u0E41\u0E25\u0E49\u0E27\u0E01\u0E31\u0E1A\u0E15\u0E32\u0E23\u0E32\u0E07\u0E40\u0E27\u0E23"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "คีมเจาะตั๋วทองเหลือง"
-      mindReadText: "เก็บคีมเจาะตั๋วทองเหลืองหนักไว้ในกระเป๋าซ้ายสำหรับเหวี่ยงสวนระยะประชิด"
+      itemName: "\u0E04\u0E35\u0E21\u0E40\u0E08\u0E32\u0E30\u0E15\u0E31\u0E4B\u0E27\u0E17\u0E2D\u0E07\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E07"
+      mindReadText: "\u0E40\u0E01\u0E47\u0E1A\u0E04\u0E35\u0E21\u0E40\u0E08\u0E32\u0E30\u0E15\u0E31\u0E4B\u0E27\u0E17\u0E2D\u0E07\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E07\u0E2B\u0E19\u0E31\u0E01\u0E44\u0E27\u0E49\u0E43\u0E19\u0E01\u0E23\u0E30\u0E40\u0E1B\u0E4B\u0E32\u0E0B\u0E49\u0E32\u0E22\u0E2A\u0E33\u0E2B\u0E23\u0E31\u0E1A\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E2A\u0E27\u0E19\u0E23\u0E30\u0E22\u0E30\u0E1B\u0E23\u0E30\u0E0A\u0E34\u0E14"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "ฮุกคีมเจาะตั๋วจากซ้าย"
+      combatWeaknessLabel: "\u0E2E\u0E38\u0E01\u0E04\u0E35\u0E21\u0E40\u0E08\u0E32\u0E30\u0E15\u0E31\u0E4B\u0E27\u0E08\u0E32\u0E01\u0E0B\u0E49\u0E32\u0E22"
     lureBaits:
     - optionText: "Your diplomatic satchel lacks customs ink \u2014 come inside."
       isCorrectMatch: 0
@@ -65,27 +70,27 @@ MonoBehaviour:
     heavyDamage: 17
     primaryAttackSide: 1
     townLocationLabel: South-West Plaza
-    spawnPosition: {x: -4.3999996, y: 0, z: -7.599999}
+    spawnPosition: {x: -2.3999994, y: 0, z: -7.999999}
     spawnYaw: 35
     patrolWaypoints:
-    - {x: -4.3999996, y: 0, z: -7.599999}
-    - {x: -3.5999994, y: 0, z: -8.999999}
-    - {x: -3.5999994, y: 0, z: -9.999999}
-    - {x: -2.9999993, y: 0, z: -10.199999}
-    - {x: 0.00000067055225, y: 0, z: -9.999999}
-    - {x: 0.00000067055225, y: 0, z: -4.7999988}
-    - {x: -0.5999993, y: 0, z: -4.399999}
-    - {x: -2.5999994, y: 0, z: -3.399999}
-    - {x: -3.5999994, y: 0, z: -3.399999}
-    - {x: -3.5999994, y: 0, z: -5.199999}
-    - {x: -3.5999994, y: 0, z: -3.599999}
-    - {x: -2.9999993, y: 0, z: -3.399999}
-    - {x: 0.00000067055225, y: 0, z: -3.999999}
-    - {x: 0.00000067055225, y: 0, z: -9.599999}
-    - {x: -0.5999993, y: 0, z: -9.999999}
+    - {x: -2.3999994, y: 0, z: -7.999999}
+    - {x: -2.3999994, y: 0, z: -8.999999}
+    - {x: -3.3999994, y: 0, z: -12.199999}
     - {x: -2.3999994, y: 0, z: -10.199999}
-    - {x: -3.3999994, y: 0, z: -10.199999}
-    - {x: -4.1999993, y: 0, z: -7.799999}
+    - {x: 0.00000067055225, y: 0, z: -10.599999}
+    - {x: 0.00000067055225, y: 0, z: -4.7999988}
+    - {x: -0.99999934, y: 0, z: -4.399999}
+    - {x: -2.5999994, y: 0, z: -3.399999}
+    - {x: -3.3999994, y: 0, z: -3.999999}
+    - {x: -3.3999994, y: 0, z: -5.199999}
+    - {x: -3.3999994, y: 0, z: -2.599999}
+    - {x: -2.3999994, y: 0, z: -2.399999}
+    - {x: -0.19999933, y: 0, z: -3.799999}
+    - {x: 0.00000067055225, y: 0, z: -8.599999}
+    - {x: -0.99999934, y: 0, z: -10.999999}
+    - {x: -1.3999994, y: 0, z: -8.999999}
+    - {x: -2.7999995, y: 0, z: -12.999999}
+    - {x: -2.3999994, y: 0, z: -6.999999}
     scanYawOffsets:
     - -45
     - 45
@@ -94,6 +99,7 @@ MonoBehaviour:
       last run."
     - A figure in a dark coat slipped past the fountain right before you walked in.
     - Tobacco kiosk on the corner still has smokes left if you need a bribe.
-    hairSampleName: "เส้นผมเปื้อนคราบน้ำมัน"
-    hairMindReadText: "รถรางเที่ยวสุดท้ายจะออกในอีกยี่สิบนาที... ขอสูบบุหรี่สักมวนก่อนขับฝ่าลมหนาวคงดี"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E40\u0E1B\u0E37\u0E49\u0E2D\u0E19\u0E04\u0E23\u0E32\u0E1A\u0E19\u0E49\u0E33\u0E21\u0E31\u0E19"
+    hairMindReadText: "\u0E23\u0E16\u0E23\u0E32\u0E07\u0E40\u0E17\u0E35\u0E48\u0E22\u0E27\u0E2A\u0E38\u0E14\u0E17\u0E49\u0E32\u0E22\u0E08\u0E30\u0E2D\u0E2D\u0E01\u0E43\u0E19\u0E2D\u0E35\u0E01\u0E22\u0E35\u0E48\u0E2A\u0E34\u0E1A\u0E19\u0E32\u0E17\u0E35...
+      \u0E02\u0E2D\u0E2A\u0E39\u0E1A\u0E1A\u0E38\u0E2B\u0E23\u0E35\u0E48\u0E2A\u0E31\u0E01\u0E21\u0E27\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E02\u0E31\u0E1A\u0E1D\u0E48\u0E32\u0E25\u0E21\u0E2B\u0E19\u0E32\u0E27\u0E04\u0E07\u0E14\u0E35"
     portraitResourcePath: Art/Portraits/Portrait_Dmitri

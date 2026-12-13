@@ -25,28 +25,31 @@ MonoBehaviour:
     approveLine: Thank you. My diplomatic pouch leaves on the morning train.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมหอมกลิ่นน้ำหอม"
-      mindReadText: "รอใบอนุญาตส่งเอกสารการทูตอยู่... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศชายแดน"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E2B\u0E2D\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E19\u0E49\u0E33\u0E2B\u0E2D\u0E21"
+      mindReadText: "\u0E23\u0E2D\u0E43\u0E1A\u0E2D\u0E19\u0E38\u0E0D\u0E32\u0E15\u0E2A\u0E48\u0E07\u0E40\u0E2D\u0E01\u0E2A\u0E32\u0E23\u0E01\u0E32\u0E23\u0E17\u0E39\u0E15\u0E2D\u0E22\u0E39\u0E48...
+        \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E32\u0E14\u0E39\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E0A\u0E32\u0E22\u0E41\u0E14\u0E19"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "แฟ้มรับรองสื่อมวลชน"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — ผู้ส่งสารสื่อต่างประเทศที่ลงทะเบียนถูกต้อง พกแค่ตารางละครเวทีและตราเดินทาง"
+      itemName: "\u0E41\u0E1F\u0E49\u0E21\u0E23\u0E31\u0E1A\u0E23\u0E2D\u0E07\u0E2A\u0E37\u0E48\u0E2D\u0E21\u0E27\u0E25\u0E0A\u0E19"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E1C\u0E39\u0E49\u0E2A\u0E48\u0E07\u0E2A\u0E32\u0E23\u0E2A\u0E37\u0E48\u0E2D\u0E15\u0E48\u0E32\u0E07\u0E1B\u0E23\u0E30\u0E40\u0E17\u0E28\u0E17\u0E35\u0E48\u0E25\u0E07\u0E17\u0E30\u0E40\u0E1A\u0E35\u0E22\u0E19\u0E16\u0E39\u0E01\u0E15\u0E49\u0E2D\u0E07
+        \u0E1E\u0E01\u0E41\u0E04\u0E48\u0E15\u0E32\u0E23\u0E32\u0E07\u0E25\u0E30\u0E04\u0E23\u0E40\u0E27\u0E17\u0E35\u0E41\u0E25\u0E30\u0E15\u0E23\u0E32\u0E40\u0E14\u0E34\u0E19\u0E17\u0E32\u0E07"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "ปิ่นแหลมซ่อนรูป"
-      mindReadText: "ฝึกพุ่งแทงอย่างรวดเร็วด้วยมือขวาโดยใช้ปิ่นแหลมที่ซ่อนไว้ในผม"
+      itemName: "\u0E1B\u0E34\u0E48\u0E19\u0E41\u0E2B\u0E25\u0E21\u0E0B\u0E48\u0E2D\u0E19\u0E23\u0E39\u0E1B"
+      mindReadText: "\u0E1D\u0E36\u0E01\u0E1E\u0E38\u0E48\u0E07\u0E41\u0E17\u0E07\u0E2D\u0E22\u0E48\u0E32\u0E07\u0E23\u0E27\u0E14\u0E40\u0E23\u0E47\u0E27\u0E14\u0E49\u0E27\u0E22\u0E21\u0E37\u0E2D\u0E02\u0E27\u0E32\u0E42\u0E14\u0E22\u0E43\u0E0A\u0E49\u0E1B\u0E34\u0E48\u0E19\u0E41\u0E2B\u0E25\u0E21\u0E17\u0E35\u0E48\u0E0B\u0E48\u0E2D\u0E19\u0E44\u0E27\u0E49\u0E43\u0E19\u0E1C\u0E21"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 2
-      combatWeaknessLabel: "พุ่งแทงปิ่นจากขวา"
+      combatWeaknessLabel: "\u0E1E\u0E38\u0E48\u0E07\u0E41\u0E17\u0E07\u0E1B\u0E34\u0E48\u0E19\u0E08\u0E32\u0E01\u0E02\u0E27\u0E32"
     lureBaits:
     - optionText: "Your Sector 4 boiler inspection log is missing \u2014 step inside."
       isCorrectMatch: 0
@@ -65,21 +68,22 @@ MonoBehaviour:
     heavyDamage: 24
     primaryAttackSide: 2
     townLocationLabel: North-East Plaza
-    spawnPosition: {x: 13.400001, y: 0, z: 7.6000013}
+    spawnPosition: {x: 13.400001, y: 0, z: 5.400001}
     spawnYaw: -145
     patrolWaypoints:
-    - {x: 13.400001, y: 0, z: 7.6000013}
-    - {x: 14.000001, y: 0, z: 6.6000013}
-    - {x: 14.000001, y: 0, z: 4.800001}
-    - {x: 13.000001, y: 0, z: 2.0000012}
+    - {x: 13.400001, y: 0, z: 5.400001}
+    - {x: 14.400001, y: 0, z: 5.400001}
+    - {x: 14.000001, y: 0, z: 4.400001}
+    - {x: 13.600001, y: 0, z: 2.400001}
+    - {x: 11.400001, y: 0, z: 2.2000012}
     - {x: 4.8000007, y: 0, z: 2.0000012}
-    - {x: 4.8000007, y: 0, z: 2.400001}
-    - {x: 5.4000006, y: 0, z: 2.0000012}
-    - {x: 13.400001, y: 0, z: 2.0000012}
-    - {x: 13.400001, y: 0, z: 4.2000012}
-    - {x: 13.200001, y: 0, z: 4.400001}
-    - {x: 14.000001, y: 0, z: 4.800001}
-    - {x: 14.000001, y: 0, z: 6.6000013}
+    - {x: 3.8000007, y: 0, z: 2.0000012}
+    - {x: 5.8000007, y: 0, z: 2.0000012}
+    - {x: 13.800001, y: 0, z: 1.400001}
+    - {x: 13.000001, y: 0, z: 4.2000012}
+    - {x: 13.600001, y: 0, z: 3.400001}
+    - {x: 15.000001, y: 0, z: 4.6000013}
+    - {x: 15.600001, y: 0, z: 5.400001}
     scanYawOffsets:
     - -50
     - 50
@@ -87,6 +91,7 @@ MonoBehaviour:
     - Good evening, Inspector. Press courier business is strictly punctual.
     - Everyone in this square stares too much when fog rolls in.
     - "I avoid the eastern foundry gate \u2014 too many shadows behind it."
-    hairSampleName: "เส้นผมหอมกลิ่นน้ำหอม"
-    hairMindReadText: "รอใบอนุญาตส่งเอกสารการทูตอยู่... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศชายแดน"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E2B\u0E2D\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E19\u0E49\u0E33\u0E2B\u0E2D\u0E21"
+    hairMindReadText: "\u0E23\u0E2D\u0E43\u0E1A\u0E2D\u0E19\u0E38\u0E0D\u0E32\u0E15\u0E2A\u0E48\u0E07\u0E40\u0E2D\u0E01\u0E2A\u0E32\u0E23\u0E01\u0E32\u0E23\u0E17\u0E39\u0E15\u0E2D\u0E22\u0E39\u0E48...
+      \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E32\u0E14\u0E39\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E0A\u0E32\u0E22\u0E41\u0E14\u0E19"
     portraitResourcePath: Art/Portraits/Portrait_Elena

@@ -25,28 +25,32 @@ MonoBehaviour:
     approveLine: Take care out in the fog, friend.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมติดขี้เลื่อย"
-      mindReadText: "ซ่อมฉากโรงละครมาทั้งคืน... อยากพักสูบบุหรี่สักมวนจริงๆ"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E15\u0E34\u0E14\u0E02\u0E35\u0E49\u0E40\u0E25\u0E37\u0E48\u0E2D\u0E22"
+      mindReadText: "\u0E0B\u0E48\u0E2D\u0E21\u0E09\u0E32\u0E01\u0E42\u0E23\u0E07\u0E25\u0E30\u0E04\u0E23\u0E21\u0E32\u0E17\u0E31\u0E49\u0E07\u0E04\u0E37\u0E19...
+        \u0E2D\u0E22\u0E32\u0E01\u0E1E\u0E31\u0E01\u0E2A\u0E39\u0E1A\u0E1A\u0E38\u0E2B\u0E23\u0E35\u0E48\u0E2A\u0E31\u0E01\u0E21\u0E27\u0E19\u0E08\u0E23\u0E34\u0E07\u0E46"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "ใบเสร็จไม้แปรรูป"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — ช่างไม้ท้องถิ่นที่มารับซ่อมโรงละคร ไม่ใช่สายลับ"
+      itemName: "\u0E43\u0E1A\u0E40\u0E2A\u0E23\u0E47\u0E08\u0E44\u0E21\u0E49\u0E41\u0E1B\u0E23\u0E23\u0E39\u0E1B"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E0A\u0E48\u0E32\u0E07\u0E44\u0E21\u0E49\u0E17\u0E49\u0E2D\u0E07\u0E16\u0E34\u0E48\u0E19\u0E17\u0E35\u0E48\u0E21\u0E32\u0E23\u0E31\u0E1A\u0E0B\u0E48\u0E2D\u0E21\u0E42\u0E23\u0E07\u0E25\u0E30\u0E04\u0E23
+        \u0E44\u0E21\u0E48\u0E43\u0E0A\u0E48\u0E2A\u0E32\u0E22\u0E25\u0E31\u0E1A"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "ค้อนไม้ช่าง"
-      mindReadText: "ถนัดเงื้อค้อนไม้จากมือซ้าย ฟาดลงมาเป็นวงกว้าง"
+      itemName: "\u0E04\u0E49\u0E2D\u0E19\u0E44\u0E21\u0E49\u0E0A\u0E48\u0E32\u0E07"
+      mindReadText: "\u0E16\u0E19\u0E31\u0E14\u0E40\u0E07\u0E37\u0E49\u0E2D\u0E04\u0E49\u0E2D\u0E19\u0E44\u0E21\u0E49\u0E08\u0E32\u0E01\u0E21\u0E37\u0E2D\u0E0B\u0E49\u0E32\u0E22
+        \u0E1F\u0E32\u0E14\u0E25\u0E07\u0E21\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E27\u0E07\u0E01\u0E27\u0E49\u0E32\u0E07"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "ฟาดค้อนไม้จากซ้าย"
+      combatWeaknessLabel: "\u0E1F\u0E32\u0E14\u0E04\u0E49\u0E2D\u0E19\u0E44\u0E21\u0E49\u0E08\u0E32\u0E01\u0E0B\u0E49\u0E32\u0E22"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -64,33 +68,41 @@ MonoBehaviour:
     heavyDamage: 19
     primaryAttackSide: 1
     townLocationLabel: Theatre Side Street
-    spawnPosition: {x: -13.4, y: 0, z: 4.000001}
+    spawnPosition: {x: -11.999999, y: 0, z: 1.8000011}
     spawnYaw: 106
     patrolWaypoints:
-    - {x: -13.4, y: 0, z: 4.000001}
-    - {x: -13.799999, y: 0, z: 5.2000012}
-    - {x: -13.4, y: 0, z: 9.800001}
-    - {x: -14.2, y: 0, z: 10.800001}
-    - {x: -14.2, y: 0, z: 11.800001}
-    - {x: -12.799999, y: 0, z: 13.000001}
-    - {x: -5.5999994, y: 0, z: 13.600001}
-    - {x: -2.1999993, y: 0, z: 12.000001}
-    - {x: -2.1999993, y: 0, z: 9.400002}
-    - {x: -3.7999995, y: 0, z: 7.800001}
-    - {x: -2.1999993, y: 0, z: 9.400002}
-    - {x: -2.1999993, y: 0, z: 10.200001}
-    - {x: -3.7999995, y: 0, z: 11.400002}
-    - {x: -3.7999995, y: 0, z: 12.800001}
-    - {x: -6.3999996, y: 0, z: 13.600001}
-    - {x: -14.2, y: 0, z: 12.800001}
-    - {x: -14.2, y: 0, z: 10.600001}
-    - {x: -13.799999, y: 0, z: 4.800001}
+    - {x: -11.999999, y: 0, z: 1.8000011}
+    - {x: -10.999999, y: 0, z: 1.8000011}
+    - {x: -2.5999994, y: 0, z: 2.0000012}
+    - {x: -2.5999994, y: 0, z: 12.600001}
+    - {x: -3.1999993, y: 0, z: 13.000001}
+    - {x: -11.999999, y: 0, z: 13.200002}
+    - {x: -10.999999, y: 0, z: 13.200002}
+    - {x: -11.999999, y: 0, z: 14.200002}
+    - {x: -10.999999, y: 0, z: 14.200002}
+    - {x: -5.3999996, y: 0, z: 13.600001}
+    - {x: -2.1999993, y: 0, z: 12.800001}
+    - {x: -2.1999993, y: 0, z: 12.400002}
+    - {x: -2.1999993, y: 0, z: 9.200001}
+    - {x: -1.3999994, y: 0, z: 7.2000012}
+    - {x: -1.1999993, y: 0, z: 9.400002}
+    - {x: -1.1999993, y: 0, z: 10.400002}
+    - {x: -2.7999995, y: 0, z: 13.200002}
+    - {x: -3.7999995, y: 0, z: 14.200002}
+    - {x: -8.2, y: 0, z: 14.200002}
+    - {x: -9.999999, y: 0, z: 13.200002}
+    - {x: -9.999999, y: 0, z: 14.200002}
+    - {x: -2.5999994, y: 0, z: 12.800001}
+    - {x: -2.5999994, y: 0, z: 2.2000012}
+    - {x: -3.1999993, y: 0, z: 2.0000012}
+    - {x: -11.999999, y: 0, z: 0.8000011}
     scanYawOffsets:
     - -45
     - 45
     observationDialogueLines:
     - Just passing through Theatre Side Street.
     - Lots of footsteps echoing between these brick walls tonight.
-    hairSampleName: "เส้นผมติดขี้เลื่อย"
-    hairMindReadText: "ซ่อมฉากโรงละครมาทั้งคืน... อยากพักสูบบุหรี่สักมวนจริงๆ"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E15\u0E34\u0E14\u0E02\u0E35\u0E49\u0E40\u0E25\u0E37\u0E48\u0E2D\u0E22"
+    hairMindReadText: "\u0E0B\u0E48\u0E2D\u0E21\u0E09\u0E32\u0E01\u0E42\u0E23\u0E07\u0E25\u0E30\u0E04\u0E23\u0E21\u0E32\u0E17\u0E31\u0E49\u0E07\u0E04\u0E37\u0E19...
+      \u0E2D\u0E22\u0E32\u0E01\u0E1E\u0E31\u0E01\u0E2A\u0E39\u0E1A\u0E1A\u0E38\u0E2B\u0E23\u0E35\u0E48\u0E2A\u0E31\u0E01\u0E21\u0E27\u0E19\u0E08\u0E23\u0E34\u0E07\u0E46"
     portraitResourcePath: Art/Portraits/Portrait_Boris

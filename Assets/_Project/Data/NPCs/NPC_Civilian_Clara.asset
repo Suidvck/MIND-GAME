@@ -25,28 +25,32 @@ MonoBehaviour:
     approveLine: Take care out in the fog, friend.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมกลิ่นดอกไม้"
-      mindReadText: "รอจัดดอกไม้เปิดแผงเช้านี้... อยากอ่านหนังสือพิมพ์วันนี้ดูข่าวอากาศและตลาดจัง"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E14\u0E2D\u0E01\u0E44\u0E21\u0E49"
+      mindReadText: "\u0E23\u0E2D\u0E08\u0E31\u0E14\u0E14\u0E2D\u0E01\u0E44\u0E21\u0E49\u0E40\u0E1B\u0E34\u0E14\u0E41\u0E1C\u0E07\u0E40\u0E0A\u0E49\u0E32\u0E19\u0E35\u0E49...
+        \u0E2D\u0E22\u0E32\u0E01\u0E2D\u0E48\u0E32\u0E19\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E14\u0E39\u0E02\u0E48\u0E32\u0E27\u0E2D\u0E32\u0E01\u0E32\u0E28\u0E41\u0E25\u0E30\u0E15\u0E25\u0E32\u0E14\u0E08\u0E31\u0E07"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "สมุดบันทึกร้านดอกไม้"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — แม่ค้าดอกไม้แผงทิศเหนือ พกแค่รายการสั่งดอกไม้กับเหรียญทอน"
+      itemName: "\u0E2A\u0E21\u0E38\u0E14\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E23\u0E49\u0E32\u0E19\u0E14\u0E2D\u0E01\u0E44\u0E21\u0E49"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E41\u0E21\u0E48\u0E04\u0E49\u0E32\u0E14\u0E2D\u0E01\u0E44\u0E21\u0E49\u0E41\u0E1C\u0E07\u0E17\u0E34\u0E28\u0E40\u0E2B\u0E19\u0E37\u0E2D
+        \u0E1E\u0E01\u0E41\u0E04\u0E48\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E2A\u0E31\u0E48\u0E07\u0E14\u0E2D\u0E01\u0E44\u0E21\u0E49\u0E01\u0E31\u0E1A\u0E40\u0E2B\u0E23\u0E35\u0E22\u0E0D\u0E17\u0E2D\u0E19"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "กรรไกรตัดกิ่งไม้"
-      mindReadText: "พกกรรไกรตัดกิ่งไว้ทางขวา ตวัดกันตัวเร็วจากฝั่งขวา"
+      itemName: "\u0E01\u0E23\u0E23\u0E44\u0E01\u0E23\u0E15\u0E31\u0E14\u0E01\u0E34\u0E48\u0E07\u0E44\u0E21\u0E49"
+      mindReadText: "\u0E1E\u0E01\u0E01\u0E23\u0E23\u0E44\u0E01\u0E23\u0E15\u0E31\u0E14\u0E01\u0E34\u0E48\u0E07\u0E44\u0E27\u0E49\u0E17\u0E32\u0E07\u0E02\u0E27\u0E32
+        \u0E15\u0E27\u0E31\u0E14\u0E01\u0E31\u0E19\u0E15\u0E31\u0E27\u0E40\u0E23\u0E47\u0E27\u0E08\u0E32\u0E01\u0E1D\u0E31\u0E48\u0E07\u0E02\u0E27\u0E32"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "ตวัดกรรไกรจากขวา"
+      combatWeaknessLabel: "\u0E15\u0E27\u0E31\u0E14\u0E01\u0E23\u0E23\u0E44\u0E01\u0E23\u0E08\u0E32\u0E01\u0E02\u0E27\u0E32"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -69,20 +73,23 @@ MonoBehaviour:
     patrolWaypoints:
     - {x: -7.9999995, y: 0, z: 13.200002}
     - {x: -6.3999996, y: 0, z: 13.600001}
+    - {x: -0.99999934, y: 0, z: 12.600001}
     - {x: -0.99999934, y: 0, z: 12.000001}
     - {x: -2.3999994, y: 0, z: 7.000001}
-    - {x: -2.7999995, y: 0, z: 6.000001}
-    - {x: -2.1999993, y: 0, z: 7.6000013}
+    - {x: -2.3999994, y: 0, z: 6.000001}
+    - {x: -2.1999993, y: 0, z: 8.000001}
     - {x: -2.1999993, y: 0, z: 10.200001}
-    - {x: -3.7999995, y: 0, z: 11.400002}
-    - {x: -3.7999995, y: 0, z: 12.800001}
-    - {x: -6.3999996, y: 0, z: 13.600001}
+    - {x: -2.3999994, y: 0, z: 11.400002}
+    - {x: -2.7999995, y: 0, z: 12.800001}
+    - {x: -3.7999995, y: 0, z: 13.200002}
+    - {x: -7.1999993, y: 0, z: 14.200002}
     scanYawOffsets:
     - -45
     - 45
     observationDialogueLines:
     - Just passing through North Market Walk.
     - Lots of footsteps echoing between these brick walls tonight.
-    hairSampleName: "เส้นผมกลิ่นดอกไม้"
-    hairMindReadText: "รอจัดดอกไม้เปิดแผงเช้านี้... อยากอ่านหนังสือพิมพ์วันนี้ดูข่าวอากาศและตลาดจัง"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E14\u0E2D\u0E01\u0E44\u0E21\u0E49"
+    hairMindReadText: "\u0E23\u0E2D\u0E08\u0E31\u0E14\u0E14\u0E2D\u0E01\u0E44\u0E21\u0E49\u0E40\u0E1B\u0E34\u0E14\u0E41\u0E1C\u0E07\u0E40\u0E0A\u0E49\u0E32\u0E19\u0E35\u0E49...
+      \u0E2D\u0E22\u0E32\u0E01\u0E2D\u0E48\u0E32\u0E19\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E14\u0E39\u0E02\u0E48\u0E32\u0E27\u0E2D\u0E32\u0E01\u0E32\u0E28\u0E41\u0E25\u0E30\u0E15\u0E25\u0E32\u0E14\u0E08\u0E31\u0E07"
     portraitResourcePath: Art/Portraits/Portrait_Boris

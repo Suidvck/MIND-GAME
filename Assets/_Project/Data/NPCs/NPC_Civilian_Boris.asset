@@ -25,28 +25,31 @@ MonoBehaviour:
     approveLine: Stay sharp out there. Half the lamps flicker after midnight.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมเปื้อนเขม่า"
-      mindReadText: "เดินตรวจเวรกลางลมหนาวมานาน... ถ้าได้กาแฟร้อนอีกแก้วคงช่วยให้ตาสว่างจนจบกะ"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E40\u0E1B\u0E37\u0E49\u0E2D\u0E19\u0E40\u0E02\u0E21\u0E48\u0E32"
+      mindReadText: "\u0E40\u0E14\u0E34\u0E19\u0E15\u0E23\u0E27\u0E08\u0E40\u0E27\u0E23\u0E01\u0E25\u0E32\u0E07\u0E25\u0E21\u0E2B\u0E19\u0E32\u0E27\u0E21\u0E32\u0E19\u0E32\u0E19...
+        \u0E16\u0E49\u0E32\u0E44\u0E14\u0E49\u0E01\u0E32\u0E41\u0E1F\u0E23\u0E49\u0E2D\u0E19\u0E2D\u0E35\u0E01\u0E41\u0E01\u0E49\u0E27\u0E04\u0E07\u0E0A\u0E48\u0E27\u0E22\u0E43\u0E2B\u0E49\u0E15\u0E32\u0E2A\u0E27\u0E48\u0E32\u0E07\u0E08\u0E19\u0E08\u0E1A\u0E01\u0E30"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "บัตรตอกเวลาเวรยามเทศบาล"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — ยามกะดึกตัวจริงของเขต 9 เดินตรวจโคมไฟถนนและตราปิดประตู"
+      itemName: "\u0E1A\u0E31\u0E15\u0E23\u0E15\u0E2D\u0E01\u0E40\u0E27\u0E25\u0E32\u0E40\u0E27\u0E23\u0E22\u0E32\u0E21\u0E40\u0E17\u0E28\u0E1A\u0E32\u0E25"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E22\u0E32\u0E21\u0E01\u0E30\u0E14\u0E36\u0E01\u0E15\u0E31\u0E27\u0E08\u0E23\u0E34\u0E07\u0E02\u0E2D\u0E07\u0E40\u0E02\u0E15
+        9 \u0E40\u0E14\u0E34\u0E19\u0E15\u0E23\u0E27\u0E08\u0E42\u0E04\u0E21\u0E44\u0E1F\u0E16\u0E19\u0E19\u0E41\u0E25\u0E30\u0E15\u0E23\u0E32\u0E1B\u0E34\u0E14\u0E1B\u0E23\u0E30\u0E15\u0E39"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "กระบองโคมไฟเหล็ก"
-      mindReadText: "มักเหวี่ยงกระบองโคมไฟเหล็กหนักเป็นวงกว้างจากมือซ้าย"
+      itemName: "\u0E01\u0E23\u0E30\u0E1A\u0E2D\u0E07\u0E42\u0E04\u0E21\u0E44\u0E1F\u0E40\u0E2B\u0E25\u0E47\u0E01"
+      mindReadText: "\u0E21\u0E31\u0E01\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E01\u0E23\u0E30\u0E1A\u0E2D\u0E07\u0E42\u0E04\u0E21\u0E44\u0E1F\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E2B\u0E19\u0E31\u0E01\u0E40\u0E1B\u0E47\u0E19\u0E27\u0E07\u0E01\u0E27\u0E49\u0E32\u0E07\u0E08\u0E32\u0E01\u0E21\u0E37\u0E2D\u0E0B\u0E49\u0E32\u0E22"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "เหวี่ยงกระบองโคมจากซ้าย"
+      combatWeaknessLabel: "\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E01\u0E23\u0E30\u0E1A\u0E2D\u0E07\u0E42\u0E04\u0E21\u0E08\u0E32\u0E01\u0E0B\u0E49\u0E32\u0E22"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -64,24 +67,27 @@ MonoBehaviour:
     heavyDamage: 19
     primaryAttackSide: 1
     townLocationLabel: South-East Promenade
-    spawnPosition: {x: 3.6000006, y: 0, z: -7.799999}
+    spawnPosition: {x: 3.0000007, y: 0, z: -7.799999}
     spawnYaw: -45
     patrolWaypoints:
-    - {x: 3.6000006, y: 0, z: -7.799999}
-    - {x: 3.0000007, y: 0, z: -7.399999}
-    - {x: 2.2000008, y: 0, z: -8.199999}
+    - {x: 3.0000007, y: 0, z: -7.799999}
+    - {x: 2.8000007, y: 0, z: -6.799999}
+    - {x: 2.0000007, y: 0, z: -8.199999}
     - {x: 2.2000008, y: 0, z: -11.799999}
     - {x: 3.2000008, y: 0, z: -13.999999}
-    - {x: 3.8000007, y: 0, z: -14.199999}
-    - {x: 13.800001, y: 0, z: -12.799999}
-    - {x: 13.800001, y: 0, z: -8.199999}
-    - {x: 13.200001, y: 0, z: -6.199999}
-    - {x: 13.400001, y: 0, z: -3.799999}
+    - {x: 4.200001, y: 0, z: -14.199999}
+    - {x: 12.000001, y: 0, z: -13.199999}
+    - {x: 11.000001, y: 0, z: -13.199999}
+    - {x: 3.2000008, y: 0, z: -12.999999}
+    - {x: 3.2000008, y: 0, z: -2.1999989}
+    - {x: 3.8000007, y: 0, z: -1.9999989}
+    - {x: 12.000001, y: 0, z: -1.799999}
+    - {x: 11.000001, y: 0, z: -1.799999}
     - {x: 12.800001, y: 0, z: 1.8000011}
-    - {x: 12.200001, y: 0, z: 2.0000012}
+    - {x: 11.800001, y: 0, z: 2.0000012}
     - {x: 2.0000007, y: 0, z: 2.0000012}
     - {x: 2.0000007, y: 0, z: -5.999999}
-    - {x: 2.4000008, y: 0, z: -6.799999}
+    - {x: 1.8000007, y: 0, z: -6.999999}
     scanYawOffsets:
     - -45
     - 45
@@ -90,6 +96,7 @@ MonoBehaviour:
     - "Someone tested the iron alley gate latch twice tonight \u2014 watch the eastern
       side."
     - Wind off the river cuts straight through wool by midnight.
-    hairSampleName: "เส้นผมเปื้อนเขม่า"
-    hairMindReadText: "เดินตรวจเวรกลางลมหนาวมานาน... ถ้าได้กาแฟร้อนอีกแก้วคงช่วยให้ตาสว่างจนจบกะ"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E40\u0E1B\u0E37\u0E49\u0E2D\u0E19\u0E40\u0E02\u0E21\u0E48\u0E32"
+    hairMindReadText: "\u0E40\u0E14\u0E34\u0E19\u0E15\u0E23\u0E27\u0E08\u0E40\u0E27\u0E23\u0E01\u0E25\u0E32\u0E07\u0E25\u0E21\u0E2B\u0E19\u0E32\u0E27\u0E21\u0E32\u0E19\u0E32\u0E19...
+      \u0E16\u0E49\u0E32\u0E44\u0E14\u0E49\u0E01\u0E32\u0E41\u0E1F\u0E23\u0E49\u0E2D\u0E19\u0E2D\u0E35\u0E01\u0E41\u0E01\u0E49\u0E27\u0E04\u0E07\u0E0A\u0E48\u0E27\u0E22\u0E43\u0E2B\u0E49\u0E15\u0E32\u0E2A\u0E27\u0E48\u0E32\u0E07\u0E08\u0E19\u0E08\u0E1A\u0E01\u0E30"
     portraitResourcePath: Art/Portraits/Portrait_Boris

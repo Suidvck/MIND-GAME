@@ -74,6 +74,7 @@ namespace MindGame.Editor
             }
 
             CreateExitApron(worldRoot.transform);
+            LondonSpyWorldV3Hitblocks.RebuildInOpenScene(worldRoot);
             CreateLighting(worldRoot.transform);
             AuditScene(worldRoot);
 

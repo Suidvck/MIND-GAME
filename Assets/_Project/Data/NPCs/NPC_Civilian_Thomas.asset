@@ -25,28 +25,32 @@ MonoBehaviour:
     approveLine: Take care out in the fog, friend.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมกลิ่นกระดาษเก่า"
-      mindReadText: "จัดหมวดหนังสือจนดึกดื่น... อยากได้หนังสือพิมพ์วันนี้มาเช็กข่าววิชาการจัง"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E01\u0E23\u0E30\u0E14\u0E32\u0E29\u0E40\u0E01\u0E48\u0E32"
+      mindReadText: "\u0E08\u0E31\u0E14\u0E2B\u0E21\u0E27\u0E14\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E08\u0E19\u0E14\u0E36\u0E01\u0E14\u0E37\u0E48\u0E19...
+        \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E32\u0E40\u0E0A\u0E47\u0E01\u0E02\u0E48\u0E32\u0E27\u0E27\u0E34\u0E0A\u0E32\u0E01\u0E32\u0E23\u0E08\u0E31\u0E07"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "บัตรห้องสมุดและร้านหนังสือ"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — ผู้ดูแลคลังหนังสือร้านเก่า พกเพียงบันทึกรายชื่อหนังสือและแว่นอ่านหนังสือ"
+      itemName: "\u0E1A\u0E31\u0E15\u0E23\u0E2B\u0E49\u0E2D\u0E07\u0E2A\u0E21\u0E38\u0E14\u0E41\u0E25\u0E30\u0E23\u0E49\u0E32\u0E19\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E1C\u0E39\u0E49\u0E14\u0E39\u0E41\u0E25\u0E04\u0E25\u0E31\u0E07\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E23\u0E49\u0E32\u0E19\u0E40\u0E01\u0E48\u0E32
+        \u0E1E\u0E01\u0E40\u0E1E\u0E35\u0E22\u0E07\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E23\u0E32\u0E22\u0E0A\u0E37\u0E48\u0E2D\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E41\u0E25\u0E30\u0E41\u0E27\u0E48\u0E19\u0E2D\u0E48\u0E32\u0E19\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "สันหนังสือปกแข็ง"
-      mindReadText: "ถือหนังสือปกแข็งหนาไว้มือขวา ตวัดกันตัวจากทางขวา"
+      itemName: "\u0E2A\u0E31\u0E19\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1B\u0E01\u0E41\u0E02\u0E47\u0E07"
+      mindReadText: "\u0E16\u0E37\u0E2D\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1B\u0E01\u0E41\u0E02\u0E47\u0E07\u0E2B\u0E19\u0E32\u0E44\u0E27\u0E49\u0E21\u0E37\u0E2D\u0E02\u0E27\u0E32
+        \u0E15\u0E27\u0E31\u0E14\u0E01\u0E31\u0E19\u0E15\u0E31\u0E27\u0E08\u0E32\u0E01\u0E17\u0E32\u0E07\u0E02\u0E27\u0E32"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "ตวัดหนังสือจากขวา"
+      combatWeaknessLabel: "\u0E15\u0E27\u0E31\u0E14\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E08\u0E32\u0E01\u0E02\u0E27\u0E32"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -64,29 +68,35 @@ MonoBehaviour:
     heavyDamage: 19
     primaryAttackSide: 1
     townLocationLabel: Embassy Crossroad
-    spawnPosition: {x: 3.6000006, y: 0, z: -2.999999}
+    spawnPosition: {x: 3.0000007, y: 0, z: -2.999999}
     spawnYaw: 11
     patrolWaypoints:
-    - {x: 3.6000006, y: 0, z: -2.999999}
-    - {x: 2.4000008, y: 0, z: -1.599999}
-    - {x: 2.4000008, y: 0, z: 1.8000011}
-    - {x: 3.0000007, y: 0, z: 2.0000012}
-    - {x: 13.200001, y: 0, z: 2.0000012}
-    - {x: 13.200001, y: 0, z: -2.999999}
-    - {x: 13.200001, y: 0, z: -2.1999989}
-    - {x: 12.6, y: 0, z: -1.199999}
+    - {x: 3.0000007, y: 0, z: -2.999999}
+    - {x: 3.4000008, y: 0, z: -1.599999}
+    - {x: 2.0000007, y: 0, z: 3.0000012}
+    - {x: 3.0000007, y: 0, z: 3.8000011}
+    - {x: 3.4000008, y: 0, z: 2.400001}
+    - {x: 4.000001, y: 0, z: 2.2000012}
+    - {x: 14.200001, y: 0, z: 0.4000011}
+    - {x: 11.400001, y: 0, z: -0.79999894}
+    - {x: 12.6, y: 0, z: -0.19999892}
+    - {x: 15.200001, y: 0, z: 0.0000010877848}
+    - {x: 10.400001, y: 0, z: -0.3999989}
+    - {x: 10.400001, y: 0, z: -0.79999894}
     - {x: 9.000001, y: 0, z: 1.0000011}
-    - {x: 12.800001, y: 0, z: 1.2000011}
-    - {x: 12.800001, y: 0, z: 1.8000011}
-    - {x: 12.200001, y: 0, z: 2.0000012}
-    - {x: 2.4000008, y: 0, z: 2.0000012}
-    - {x: 2.4000008, y: 0, z: -1.799999}
+    - {x: 10.6, y: 0, z: 0.20000109}
+    - {x: 10.200001, y: 0, z: 1.2000011}
+    - {x: 9.6, y: 0, z: 2.0000012}
+    - {x: 1.0000007, y: 0, z: 2.400001}
+    - {x: 1.0000007, y: 0, z: 2.600001}
+    - {x: 1.4000007, y: 0, z: -1.799999}
     scanYawOffsets:
     - -45
     - 45
     observationDialogueLines:
     - Just passing through Embassy Crossroad.
     - Lots of footsteps echoing between these brick walls tonight.
-    hairSampleName: "เส้นผมกลิ่นกระดาษเก่า"
-    hairMindReadText: "จัดหมวดหนังสือจนดึกดื่น... อยากได้หนังสือพิมพ์วันนี้มาเช็กข่าววิชาการจัง"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E01\u0E23\u0E30\u0E14\u0E32\u0E29\u0E40\u0E01\u0E48\u0E32"
+    hairMindReadText: "\u0E08\u0E31\u0E14\u0E2B\u0E21\u0E27\u0E14\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E08\u0E19\u0E14\u0E36\u0E01\u0E14\u0E37\u0E48\u0E19...
+      \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E32\u0E40\u0E0A\u0E47\u0E01\u0E02\u0E48\u0E32\u0E27\u0E27\u0E34\u0E0A\u0E32\u0E01\u0E32\u0E23\u0E08\u0E31\u0E07"
     portraitResourcePath: Art/Portraits/Portrait_Boris

@@ -25,28 +25,32 @@ MonoBehaviour:
     approveLine: Take care out in the fog, friend.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมกลิ่นเหล็กเผา"
-      mindReadText: "ยืนตีเหล็กซ่อมบานประตูมาทั้งคืน... อยากพักสูบบุหรี่สักมวนเหลือเกิน"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E40\u0E1C\u0E32"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E15\u0E35\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E0B\u0E48\u0E2D\u0E21\u0E1A\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E15\u0E39\u0E21\u0E32\u0E17\u0E31\u0E49\u0E07\u0E04\u0E37\u0E19...
+        \u0E2D\u0E22\u0E32\u0E01\u0E1E\u0E31\u0E01\u0E2A\u0E39\u0E1A\u0E1A\u0E38\u0E2B\u0E23\u0E35\u0E48\u0E2A\u0E31\u0E01\u0E21\u0E27\u0E19\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E40\u0E01\u0E34\u0E19"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "ตั๋วเบิกถ่านหินโรงตีเหล็ก"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — ช่างตีเหล็กผู้ดูแลประตูเหล็ก ไม่มีความเกี่ยวข้องกับข่าวกรอง"
+      itemName: "\u0E15\u0E31\u0E4B\u0E27\u0E40\u0E1A\u0E34\u0E01\u0E16\u0E48\u0E32\u0E19\u0E2B\u0E34\u0E19\u0E42\u0E23\u0E07\u0E15\u0E35\u0E40\u0E2B\u0E25\u0E47\u0E01"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E0A\u0E48\u0E32\u0E07\u0E15\u0E35\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E1C\u0E39\u0E49\u0E14\u0E39\u0E41\u0E25\u0E1B\u0E23\u0E30\u0E15\u0E39\u0E40\u0E2B\u0E25\u0E47\u0E01
+        \u0E44\u0E21\u0E48\u0E21\u0E35\u0E04\u0E27\u0E32\u0E21\u0E40\u0E01\u0E35\u0E48\u0E22\u0E27\u0E02\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E1A\u0E02\u0E48\u0E32\u0E27\u0E01\u0E23\u0E2D\u0E07"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "คีมเหล็กหนัก"
-      mindReadText: "พกคีมจับเหล็กไว้มือขวา เหวี่ยงฟาดแรงและตรงจากทางขวา"
+      itemName: "\u0E04\u0E35\u0E21\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E2B\u0E19\u0E31\u0E01"
+      mindReadText: "\u0E1E\u0E01\u0E04\u0E35\u0E21\u0E08\u0E31\u0E1A\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E44\u0E27\u0E49\u0E21\u0E37\u0E2D\u0E02\u0E27\u0E32
+        \u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E1F\u0E32\u0E14\u0E41\u0E23\u0E07\u0E41\u0E25\u0E30\u0E15\u0E23\u0E07\u0E08\u0E32\u0E01\u0E17\u0E32\u0E07\u0E02\u0E27\u0E32"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "ฟาดคีมเหล็กจากขวา"
+      combatWeaknessLabel: "\u0E1F\u0E32\u0E14\u0E04\u0E35\u0E21\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E08\u0E32\u0E01\u0E02\u0E27\u0E32"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -68,19 +72,26 @@ MonoBehaviour:
     spawnYaw: 265
     patrolWaypoints:
     - {x: 6.000001, y: 0, z: -13.799999}
-    - {x: 12.000001, y: 0, z: -13.999999}
-    - {x: 13.800001, y: 0, z: -11.799999}
-    - {x: 13.800001, y: 0, z: -8.199999}
-    - {x: 13.400001, y: 0, z: -7.399999}
-    - {x: 13.800001, y: 0, z: -8.599999}
-    - {x: 13.200001, y: 0, z: -12.799999}
-    - {x: 12.6, y: 0, z: -12.999999}
+    - {x: 12.000001, y: 0, z: -14.199999}
+    - {x: 11.000001, y: 0, z: -14.199999}
+    - {x: 10.000001, y: 0, z: -13.199999}
+    - {x: 3.2000008, y: 0, z: -12.999999}
+    - {x: 3.2000008, y: 0, z: -2.1999989}
+    - {x: 3.8000007, y: 0, z: -1.9999989}
+    - {x: 10.000001, y: 0, z: -1.799999}
+    - {x: 3.2000008, y: 0, z: -1.9999989}
+    - {x: 3.2000008, y: 0, z: -12.799999}
+    - {x: 3.8000007, y: 0, z: -12.999999}
+    - {x: 9.000001, y: 0, z: -13.199999}
+    - {x: 10.000001, y: 0, z: -14.199999}
+    - {x: 9.000001, y: 0, z: -14.199999}
     scanYawOffsets:
     - -45
     - 45
     observationDialogueLines:
     - Just passing through South-East Yard.
     - Lots of footsteps echoing between these brick walls tonight.
-    hairSampleName: "เส้นผมกลิ่นเหล็กเผา"
-    hairMindReadText: "ยืนตีเหล็กซ่อมบานประตูมาทั้งคืน... อยากพักสูบบุหรี่สักมวนเหลือเกิน"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E40\u0E1C\u0E32"
+    hairMindReadText: "\u0E22\u0E37\u0E19\u0E15\u0E35\u0E40\u0E2B\u0E25\u0E47\u0E01\u0E0B\u0E48\u0E2D\u0E21\u0E1A\u0E32\u0E19\u0E1B\u0E23\u0E30\u0E15\u0E39\u0E21\u0E32\u0E17\u0E31\u0E49\u0E07\u0E04\u0E37\u0E19...
+      \u0E2D\u0E22\u0E32\u0E01\u0E1E\u0E31\u0E01\u0E2A\u0E39\u0E1A\u0E1A\u0E38\u0E2B\u0E23\u0E35\u0E48\u0E2A\u0E31\u0E01\u0E21\u0E27\u0E19\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E40\u0E01\u0E34\u0E19"
     portraitResourcePath: Art/Portraits/Portrait_Boris

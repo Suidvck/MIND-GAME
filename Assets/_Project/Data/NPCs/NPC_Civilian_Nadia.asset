@@ -26,28 +26,32 @@ MonoBehaviour:
     approveLine: Thank you. Those archive ledgers cannot wait until morning.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมกลิ่นหมึกพิมพ์"
-      mindReadText: "อยู่เวรห้องเอกสารใต้ดินมานาน... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศเทศบาลจัง"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E2B\u0E21\u0E36\u0E01\u0E1E\u0E34\u0E21\u0E1E\u0E4C"
+      mindReadText: "\u0E2D\u0E22\u0E39\u0E48\u0E40\u0E27\u0E23\u0E2B\u0E49\u0E2D\u0E07\u0E40\u0E2D\u0E01\u0E2A\u0E32\u0E23\u0E43\u0E15\u0E49\u0E14\u0E34\u0E19\u0E21\u0E32\u0E19\u0E32\u0E19...
+        \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E32\u0E14\u0E39\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E40\u0E17\u0E28\u0E1A\u0E32\u0E25\u0E08\u0E31\u0E07"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "บัตรเจ้าหน้าที่หอจดหมายเหตุ"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — นักจดหมายเหตุตัวจริงของศาลากลาง พกแค่ใบเบิกบัญชีห้องสมุดกับกุญแจบ้าน"
+      itemName: "\u0E1A\u0E31\u0E15\u0E23\u0E40\u0E08\u0E49\u0E32\u0E2B\u0E19\u0E49\u0E32\u0E17\u0E35\u0E48\u0E2B\u0E2D\u0E08\u0E14\u0E2B\u0E21\u0E32\u0E22\u0E40\u0E2B\u0E15\u0E38"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E19\u0E31\u0E01\u0E08\u0E14\u0E2B\u0E21\u0E32\u0E22\u0E40\u0E2B\u0E15\u0E38\u0E15\u0E31\u0E27\u0E08\u0E23\u0E34\u0E07\u0E02\u0E2D\u0E07\u0E28\u0E32\u0E25\u0E32\u0E01\u0E25\u0E32\u0E07
+        \u0E1E\u0E01\u0E41\u0E04\u0E48\u0E43\u0E1A\u0E40\u0E1A\u0E34\u0E01\u0E1A\u0E31\u0E0D\u0E0A\u0E35\u0E2B\u0E49\u0E2D\u0E07\u0E2A\u0E21\u0E38\u0E14\u0E01\u0E31\u0E1A\u0E01\u0E38\u0E0D\u0E41\u0E08\u0E1A\u0E49\u0E32\u0E19"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "นกหวีดทองเหลืองสายคล้องซ้าย"
-      mindReadText: "คล้องนกหวีดทองเหลืองหนักไว้ข้างซ้าย ถ้าจนมุมจะเหวี่ยงฟาดจากฝั่งซ้ายแบบไร้ทิศทาง"
+      itemName: "\u0E19\u0E01\u0E2B\u0E27\u0E35\u0E14\u0E17\u0E2D\u0E07\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E07\u0E2A\u0E32\u0E22\u0E04\u0E25\u0E49\u0E2D\u0E07\u0E0B\u0E49\u0E32\u0E22"
+      mindReadText: "\u0E04\u0E25\u0E49\u0E2D\u0E07\u0E19\u0E01\u0E2B\u0E27\u0E35\u0E14\u0E17\u0E2D\u0E07\u0E40\u0E2B\u0E25\u0E37\u0E2D\u0E07\u0E2B\u0E19\u0E31\u0E01\u0E44\u0E27\u0E49\u0E02\u0E49\u0E32\u0E07\u0E0B\u0E49\u0E32\u0E22
+        \u0E16\u0E49\u0E32\u0E08\u0E19\u0E21\u0E38\u0E21\u0E08\u0E30\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E1F\u0E32\u0E14\u0E08\u0E32\u0E01\u0E1D\u0E31\u0E48\u0E07\u0E0B\u0E49\u0E32\u0E22\u0E41\u0E1A\u0E1A\u0E44\u0E23\u0E49\u0E17\u0E34\u0E28\u0E17\u0E32\u0E07"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "เหวี่ยงนกหวีดจากซ้าย"
+      combatWeaknessLabel: "\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E19\u0E01\u0E2B\u0E27\u0E35\u0E14\u0E08\u0E32\u0E01\u0E0B\u0E49\u0E32\u0E22"
     lureBaits:
     - optionText: "Your Sector 4 boiler inspection log is forged \u2014 step into
         the alley."
@@ -70,11 +74,11 @@ MonoBehaviour:
     spawnYaw: 180
     patrolWaypoints:
     - {x: -0.5999993, y: 0, z: 8.200001}
-    - {x: -2.9999993, y: 0, z: 8.600001}
+    - {x: -0.19999933, y: 0, z: 9.200001}
     - {x: 0.00000067055225, y: 0, z: 12.600001}
     - {x: 3.2000008, y: 0, z: 12.400002}
-    - {x: -0.19999933, y: 0, z: 12.600001}
-    - {x: -0.5999993, y: 0, z: 10.400002}
+    - {x: -0.79999936, y: 0, z: 13.200002}
+    - {x: 0.4000007, y: 0, z: 10.200001}
     scanYawOffsets:
     - -40
     - 40
@@ -84,6 +88,7 @@ MonoBehaviour:
       yet he keeps glancing toward the Old Foundry gate.
     - Evenings in this square used to be quiet until the midnight freight started
       passing.
-    hairSampleName: "เส้นผมกลิ่นหมึกพิมพ์"
-    hairMindReadText: "อยู่เวรห้องเอกสารใต้ดินมานาน... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศเทศบาลจัง"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E01\u0E25\u0E34\u0E48\u0E19\u0E2B\u0E21\u0E36\u0E01\u0E1E\u0E34\u0E21\u0E1E\u0E4C"
+    hairMindReadText: "\u0E2D\u0E22\u0E39\u0E48\u0E40\u0E27\u0E23\u0E2B\u0E49\u0E2D\u0E07\u0E40\u0E2D\u0E01\u0E2A\u0E32\u0E23\u0E43\u0E15\u0E49\u0E14\u0E34\u0E19\u0E21\u0E32\u0E19\u0E32\u0E19...
+      \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D\u0E1E\u0E34\u0E21\u0E1E\u0E4C\u0E27\u0E31\u0E19\u0E19\u0E35\u0E49\u0E21\u0E32\u0E14\u0E39\u0E1B\u0E23\u0E30\u0E01\u0E32\u0E28\u0E40\u0E17\u0E28\u0E1A\u0E32\u0E25\u0E08\u0E31\u0E07"
     portraitResourcePath: Art/Portraits/Portrait_Nadia

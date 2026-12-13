@@ -25,28 +25,34 @@ MonoBehaviour:
     approveLine: Take care out in the fog, friend.
     tier1Item:
       tier: 1
-      itemName: "เส้นผมเปื้อนแป้งขนมปัง"
-      mindReadText: "อบขนมตั้งแต่เช้ามืด ง่วงจนตาจะปิดแล้ว... อยากได้กาแฟร้อนๆ สักแก้วจัง"
+      itemName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E40\u0E1B\u0E37\u0E49\u0E2D\u0E19\u0E41\u0E1B\u0E49\u0E07\u0E02\u0E19\u0E21\u0E1B\u0E31\u0E07"
+      mindReadText: "\u0E2D\u0E1A\u0E02\u0E19\u0E21\u0E15\u0E31\u0E49\u0E07\u0E41\u0E15\u0E48\u0E40\u0E0A\u0E49\u0E32\u0E21\u0E37\u0E14
+        \u0E07\u0E48\u0E27\u0E07\u0E08\u0E19\u0E15\u0E32\u0E08\u0E30\u0E1B\u0E34\u0E14\u0E41\u0E25\u0E49\u0E27...
+        \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E01\u0E32\u0E41\u0E1F\u0E23\u0E49\u0E2D\u0E19\u0E46
+        \u0E2A\u0E31\u0E01\u0E41\u0E01\u0E49\u0E27\u0E08\u0E31\u0E07"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: "ใบเบิกแป้งร้านขนมปัง"
-      mindReadText: "ยืนยันว่าเป็นพลเมือง — คนทำขนมปังหัวมุมถนนกะเช้า ไม่มีส่วนเกี่ยวข้องกับการจารกรรม"
+      itemName: "\u0E43\u0E1A\u0E40\u0E1A\u0E34\u0E01\u0E41\u0E1B\u0E49\u0E07\u0E23\u0E49\u0E32\u0E19\u0E02\u0E19\u0E21\u0E1B\u0E31\u0E07"
+      mindReadText: "\u0E22\u0E37\u0E19\u0E22\u0E31\u0E19\u0E27\u0E48\u0E32\u0E40\u0E1B\u0E47\u0E19\u0E1E\u0E25\u0E40\u0E21\u0E37\u0E2D\u0E07
+        \u2014 \u0E04\u0E19\u0E17\u0E33\u0E02\u0E19\u0E21\u0E1B\u0E31\u0E07\u0E2B\u0E31\u0E27\u0E21\u0E38\u0E21\u0E16\u0E19\u0E19\u0E01\u0E30\u0E40\u0E0A\u0E49\u0E32
+        \u0E44\u0E21\u0E48\u0E21\u0E35\u0E2A\u0E48\u0E27\u0E19\u0E40\u0E01\u0E35\u0E48\u0E22\u0E27\u0E02\u0E49\u0E2D\u0E07\u0E01\u0E31\u0E1A\u0E01\u0E32\u0E23\u0E08\u0E32\u0E23\u0E01\u0E23\u0E23\u0E21"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: "ไม้พายเตาอบเหล็ก"
-      mindReadText: "ถือไม้พายเตาอบไว้ในมือซ้าย ถนัดเหวี่ยงสกัดจากฝั่งซ้าย"
+      itemName: "\u0E44\u0E21\u0E49\u0E1E\u0E32\u0E22\u0E40\u0E15\u0E32\u0E2D\u0E1A\u0E40\u0E2B\u0E25\u0E47\u0E01"
+      mindReadText: "\u0E16\u0E37\u0E2D\u0E44\u0E21\u0E49\u0E1E\u0E32\u0E22\u0E40\u0E15\u0E32\u0E2D\u0E1A\u0E44\u0E27\u0E49\u0E43\u0E19\u0E21\u0E37\u0E2D\u0E0B\u0E49\u0E32\u0E22
+        \u0E16\u0E19\u0E31\u0E14\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E2A\u0E01\u0E31\u0E14\u0E08\u0E32\u0E01\u0E1D\u0E31\u0E48\u0E07\u0E0B\u0E49\u0E32\u0E22"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: "เหวี่ยงไม้พายจากซ้าย"
+      combatWeaknessLabel: "\u0E40\u0E2B\u0E27\u0E35\u0E48\u0E22\u0E07\u0E44\u0E21\u0E49\u0E1E\u0E32\u0E22\u0E08\u0E32\u0E01\u0E0B\u0E49\u0E32\u0E22"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -64,34 +70,40 @@ MonoBehaviour:
     heavyDamage: 19
     primaryAttackSide: 1
     townLocationLabel: West Bakery Lane
-    spawnPosition: {x: -13, y: 0, z: -10.199999}
+    spawnPosition: {x: -11.999999, y: 0, z: -12.999999}
     spawnYaw: 0
     patrolWaypoints:
-    - {x: -13, y: 0, z: -10.199999}
-    - {x: -13.4, y: 0, z: -3.999999}
-    - {x: -13.2, y: 0, z: -2.1999989}
-    - {x: -12.799999, y: 0, z: -1.799999}
-    - {x: -12.2, y: 0, z: -1.9999989}
+    - {x: -11.999999, y: 0, z: -12.999999}
+    - {x: -3.5999994, y: 0, z: -12.799999}
+    - {x: -3.5999994, y: 0, z: -2.399999}
+    - {x: -4.1999993, y: 0, z: -2.1999989}
+    - {x: -11.999999, y: 0, z: -1.9999989}
+    - {x: -11.999999, y: 0, z: -0.9999989}
+    - {x: -10.999999, y: 0, z: -1.599999}
+    - {x: -9.999999, y: 0, z: -1.9999989}
     - {x: 0.00000067055225, y: 0, z: -1.9999989}
     - {x: 0.00000067055225, y: 0, z: -9.599999}
-    - {x: -0.5999993, y: 0, z: -9.999999}
+    - {x: -0.99999934, y: 0, z: -9.999999}
     - {x: -3.3999994, y: 0, z: -10.199999}
-    - {x: -4.1999993, y: 0, z: -7.799999}
-    - {x: -4.3999996, y: 0, z: -7.399999}
-    - {x: -3.5999994, y: 0, z: -9.199999}
-    - {x: -3.5999994, y: 0, z: -9.999999}
+    - {x: -3.3999994, y: 0, z: -7.799999}
+    - {x: -3.3999994, y: 0, z: -6.799999}
+    - {x: -3.3999994, y: 0, z: -9.199999}
+    - {x: -3.3999994, y: 0, z: -11.199999}
     - {x: -2.1999993, y: 0, z: -11.199999}
-    - {x: -2.1999993, y: 0, z: -11.799999}
+    - {x: -2.1999993, y: 0, z: -12.199999}
     - {x: -6.9999995, y: 0, z: -14.199999}
     - {x: -9.4, y: 0, z: -13.999999}
-    - {x: -9.599999, y: 0, z: -13.799999}
-    - {x: -13.2, y: 0, z: -12.799999}
+    - {x: -10.2, y: 0, z: -13.399999}
+    - {x: -11.999999, y: 0, z: -13.999999}
     scanYawOffsets:
     - -45
     - 45
     observationDialogueLines:
     - Just passing through West Bakery Lane.
     - Lots of footsteps echoing between these brick walls tonight.
-    hairSampleName: "เส้นผมเปื้อนแป้งขนมปัง"
-    hairMindReadText: "อบขนมตั้งแต่เช้ามืด ง่วงจนตาจะปิดแล้ว... อยากได้กาแฟร้อนๆ สักแก้วจัง"
+    hairSampleName: "\u0E40\u0E2A\u0E49\u0E19\u0E1C\u0E21\u0E40\u0E1B\u0E37\u0E49\u0E2D\u0E19\u0E41\u0E1B\u0E49\u0E07\u0E02\u0E19\u0E21\u0E1B\u0E31\u0E07"
+    hairMindReadText: "\u0E2D\u0E1A\u0E02\u0E19\u0E21\u0E15\u0E31\u0E49\u0E07\u0E41\u0E15\u0E48\u0E40\u0E0A\u0E49\u0E32\u0E21\u0E37\u0E14
+      \u0E07\u0E48\u0E27\u0E07\u0E08\u0E19\u0E15\u0E32\u0E08\u0E30\u0E1B\u0E34\u0E14\u0E41\u0E25\u0E49\u0E27...
+      \u0E2D\u0E22\u0E32\u0E01\u0E44\u0E14\u0E49\u0E01\u0E32\u0E41\u0E1F\u0E23\u0E49\u0E2D\u0E19\u0E46
+      \u0E2A\u0E31\u0E01\u0E41\u0E01\u0E49\u0E27\u0E08\u0E31\u0E07"
     portraitResourcePath: Art/Portraits/Portrait_Boris

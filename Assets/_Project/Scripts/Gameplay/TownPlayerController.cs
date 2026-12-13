@@ -43,7 +43,11 @@ namespace MindGame.Gameplay
         }
 
         private static readonly RaycastHit[] CollisionHits = new RaycastHit[16];
-        private const float CollisionSkin = 0.035f;
+        private static readonly Collider[] OverlapColliders = new Collider[16];
+        private const float CollisionSkin = 0.02f;
+        private const float MaxSweepRadius = 0.28f;
+        private const int MaxSlideIterations = 3;
+        private const float DepenetrationEpsilon = 0.002f;
         // Curbs, plinths and ramps lower than this are walked over: the capsule sweep starts this far above the feet.
         private const float StepHeight = 0.35f;
 
@@ -515,17 +519,25 @@ namespace MindGame.Gameplay
 
         private Vector3 SweepWorldColliders(Vector3 start, Vector3 target)
         {
-            float radius = GetPlayerRadius();
+            float baseRadius = GetPlayerRadius();
+            float radius = Mathf.Min(baseRadius, MaxSweepRadius);
             float scaleY = cachedCollider != null ? Mathf.Abs(cachedCollider.transform.lossyScale.y) : 1f;
             float height = cachedCollider != null ? Mathf.Max(cachedCollider.height * scaleY, radius * 2f) : 1.80f;
             float centerY = cachedCollider != null ? cachedCollider.center.y * scaleY : 0.90f;
             float stepLift = Mathf.Min(StepHeight, Mathf.Max(0f, height - radius * 2f - 0.05f));
+
+            // Push cleanly out of any initial BoxCollider edge/corner overlap along XZ before sweeping.
+            start = DepenetrateHorizontal(start, radius, height, centerY, stepLift);
+
             Vector3 bottom = new Vector3(start.x, start.y + centerY - height * 0.5f + radius + stepLift, start.z);
             Vector3 top = new Vector3(start.x, start.y + centerY + height * 0.5f - radius, start.z);
             Vector3 remaining = target - start;
             remaining.y = 0f;
+            float castRadius = Mathf.Max(0.01f, radius - CollisionSkin);
+            Vector3 prevWallNormal = Vector3.zero;
+            bool hasPrevNormal = false;
 
-            for (int iteration = 0; iteration < 2; iteration++)
+            for (int iteration = 0; iteration < MaxSlideIterations; iteration++)
             {
                 float distance = remaining.magnitude;
                 if (distance <= 0.0001f)
@@ -533,7 +545,7 @@ namespace MindGame.Gameplay
                     break;
                 }
 
-                int count = Physics.CapsuleCastNonAlloc(bottom, top, Mathf.Max(0.01f, radius - CollisionSkin),
+                int count = Physics.CapsuleCastNonAlloc(bottom, top, castRadius,
                     remaining / distance, CollisionHits, distance + CollisionSkin, Physics.DefaultRaycastLayers,
                     QueryTriggerInteraction.Ignore);
                 int nearest = -1;
@@ -590,7 +602,6 @@ namespace MindGame.Gameplay
                 normal.y = 0f;
                 if (normal.sqrMagnitude <= 0.0001f)
                 {
-                    remaining = Vector3.zero;
                     break;
                 }
 
@@ -598,15 +609,117 @@ namespace MindGame.Gameplay
                 float intoSurface = Vector3.Dot(remaining, normal);
                 if (intoSurface < 0f)
                 {
-                    remaining -= normal * intoSurface;
+                    Vector3 projected = remaining - normal * intoSurface;
+                    projected.y = 0f;
+
+                    // On obtuse two-wall contacts, keep sliding along the more open surface instead of collapsing to zero.
+                    if (hasPrevNormal && projected.sqrMagnitude <= 0.000001f)
+                    {
+                        float prevDot = Vector3.Dot(prevWallNormal, normal);
+                        if (prevDot > -0.95f && prevDot < 0.95f)
+                        {
+                            Vector3 bisector = (prevWallNormal + normal);
+                            bisector.y = 0f;
+                            if (bisector.sqrMagnitude > 0.0001f)
+                            {
+                                projected = bisector.normalized * Mathf.Min(0.01f, remaining.magnitude);
+                            }
+                        }
+                    }
+
+                    remaining = projected;
                 }
+
+                prevWallNormal = normal;
+                hasPrevNormal = true;
 
                 bottom = new Vector3(start.x, start.y + centerY - height * 0.5f + radius + stepLift, start.z);
                 top = new Vector3(start.x, start.y + centerY + height * 0.5f - radius, start.z);
             }
 
+            // Guarantee no residual overlap after multi-pass sliding.
+            start = DepenetrateHorizontal(start, radius, height, centerY, stepLift);
             start.y = 0f;
             return ClampToWorldBounds(start);
+        }
+
+        private Vector3 DepenetrateHorizontal(Vector3 pos, float radius, float height, float centerY, float stepLift)
+        {
+            if (cachedCollider == null)
+            {
+                return pos;
+            }
+
+            Vector3 bottom = new Vector3(pos.x, pos.y + centerY - height * 0.5f + radius + stepLift, pos.z);
+            Vector3 top = new Vector3(pos.x, pos.y + centerY + height * 0.5f - radius, pos.z);
+            int overlapCount = Physics.OverlapCapsuleNonAlloc(
+                bottom,
+                top,
+                radius,
+                OverlapColliders,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            if (overlapCount <= 0)
+            {
+                return pos;
+            }
+
+            Vector3 colliderPos = cachedCollider.transform.position;
+            Quaternion colliderRot = cachedCollider.transform.rotation;
+            Vector3 totalPush = Vector3.zero;
+
+            for (int i = 0; i < overlapCount; i++)
+            {
+                Collider other = OverlapColliders[i];
+                OverlapColliders[i] = null;
+                if (other == null ||
+                    other == cachedCollider ||
+                    other.transform == transform ||
+                    other.transform.IsChildOf(transform) ||
+                    TownNpcAgent.IsRegisteredNpcCollider(other))
+                {
+                    continue;
+                }
+
+                if (Physics.ComputePenetration(
+                    cachedCollider,
+                    colliderPos + pos - transform.position,
+                    colliderRot,
+                    other,
+                    other.transform.position,
+                    other.transform.rotation,
+                    out Vector3 direction,
+                    out float distance))
+                {
+                    if (Mathf.Abs(direction.y) > 0.7f || distance <= 0f)
+                    {
+                        continue;
+                    }
+
+                    direction.y = 0f;
+                    if (direction.sqrMagnitude > 0.0001f)
+                    {
+                        direction.Normalize();
+                        totalPush += direction * (distance + DepenetrationEpsilon);
+                    }
+                }
+            }
+
+            if (totalPush.sqrMagnitude > 0.000001f)
+            {
+                // Clamp single-frame push-out so corners can never launch the player across the map.
+                float maxPush = 0.45f;
+                if (totalPush.sqrMagnitude > maxPush * maxPush)
+                {
+                    totalPush = totalPush.normalized * maxPush;
+                }
+
+                pos.x += totalPush.x;
+                pos.z += totalPush.z;
+            }
+
+            return ClampToWorldBounds(pos);
         }
 
         private Vector3 ClampToWorldBounds(Vector3 pos)
