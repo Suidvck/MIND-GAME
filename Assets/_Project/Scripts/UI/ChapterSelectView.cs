@@ -22,7 +22,27 @@ namespace MindGame.UI
         private void Awake() { if (launch != null) launch.onClick.AddListener(Launch); if (back != null) back.onClick.AddListener(Back); if(cardButtons!=null) for(int i=0;i<cardButtons.Length;i++){int index=i; cardButtons[i].onClick.AddListener(()=>Select(index));} }
         private void OnEnable() { GameEvents.OnPhaseChanged += OnPhase; }
         private void OnDisable() { GameEvents.OnPhaseChanged -= OnPhase; }
-        private void Start() { if (ServiceRegistry.TryGet(out ITownSessionController s)) OnPhase(s.CurrentPhase); else if(root!=null) root.SetActive(false); }
+        private void Start()
+        {
+            ApplyCampaignStyle();
+            if (ServiceRegistry.TryGet(out ITownSessionController s)) OnPhase(s.CurrentPhase);
+            else if (root != null) root.SetActive(false);
+        }
+
+        private void ApplyCampaignStyle()
+        {
+            if (root == null) return;
+            if (cardButtons != null)
+            {
+                for (int i = 0; i < cardButtons.Length; i++)
+                {
+                    Button button = cardButtons[i];
+                    if (button != null) UiCinematicSkin.ApplyPanel(button.targetGraphic as Image);
+                }
+            }
+
+            UiCinematicSkin.ApplyButtons(root.transform, launch);
+        }
         private void OnPhase(GamePhase p) { bool visible=p==GamePhase.ChapterSelect; if(root!=null)root.SetActive(visible); if(visible) Refresh(); }
         private void Refresh()
         {
@@ -54,8 +74,14 @@ namespace MindGame.UI
                     if (loadedBannerPaths[i] != path)
                     {
                         loadedBannerPaths[i] = path;
-                        cardBanners[i].texture = string.IsNullOrEmpty(path) ? null : Resources.Load<Texture2D>(path);
-                        cardBanners[i].enabled = cardBanners[i].texture != null;
+                        Texture2D banner = string.IsNullOrEmpty(path) ? null : Resources.Load<Texture2D>(path);
+                        if (banner == null) banner = UiCinematicSkin.LoadKeyArt();
+                        cardBanners[i].texture = banner;
+                        cardBanners[i].enabled = banner != null;
+                        cardBanners[i].uvRect = new Rect(0f, i / 3f, 1f, 1f / 3f);
+                        cardBanners[i].color = i == 0 ? new Color(0.72f, 0.78f, 0.86f, 1f)
+                            : i == 1 ? new Color(0.82f, 0.76f, 0.62f, 1f)
+                            : new Color(0.67f, 0.77f, 0.72f, 1f);
                     }
                 }
             }

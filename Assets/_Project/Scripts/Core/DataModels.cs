@@ -368,6 +368,8 @@ namespace MindGame.Core
         public int totalBeats;
         public float beatProgress01;
         public string artResourcePath;
+        /// <summary>Relative path under StreamingAssets of a full-screen video that replaces the beat cards; empty when none.</summary>
+        public string videoStreamingPath;
     }
 
     [Serializable]

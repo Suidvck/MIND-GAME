@@ -42,6 +42,11 @@ namespace MindGame.Gameplay
             }
         }
 
+        private static readonly RaycastHit[] CollisionHits = new RaycastHit[16];
+        private const float CollisionSkin = 0.035f;
+        // Curbs, plinths and ramps lower than this are walked over: the capsule sweep starts this far above the feet.
+        private const float StepHeight = 0.35f;
+
         private static readonly CircleObstacle[] StaticCircleObstacles =
         {
             new CircleObstacle(0.0f, 0.0f, 2.2f),   // Central Fountain
@@ -119,12 +124,14 @@ namespace MindGame.Gameplay
             {
                 cachedCollider = GetComponentInChildren<CapsuleCollider>();
             }
+            TownNavigationGrid.RegisterDynamicCollider(cachedCollider);
 
             ResolveCameraController();
         }
 
         private void OnDestroy()
         {
+            TownNavigationGrid.UnregisterDynamicCollider(cachedCollider);
             ServiceRegistry.Unregister<ITownPlayerController>(this);
             if (runtimeFallbackConfig != null)
             {
@@ -377,9 +384,11 @@ namespace MindGame.Gameplay
                     : (sprinting ? cfg.playerSprintSpeed : cfg.playerWalkSpeed));
             CurrentSpeed = speed;
 
-            Vector3 candidate = transform.position + moveDir * (speed * deltaTime);
+            Vector3 start = transform.position;
+            Vector3 candidate = start + moveDir * (speed * deltaTime);
             candidate.y = 0f;
             candidate = ConstrainAndResolveCollisions(candidate);
+            candidate = SweepWorldColliders(start, candidate);
             transform.position = candidate;
 
             if (moveDir.sqrMagnitude > 0.0001f)
@@ -403,10 +412,17 @@ namespace MindGame.Gameplay
         private Vector3 ConstrainAndResolveCollisions(Vector3 pos)
         {
             pos.y = 0f;
+            float playerRadius = GetPlayerRadius();
 
             for (int iter = 0; iter < 2; iter++)
             {
                 pos = ClampToWorldBounds(pos);
+
+                if (WorldLayoutState.LondonV3Active)
+                {
+                    // The V3 map has real mesh colliders; the legacy hand-placed town obstacles are invisible walls there.
+                    break;
+                }
 
                 for (int c = 0; c < StaticCircleObstacles.Length; c++)
                 {
@@ -414,7 +430,7 @@ namespace MindGame.Gameplay
                     float dx = pos.x - circle.X;
                     float dz = pos.z - circle.Z;
                     float distSq = dx * dx + dz * dz;
-                    float minDist = circle.Radius;
+                    float minDist = circle.Radius + playerRadius;
                     if (distSq < minDist * minDist)
                     {
                         if (distSq > 0.00001f)
@@ -435,13 +451,17 @@ namespace MindGame.Gameplay
                 for (int b = 0; b < StaticAabbObstacles.Length; b++)
                 {
                     AabbObstacle box = StaticAabbObstacles[b];
-                    if (pos.x > box.MinX && pos.x < box.MaxX &&
-                        pos.z > box.MinZ && pos.z < box.MaxZ)
+                    float minX = box.MinX - playerRadius;
+                    float maxX = box.MaxX + playerRadius;
+                    float minZ = box.MinZ - playerRadius;
+                    float maxZ = box.MaxZ + playerRadius;
+                    if (pos.x > minX && pos.x < maxX &&
+                        pos.z > minZ && pos.z < maxZ)
                     {
-                        float penLeft = pos.x - box.MinX;
-                        float penRight = box.MaxX - pos.x;
-                        float penBottom = pos.z - box.MinZ;
-                        float penTop = box.MaxZ - pos.z;
+                        float penLeft = pos.x - minX;
+                        float penRight = maxX - pos.x;
+                        float penBottom = pos.z - minZ;
+                        float penTop = maxZ - pos.z;
 
                         float minPen = penLeft;
                         int side = 0;
@@ -463,16 +483,16 @@ namespace MindGame.Gameplay
                         switch (side)
                         {
                             case 0:
-                                pos.x = box.MinX;
+                                pos.x = minX;
                                 break;
                             case 1:
-                                pos.x = box.MaxX;
+                                pos.x = maxX;
                                 break;
                             case 2:
-                                pos.z = box.MinZ;
+                                pos.z = minZ;
                                 break;
                             default:
-                                pos.z = box.MaxZ;
+                                pos.z = maxZ;
                                 break;
                         }
                     }
@@ -482,12 +502,116 @@ namespace MindGame.Gameplay
             return ClampToWorldBounds(pos);
         }
 
+        private float GetPlayerRadius()
+        {
+            if (cachedCollider == null)
+            {
+                return 0.36f;
+            }
+
+            Vector3 scale = cachedCollider.transform.lossyScale;
+            return cachedCollider.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        }
+
+        private Vector3 SweepWorldColliders(Vector3 start, Vector3 target)
+        {
+            float radius = GetPlayerRadius();
+            float scaleY = cachedCollider != null ? Mathf.Abs(cachedCollider.transform.lossyScale.y) : 1f;
+            float height = cachedCollider != null ? Mathf.Max(cachedCollider.height * scaleY, radius * 2f) : 1.80f;
+            float centerY = cachedCollider != null ? cachedCollider.center.y * scaleY : 0.90f;
+            float stepLift = Mathf.Min(StepHeight, Mathf.Max(0f, height - radius * 2f - 0.05f));
+            Vector3 bottom = new Vector3(start.x, start.y + centerY - height * 0.5f + radius + stepLift, start.z);
+            Vector3 top = new Vector3(start.x, start.y + centerY + height * 0.5f - radius, start.z);
+            Vector3 remaining = target - start;
+            remaining.y = 0f;
+
+            for (int iteration = 0; iteration < 2; iteration++)
+            {
+                float distance = remaining.magnitude;
+                if (distance <= 0.0001f)
+                {
+                    break;
+                }
+
+                int count = Physics.CapsuleCastNonAlloc(bottom, top, Mathf.Max(0.01f, radius - CollisionSkin),
+                    remaining / distance, CollisionHits, distance + CollisionSkin, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                int nearest = -1;
+                float nearestDistance = float.MaxValue;
+                for (int i = 0; i < count; i++)
+                {
+                    Collider hitCollider = CollisionHits[i].collider;
+                    if (hitCollider == null || hitCollider.transform == transform || hitCollider.transform.IsChildOf(transform))
+                    {
+                        continue;
+                    }
+
+                    float hitDistance = CollisionHits[i].distance;
+                    if (hitDistance < nearestDistance)
+                    {
+                        nearestDistance = hitDistance;
+                        nearest = i;
+                    }
+                }
+
+                if (nearest < 0)
+                {
+                    start += remaining;
+                    break;
+                }
+
+                RaycastHit hit = CollisionHits[nearest];
+                float safeDistance = Mathf.Max(0f, hit.distance - CollisionSkin);
+                Vector3 moved = remaining.normalized * safeDistance;
+                start += moved;
+                remaining -= moved;
+                Vector3 normal = hit.normal;
+                normal.y = 0f;
+                if (normal.sqrMagnitude <= 0.0001f)
+                {
+                    remaining = Vector3.zero;
+                    break;
+                }
+
+                normal.Normalize();
+                float intoSurface = Vector3.Dot(remaining, normal);
+                if (intoSurface < 0f)
+                {
+                    remaining -= normal * intoSurface;
+                }
+
+                bottom = new Vector3(start.x, start.y + radius + CollisionSkin + stepLift, start.z);
+                top = new Vector3(start.x, start.y + height - radius - CollisionSkin, start.z);
+            }
+
+            start.y = 0f;
+            return ClampToWorldBounds(start);
+        }
+
         private Vector3 ClampToWorldBounds(Vector3 pos)
         {
             if (IsConfinedToBackAlley)
             {
+                if (WorldLayoutState.LondonV3Active)
+                {
+                    pos.x = Mathf.Clamp(pos.x, 18.5f, 27.0f);
+                    pos.z = Mathf.Clamp(pos.z, -0.5f, 6.0f);
+                    pos.y = 0f;
+                    return pos;
+                }
+
                 pos.x = Mathf.Clamp(pos.x, 14.0f, 23.8f);
                 pos.z = Mathf.Clamp(pos.z, -4.2f, 4.2f);
+                pos.y = 0f;
+                return pos;
+            }
+
+            if (WorldLayoutState.LondonV3Active)
+            {
+                // V3 district spans the whole map; real colliders bound it. Only the mission gate still limits east travel.
+                float v3MaxX = IsAlleyGateUnlocked ? WorldLayoutState.V3MaxX : townMaxXLocked;
+                pos.x = Mathf.Clamp(pos.x, WorldLayoutState.V3MinX, v3MaxX);
+                pos.z = Mathf.Clamp(pos.z, WorldLayoutState.V3MinZ, WorldLayoutState.V3MaxZ);
                 pos.y = 0f;
                 return pos;
             }

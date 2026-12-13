@@ -50,6 +50,14 @@ namespace MindGame.Editor
                     $"[MindGameBuildPipeline] Windows64 build failed: result={summary.result}, " +
                     $"errors={summary.totalErrors}, warnings={summary.totalWarnings}, exeExists={File.Exists(fullExePath)}";
                 Debug.LogError(message);
+                foreach (BuildStep step in report.steps)
+                {
+                    foreach (BuildStepMessage stepMessage in step.messages)
+                    {
+                        Debug.Log($"[MindGameBuildPipeline] {stepMessage.type} in '{step.name}': {stepMessage.content}");
+                    }
+                }
+
                 throw new InvalidOperationException(message);
             }
 

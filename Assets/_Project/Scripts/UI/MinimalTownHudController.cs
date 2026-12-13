@@ -207,6 +207,10 @@ namespace MindGame.UI
 
         private void Start()
         {
+            Font hudFont = controlsLegendText != null ? controlsLegendText.font : null;
+            SkillHintHud.Attach(gameObject, hudFont);
+            NpcMindReadBillboard.Attach(gameObject, hudFont);
+            ApplyCampaignStyle();
             if (controlsLegendText != null)
             {
                 controlsLegendText.text = DefaultControlsLegend;
@@ -241,6 +245,17 @@ namespace MindGame.UI
             }
         }
 
+        private void ApplyCampaignStyle()
+        {
+            UiCinematicSkin.ApplyPanel(missionBriefRoot);
+            UiCinematicSkin.ApplyPanel(heldPropChipRoot);
+            HideWorldPromptFrame();
+            HideWhisperFrame();
+            UiCinematicSkin.ApplyPanel(escortStatusRoot, true);
+            UiCinematicSkin.ApplyPanel(scrutinyPromptRoot, true);
+            UiCinematicSkin.ApplyPanel(fakeIntelPanelRoot, true);
+        }
+
         private void Update()
         {
             if (whisperRemaining <= 0f)
@@ -267,9 +282,58 @@ namespace MindGame.UI
             }
         }
 
+        private void HideWorldPromptFrame()
+        {
+            if (worldPromptBackground != null)
+            {
+                worldPromptBackground.sprite = null;
+                worldPromptBackground.color = new Color(0f, 0f, 0f, 0f);
+                worldPromptBackground.enabled = false;
+                Outline[] frames = worldPromptBackground.GetComponents<Outline>();
+                for (int i = 0; i < frames.Length; i++) { frames[i].enabled = false; }
+            }
+
+            StyleFramelessPromptText(primaryPromptText);
+            StyleFramelessPromptText(secondaryPromptText);
+        }
+
+        private static void StyleFramelessPromptText(Text target)
+        {
+            if (target == null)
+            {
+                return;
+            }
+
+            target.verticalOverflow = VerticalWrapMode.Overflow;
+            if (target.GetComponent<Shadow>() == null)
+            {
+                Shadow s = target.gameObject.AddComponent<Shadow>();
+                s.effectColor = new Color(0f, 0f, 0f, 0.92f);
+                s.effectDistance = new Vector2(1.5f, -1.5f);
+            }
+        }
+
         /// <summary>
         /// Immediately hides and clears any active whisper subtitle. Zero GC.
         /// </summary>
+        private void HideWhisperFrame()
+        {
+            if (whisperBackground != null)
+            {
+                whisperBackground.sprite = null;
+                whisperBackground.color = new Color(0f, 0f, 0f, 0f);
+                Outline[] frames = whisperBackground.GetComponents<Outline>();
+                for (int i = 0; i < frames.Length; i++) { frames[i].enabled = false; }
+            }
+
+            if (whisperBodyText != null && whisperBodyText.GetComponent<Shadow>() == null)
+            {
+                Shadow s = whisperBodyText.gameObject.AddComponent<Shadow>();
+                s.effectColor = new Color(0f, 0f, 0f, 0.9f);
+                s.effectDistance = new Vector2(2f, -2f);
+            }
+        }
+
         public void ClearWhisper()
         {
             whisperRemaining = 0f;
@@ -467,6 +531,12 @@ namespace MindGame.UI
                 ? snapshot.secondaryPrompt
                 : (snapshot.blockedReason ?? string.Empty);
 
+            if (string.IsNullOrWhiteSpace(primary) && string.IsNullOrWhiteSpace(secondary))
+            {
+                SetActiveIfChanged(worldPromptRoot, false);
+                return;
+            }
+
             bool wasActive = IsWorldPromptVisible;
             SetActiveIfChanged(worldPromptRoot, true);
 
@@ -476,6 +546,7 @@ namespace MindGame.UI
                 if (primaryPromptText != null)
                 {
                     primaryPromptText.text = primary;
+                    primaryPromptText.gameObject.SetActive(!string.IsNullOrWhiteSpace(primary));
                 }
             }
 
@@ -485,18 +556,16 @@ namespace MindGame.UI
                 if (secondaryPromptText != null)
                 {
                     secondaryPromptText.text = secondary;
-                    secondaryPromptText.gameObject.SetActive(!string.IsNullOrEmpty(secondary));
+                    secondaryPromptText.gameObject.SetActive(!string.IsNullOrWhiteSpace(secondary));
                 }
             }
 
             if (!wasActive || snapshot.isBehindTarget != lastPromptBehindState)
             {
                 lastPromptBehindState = snapshot.isBehindTarget;
-                if (worldPromptBackground != null)
+                if (worldPromptBackground != null && worldPromptBackground.enabled)
                 {
-                    worldPromptBackground.color = snapshot.isBehindTarget
-                        ? PromptStealthBgColor
-                        : PromptNormalBgColor;
+                    worldPromptBackground.enabled = false;
                 }
             }
         }
@@ -526,14 +595,12 @@ namespace MindGame.UI
                 whisperBodyText.text = msg.text;
             }
 
-            if (whisperBackground != null)
-            {
-                whisperBackground.color = msg.isWarning
-                    ? WhisperWarningBgColor
-                    : (msg.isMindRead ? WhisperMindReadBgColor : WhisperNormalBgColor);
-            }
+            HideWhisperFrame();
 
-            whisperRemaining = msg.durationSeconds > 0.1f ? msg.durationSeconds : DefaultWhisperDuration;
+            float baseDuration = msg.durationSeconds > 0.1f ? msg.durationSeconds : DefaultWhisperDuration;
+            float readable = 3f + msg.text.Length * 0.09f;
+            if (msg.isMindRead) { readable = Mathf.Max(readable, 9f); }
+            whisperRemaining = Mathf.Max(baseDuration, readable);
             if (whisperCanvasGroup != null)
             {
                 whisperCanvasGroup.alpha = 1f;

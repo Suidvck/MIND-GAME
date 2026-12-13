@@ -147,6 +147,100 @@ namespace MindGame.Editor
             Debug.Log($"[WorldSceneBuilder] Built and saved {SceneAssetPath} cleanly.");
         }
 
+        [MenuItem("MindGame/Apply Player Villager Rig to Current Scene")]
+        public static void ApplyPlayerVillagerRigToCurrentScene()
+        {
+            EditorSceneManager.OpenScene(SceneAssetPath, OpenSceneMode.Single);
+            GameObject playerObject = GameObject.Find("TownPlayer");
+            if (playerObject == null)
+            {
+                throw new InvalidOperationException("[WorldSceneBuilder] TownPlayer was not found in the open scene.");
+            }
+
+            TownPlayerController controller = playerObject.GetComponent<TownPlayerController>();
+            if (controller == null)
+            {
+                throw new InvalidOperationException("[WorldSceneBuilder] TownPlayerController was not found on TownPlayer.");
+            }
+
+            Transform model = playerObject.transform.Find("Player_Villager_Rigged");
+            if (model == null)
+            {
+                GameObject imported = InstantiatePlayerVillager(playerObject.transform,
+                    CreateOrUpdateMaterialPalette(Shader.Find(UrpLitShaderName)));
+                if (imported == null) throw new InvalidOperationException("[WorldSceneBuilder] Villager GLB could not be loaded.");
+                model = imported.transform;
+            }
+
+            MaterialPalette palette = CreateOrUpdateMaterialPalette(Shader.Find(UrpLitShaderName));
+            RemapNpcMaterials(model.gameObject, palette);
+
+            Transform hand = model.Find("Hips/Spine/Spine1/Spine2/RightShoulder/RightArm/RightForeArm/RightHand");
+            Transform oldHand = playerObject.transform.Find("TorsoPivot/RightArmPivot/RightHandAnchor");
+            if (hand != null && oldHand != null)
+            {
+                for (int i = oldHand.childCount - 1; i >= 0; i--)
+                {
+                    Transform held = oldHand.GetChild(i);
+                    ReparentHeldVisual(held, hand);
+                }
+            }
+
+            Transform torso = playerObject.transform.Find("TorsoPivot");
+            Transform head = playerObject.transform.Find("HeadPivot");
+            Transform arm = playerObject.transform.Find("TorsoPivot/RightArmPivot");
+            if (torso != null)
+            {
+                Renderer[] fallbackRenderers = torso.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < fallbackRenderers.Length; i++)
+                {
+                    Renderer renderer = fallbackRenderers[i];
+                    if (renderer != null && !renderer.transform.name.StartsWith("Held", StringComparison.Ordinal))
+                    {
+                        renderer.enabled = false;
+                    }
+                }
+            }
+
+            VillagerLocomotionRig locomotion = playerObject.GetComponent<VillagerLocomotionRig>();
+            if (locomotion == null) locomotion = playerObject.AddComponent<VillagerLocomotionRig>();
+            locomotion.Configure(model, controller);
+
+            Renderer[] modelRenderers = model.GetComponentsInChildren<Renderer>(true);
+            PlayerVisualRig visualRig = playerObject.GetComponent<PlayerVisualRig>();
+            if (visualRig != null)
+            {
+                Transform coffee = hand != null ? hand.Find("HeldCoffee") : null;
+                Transform cigarette = hand != null ? hand.Find("HeldCigarette") : null;
+                Transform newspaper = hand != null ? hand.Find("HeldNewspaper") : null;
+                visualRig.ConfigureReferences(controller, torso, head, arm,
+                    coffee != null ? coffee.gameObject : null,
+                    cigarette != null ? cigarette.gameObject : null,
+                    newspaper != null ? newspaper.gameObject : null,
+                    modelRenderers);
+            }
+
+            TownPropInteractable[] props = UnityEngine.Object.FindObjectsByType<TownPropInteractable>(FindObjectsSortMode.None);
+            for (int i = 0; i < props.Length; i++)
+            {
+                TownPropInteractable prop = props[i];
+                if (prop == null || prop.GetComponent<Collider>() != null) continue;
+                Renderer mesh = prop.GetComponentInChildren<Renderer>(true);
+                if (mesh == null) continue;
+                BoxCollider collider = prop.gameObject.AddComponent<BoxCollider>();
+                collider.center = mesh.transform.localPosition;
+                collider.size = mesh.transform.localScale;
+            }
+
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            if (!EditorSceneManager.SaveScene(SceneManager.GetActiveScene()))
+            {
+                throw new InvalidOperationException("[WorldSceneBuilder] Failed to save the updated player rig scene.");
+            }
+
+            Debug.Log($"[WorldSceneBuilder] Applied villager rig and pickup colliders to {SceneAssetPath}.");
+        }
+
         /// <summary>
         /// Populates the active scene with the Semi-Open-World Cold War Town District, Back Alley,
         /// URP Lit materials, diegetic rigs, lighting rig, and wired Gameplay/World references.
@@ -353,7 +447,7 @@ namespace MindGame.Editor
                 -135.0f,
                 mats.CoatViktor,
                 ResidentHeadgearStyle.Fedora,
-                0.037f,
+                1.50f,
                 mats);
             NpcSceneBuildResult boris = BuildTownNpc(
                 "NPC_Boris",
@@ -362,7 +456,7 @@ namespace MindGame.Editor
                 -45.0f,
                 mats.CoatBoris,
                 ResidentHeadgearStyle.PeakedCap,
-                0.043f,
+                1.50f,
                 mats);
             NpcSceneBuildResult elena = BuildTownNpc(
                 "NPC_Elena",
@@ -371,7 +465,7 @@ namespace MindGame.Editor
                 -145.0f,
                 mats.CoatElena,
                 ResidentHeadgearStyle.BrimmedHat,
-                0.049f,
+                1.50f,
                 mats);
             NpcSceneBuildResult dmitri = BuildTownNpc(
                 "NPC_Dmitri",
@@ -380,7 +474,7 @@ namespace MindGame.Editor
                 35.0f,
                 mats.CoatDmitri,
                 ResidentHeadgearStyle.ConductorCap,
-                0.055f,
+                1.50f,
                 mats);
 
             // Town Lighting (Strictly 1 active directional light shadow caster)
@@ -645,6 +739,7 @@ namespace MindGame.Editor
 
             playerController = playerGo.AddComponent<TownPlayerController>();
             playerVisualRig = playerGo.AddComponent<PlayerVisualRig>();
+            VillagerLocomotionRig locomotionRig = playerGo.AddComponent<VillagerLocomotionRig>();
 
             GameObject torsoPivot = new GameObject("TorsoPivot");
             torsoPivot.transform.SetParent(playerGo.transform, false);
@@ -686,7 +781,7 @@ namespace MindGame.Editor
             Renderer hatCrownRend = CreatePrimitive("HatCrown", PrimitiveType.Cube, headPivot.transform,
                 new Vector3(0f, 0.28f, 0f), new Vector3(0.34f, 0.14f, 0.36f), mats.HatTrim, false);
 
-            Renderer[] visualRenderers =
+            Renderer[] placeholderRenderers =
             {
                 bodyRend,
                 collarRend,
@@ -697,6 +792,28 @@ namespace MindGame.Editor
                 hatCrownRend
             };
 
+            GameObject villager = InstantiatePlayerVillager(playerGo.transform, mats);
+            Renderer[] modelRenderers = villager != null
+                ? villager.GetComponentsInChildren<Renderer>(true)
+                : placeholderRenderers;
+            if (villager != null)
+            {
+                for (int i = 0; i < placeholderRenderers.Length; i++)
+                {
+                    if (placeholderRenderers[i] != null) placeholderRenderers[i].enabled = false;
+                }
+
+                Transform hand = villager.transform.Find("Hips/Spine/Spine1/Spine2/RightShoulder/RightArm/RightForeArm/RightHand");
+                if (hand != null)
+                {
+                    ReparentHeldVisual(heldCoffeeRend.transform, hand);
+                    ReparentHeldVisual(heldCigRend.transform, hand);
+                    ReparentHeldVisual(heldNewsRend.transform, hand);
+                }
+
+                locomotionRig.Configure(villager.transform, playerController);
+            }
+
             playerVisualRig.ConfigureReferences(
                 playerController,
                 torsoPivot.transform,
@@ -705,9 +822,48 @@ namespace MindGame.Editor
                 heldCoffeeRend.gameObject,
                 heldCigRend.gameObject,
                 heldNewsRend.gameObject,
-                visualRenderers);
+                modelRenderers);
 
             return playerGo;
+        }
+
+        private static GameObject InstantiatePlayerVillager(Transform parent, MaterialPalette mats)
+        {
+            const string modelPath = "Assets/_Project/Art/Characters/NPCs/01_08_roles/01_villager.glb";
+            GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (source == null)
+            {
+                Debug.LogWarning($"[WorldSceneBuilder] Player villager model not found at {modelPath}; using the existing fallback mesh.");
+                return null;
+            }
+
+            GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(source);
+            instance.name = "Player_Villager_Rigged";
+            instance.transform.SetParent(parent, false);
+            instance.transform.localPosition = Vector3.zero;
+            RemapNpcMaterials(instance, mats);
+            Renderer[] renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds bounds = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                if (bounds.size.y > 0.01f)
+                {
+                    float scale = 1.65f / bounds.size.y;
+                    instance.transform.localScale = Vector3.one * scale;
+                    instance.transform.localPosition = new Vector3(0f, -bounds.min.y * scale, 0f);
+                }
+            }
+
+            return instance;
+        }
+
+        private static void ReparentHeldVisual(Transform heldVisual, Transform hand)
+        {
+            if (heldVisual == null || hand == null) return;
+            heldVisual.SetParent(hand, false);
+            heldVisual.localPosition = new Vector3(0f, 0f, 0.04f);
+            heldVisual.localRotation = Quaternion.identity;
         }
 
         private static NpcSceneBuildResult BuildTownNpc(
@@ -1134,6 +1290,9 @@ namespace MindGame.Editor
 
             Renderer meshRenderer = CreatePrimitive(meshName, primitiveType, propGo.transform,
                 Vector3.zero, meshScale, defaultMat, false, true);
+
+            BoxCollider pickupCollider = propGo.AddComponent<BoxCollider>();
+            pickupCollider.size = meshScale;
 
             TownPropInteractable prop = propGo.AddComponent<TownPropInteractable>();
             prop.ConfigureReferences(itemType, propLabel, new[] { meshRenderer }, defaultMat, highlightMat);

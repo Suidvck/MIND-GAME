@@ -185,6 +185,7 @@ namespace MindGame.UI
 
         private void Start()
         {
+            ApplyCampaignStyle();
             if (ServiceRegistry.TryGet(out ITownSessionController townSession))
             {
                 HandlePhaseChanged(townSession.CurrentPhase);
@@ -207,6 +208,13 @@ namespace MindGame.UI
             {
                 combatHudRoot.SetActive(false);
             }
+        }
+
+        private void ApplyCampaignStyle()
+        {
+            UiCinematicSkin.ApplyPanel(telegraphBannerBackground, true);
+            UiCinematicSkin.ApplyPanel(mindReadBuffBadgeRoot);
+            if (combatHudRoot != null) UiCinematicSkin.ApplyButtons(combatHudRoot.transform, lightAttackButton);
         }
 
         internal void NotifyParryButtonPointerDown()

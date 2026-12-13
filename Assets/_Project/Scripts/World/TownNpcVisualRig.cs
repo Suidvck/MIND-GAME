@@ -10,11 +10,13 @@ namespace MindGame.World
     /// </summary>
     public sealed class TownNpcVisualRig : MonoBehaviour, ITownNpcVisualController
     {
+        // Vision cone is hidden from the player; detection logic does not use this renderer.
+        private const bool ShowVisionConeVisual = false;
         private const int ConeSegments = 24;
         private const float DefaultConeRange = 10.5f;
         private const float DefaultConeHalfAngle = 68f;
-        private const float MinConeHeightOffset = 0.015f;
-        private const float MaxConeHeightOffset = 0.12f;
+        private const float MinConeHeightOffset = 0.03f;
+        private const float MaxConeHeightOffset = 1.60f;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
@@ -31,7 +33,7 @@ namespace MindGame.World
         [Header("Diegetic Ground Vision & Stealth")]
         [SerializeField] private MeshFilter visionConeMeshFilter;
         [SerializeField] private Renderer visionConeRenderer;
-        [SerializeField] private float visionConeHeightOffset = 0.03f;
+        [SerializeField] private float visionConeHeightOffset = 1.50f;
         [SerializeField] private GameObject behindStealthRingObject;
         [SerializeField] private Renderer behindStealthRingRenderer;
 
@@ -89,6 +91,10 @@ namespace MindGame.World
             EnsurePropertyBlock();
             EnsureVisionConeMesh();
             ApplyBodyColor(baseCoatColor, Color.black);
+            if (!ShowVisionConeVisual && visionConeRenderer != null)
+            {
+                SetObjectActiveIfChanged(visionConeRenderer.gameObject, false);
+            }
         }
 
         private void OnDestroy()
@@ -265,7 +271,7 @@ namespace MindGame.World
 
             if (visionConeRenderer != null)
             {
-                bool showCone = activeInTown && currentConeRange > 0.05f && currentConeHalfAngle > 0.5f;
+                bool showCone = ShowVisionConeVisual && activeInTown && currentConeRange > 0.05f && currentConeHalfAngle > 0.5f;
                 SetObjectActiveIfChanged(visionConeRenderer.gameObject, showCone);
 
                 Material targetConeMat;
@@ -353,7 +359,7 @@ namespace MindGame.World
             float safeRange = Mathf.Max(0f, range);
             float safeAngle = Mathf.Clamp(halfAngleDegrees, 0f, 175f);
 
-            bool shouldBeActive = !coneHiddenByState && safeRange > 0.05f && safeAngle > 0.5f;
+            bool shouldBeActive = ShowVisionConeVisual && !coneHiddenByState && safeRange > 0.05f && safeAngle > 0.5f;
             if (visionConeRenderer != null)
             {
                 SetObjectActiveIfChanged(visionConeRenderer.gameObject, shouldBeActive);

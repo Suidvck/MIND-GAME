@@ -399,7 +399,12 @@ namespace MindGame.Gameplay
                 {
                     if (prop.ItemType != sessionController.HeldPropItem || nearestNpcIndex < 0)
                     {
+                        bool alreadyHeldSame = prop.ItemType == sessionController.HeldPropItem;
                         sessionController.PickUpTownProp(prop.ItemType);
+                        if (!alreadyHeldSame && sessionController.HeldPropItem == prop.ItemType)
+                        {
+                            prop.Consume();
+                        }
                         return;
                     }
                 }
@@ -493,6 +498,11 @@ namespace MindGame.Gameplay
                 {
                     ITownPropInteractable prop = cachedProps[i];
                     if (prop == null || (prop is UnityEngine.Object propObj && propObj == null))
+                    {
+                        continue;
+                    }
+
+                    if (!prop.IsAvailable)
                     {
                         continue;
                     }

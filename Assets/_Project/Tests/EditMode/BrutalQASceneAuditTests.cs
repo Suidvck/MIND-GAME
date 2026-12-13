@@ -869,7 +869,9 @@ namespace MindGame.Tests.EditMode
 
             Text legend = FindRectTransform(missionBrief, "ControlsLegendText").GetComponent<Text>();
             Assert.IsNotNull(legend, "ControlsLegendText has no Text.");
-            StringAssert.Contains("Space Casual", legend.text, "MissionBrief legend must advertise Space Casual.");
+            StringAssert.Contains("Space ทำตัวปกติ", legend.text, "MissionBrief legend must advertise Space Casual in Thai.");
+            Assert.IsFalse(legend.text.Contains("\\u0E") || legend.text.Contains("Ã") || legend.text.Contains("à¸"),
+                $"MissionBrief legend contains mojibake: {legend.text}");
 
             // 6 verdict rows with REAL/FAKE buttons and a verdict label, wired into IntelNotesOverlayView arrays.
             IntelNotesOverlayView intelView = canvasGo.GetComponent<IntelNotesOverlayView>();

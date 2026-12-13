@@ -12,6 +12,9 @@ namespace MindGame.Gameplay
     /// </summary>
     public sealed class CutsceneDirectorController : MonoBehaviour
     {
+        private const string FirstMissionChapterId = "ch1_foundry_whisper";
+        private const string FirstMissionOpeningVideoPath = "Cutscenes/mission_01_cutscene.mp4";
+
         [Header("Camera Reference")]
         [SerializeField] private MonoBehaviour cinematicCameraSource;
 
@@ -25,10 +28,12 @@ namespace MindGame.Gameplay
         private float beatDuration = 4.0f;
         private bool isPlaying;
         private int lastInputTransitionFrame = -1;
+        private bool videoMode;
 
         public bool IsPlaying => isPlaying;
         public int CurrentBeatIndex => currentBeatIndex;
         public int TotalBeats => activeBeats != null ? activeBeats.Length : 0;
+        public bool IsMissionOpeningVideo => isPlaying && videoMode;
 
         private void Awake()
         {
@@ -73,9 +78,11 @@ namespace MindGame.Gameplay
                 return;
             }
 
+            videoMode = chapter != null &&
+                        string.Equals(chapter.chapterId, FirstMissionChapterId, StringComparison.Ordinal);
             isPlaying = true;
             currentBeatIndex = 0;
-            EnterCurrentBeat(instantCamera: true);
+            EnterCurrentBeat(instantCamera: false);
         }
 
         /// <summary>
@@ -90,22 +97,6 @@ namespace MindGame.Gameplay
 
             if (Time.frameCount != lastInputTransitionFrame)
             {
-                Keyboard keyboard = Keyboard.current;
-                if (keyboard != null)
-                {
-                    if (keyboard.escapeKey.wasPressedThisFrame)
-                    {
-                        Skip();
-                        return;
-                    }
-
-                    if (keyboard.spaceKey.wasPressedThisFrame)
-                    {
-                        AdvanceBeat();
-                        return;
-                    }
-                }
-
                 Mouse mouse = Mouse.current;
                 if (mouse != null && mouse.leftButton.wasPressedThisFrame)
                 {
@@ -145,6 +136,12 @@ namespace MindGame.Gameplay
             }
 
             lastInputTransitionFrame = Time.frameCount;
+            if (videoMode)
+            {
+                FinishCutscene();
+                return;
+            }
+
             currentBeatIndex++;
             if (activeBeats == null || currentBeatIndex >= activeBeats.Length)
             {
@@ -181,6 +178,7 @@ namespace MindGame.Gameplay
             beatElapsed = 0f;
             activeBeats = Array.Empty<CutsceneBeatData>();
             activeChapter = null;
+            videoMode = false;
             GameEvents.RaiseCutsceneUpdated(GetSnapshot());
         }
 
@@ -197,7 +195,8 @@ namespace MindGame.Gameplay
                     beatIndex = 0,
                     totalBeats = 0,
                     beatProgress01 = 0f,
-                    artResourcePath = string.Empty
+                    artResourcePath = string.Empty,
+                    videoStreamingPath = string.Empty
                 };
             }
 
@@ -212,7 +211,8 @@ namespace MindGame.Gameplay
                 beatIndex = currentBeatIndex,
                 totalBeats = activeBeats.Length,
                 beatProgress01 = Mathf.Clamp01(beatElapsed / safeDuration),
-                artResourcePath = beat != null ? (beat.optionalArtResourcePath ?? string.Empty) : string.Empty
+                artResourcePath = beat != null ? (beat.optionalArtResourcePath ?? string.Empty) : string.Empty,
+                videoStreamingPath = videoMode ? FirstMissionOpeningVideoPath : string.Empty
             };
         }
 
@@ -223,7 +223,7 @@ namespace MindGame.Gameplay
                 : null;
 
             beatElapsed = 0f;
-            beatDuration = beat != null && beat.durationSeconds > 0.05f ? beat.durationSeconds : 4.0f;
+            beatDuration = videoMode ? 3600f : (beat != null && beat.durationSeconds > 0.05f ? beat.durationSeconds : 4.0f);
 
             if (beat != null)
             {
@@ -231,13 +231,17 @@ namespace MindGame.Gameplay
                 ResolveCinematicCamera()?.SetCinematicShot(beat.cameraPosition, beat.cameraLookAt, fov, instantCamera);
             }
 
-            PlayAudio(AudioCueType.CutsceneBeat);
+            if (!videoMode)
+            {
+                PlayAudio(AudioCueType.CutsceneBeat);
+            }
             GameEvents.RaiseCutsceneUpdated(GetSnapshot());
         }
 
         private void FinishCutscene()
         {
             isPlaying = false;
+            videoMode = false;
             Action callback = completionCallback;
             completionCallback = null;
             GameEvents.RaiseCutsceneUpdated(GetSnapshot());

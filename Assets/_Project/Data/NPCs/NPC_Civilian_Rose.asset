@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Civilian_Rose
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_civilian_rose
+    displayName: Rose Mercer
+    role: 0
+    coverStory: Market Grocer - Crate Carrier
+    placeholderCoatColor: {r: 0.46, g: 0.56, b: 0.36, a: 1}
+    initialSuspicion: 8
+    initialTrust: 15
+    cravingItem: 1
+    greetingLine: Good evening. Quiet night along Central Plaza.
+    approveLine: Take care out in the fog, friend.
+    tier1Item:
+      tier: 1
+      itemName: "เส้นผมติดดินสวน"
+      mindReadText: "แบกลังผักเข้ามาส่งในจัตุรัสตั้งแต่ค่ำ... อยากได้กาแฟร้อนๆ แก้อาการหนาวสั่นจัง"
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: "ใบส่งผักตลาดกลาง"
+      mindReadText: "ยืนยันว่าเป็นพลเมือง — แม่ค้าผักและเกษตรกร พกแค่ใบชั่งน้ำหนักผักกับเชือกฟาง"
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: "เหล็กงัดลังไม้"
+      mindReadText: "เก็บเหล็กงัดลังไว้ในผ้ากันเปื้อนซ้าย เหวี่ยงสั้นจากฝั่งซ้าย"
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 1
+      combatWeaknessLabel: "เหวี่ยงเหล็กงัดจากซ้าย"
+    lureBaits:
+    - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
+        come check the seal."
+      isCorrectMatch: 1
+      reactionDialogue: Again? That old junction box always shorts in winter fog.
+        Lead the way.
+    - optionText: "Your diplomatic visa expired at midnight \u2014 step inside."
+      isCorrectMatch: 0
+      reactionDialogue: Diplomatic visa? I guard streetlamps, Inspector!
+    - optionText: "Tram Line 7 reported an unpunched manifest \u2014 follow me."
+      isCorrectMatch: 0
+      reactionDialogue: Take tram complaints to Dmitri on the west side, not me.
+    maxHp: 85
+    lightDamage: 11
+    heavyDamage: 19
+    primaryAttackSide: 1
+    townLocationLabel: Central Plaza
+    spawnPosition: {x: 2.0000007, y: 0, z: 13.000001}
+    spawnYaw: 318
+    patrolWaypoints:
+    - {x: 2.0000007, y: 0, z: 13.000001}
+    - {x: -7.5999994, y: 0, z: 13.600001}
+    - {x: -14.2, y: 0, z: 12.800001}
+    - {x: -14.2, y: 0, z: 10.600001}
+    - {x: -13.799999, y: 0, z: 4.800001}
+    - {x: -12.799999, y: 0, z: -0.9999989}
+    - {x: -12.799999, y: 0, z: -1.799999}
+    - {x: -12.2, y: 0, z: -1.9999989}
+    - {x: 2.4000008, y: 0, z: -1.9999989}
+    - {x: 2.4000008, y: 0, z: 1.8000011}
+    - {x: 3.0000007, y: 0, z: 2.0000012}
+    - {x: 14.000001, y: 0, z: 2.0000012}
+    - {x: 14.000001, y: 0, z: 12.800001}
+    - {x: 13.400001, y: 0, z: 13.200002}
+    - {x: 8.400001, y: 0, z: 14.400002}
+    - {x: 14.000001, y: 0, z: 13.000001}
+    - {x: 14.000001, y: 0, z: 4.800001}
+    - {x: 13.000001, y: 0, z: 2.0000012}
+    - {x: 0.00000067055225, y: 0, z: 2.0000012}
+    - {x: 0.00000067055225, y: 0, z: -0.79999894}
+    - {x: -2.7999995, y: 0, z: -1.9999989}
+    - {x: -13.2, y: 0, z: -1.9999989}
+    - {x: -13.2, y: 0, z: 2.0000012}
+    - {x: -14.2, y: 0, z: 7.800001}
+    - {x: -14.2, y: 0, z: 11.800001}
+    - {x: -12.799999, y: 0, z: 13.000001}
+    - {x: -5.5999994, y: 0, z: 13.600001}
+    - {x: 3.2000008, y: 0, z: 12.400002}
+    scanYawOffsets:
+    - -45
+    - 45
+    observationDialogueLines:
+    - Just passing through Central Plaza.
+    - Lots of footsteps echoing between these brick walls tonight.
+    hairSampleName: "เส้นผมติดดินสวน"
+    hairMindReadText: "แบกลังผักเข้ามาส่งในจัตุรัสตั้งแต่ค่ำ... อยากได้กาแฟร้อนๆ แก้อาการหนาวสั่นจัง"
+    portraitResourcePath: Art/Portraits/Portrait_Boris

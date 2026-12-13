@@ -201,12 +201,23 @@ namespace MindGame.Gameplay
                 ? enemyProfile
                 : DefaultSampleNpcFactory.CreateSpyViktor();
 
-            Vector3 playerSpawn = playerSpawnPoint != null
-                ? playerSpawnPoint.position
-                : (alleyMode ? cfg.alleyPlayerSpawn : DefaultPlayerSpawn);
-            Vector3 enemySpawn = enemySpawnPoint != null
-                ? enemySpawnPoint.position
-                : (alleyMode ? cfg.alleyEnemySpawn : DefaultEnemySpawn);
+            Vector3 playerSpawn;
+            Vector3 enemySpawn;
+            if (alleyMode && WorldLayoutState.LondonV3Active && playerCombatant != null && enemyCombatant != null)
+            {
+                // Preserve the behind-building world positions placed by TownMissionSessionController.
+                playerSpawn = playerCombatant.transform.position;
+                enemySpawn = enemyCombatant.transform.position;
+            }
+            else
+            {
+                playerSpawn = playerSpawnPoint != null
+                    ? playerSpawnPoint.position
+                    : (alleyMode ? cfg.alleyPlayerSpawn : DefaultPlayerSpawn);
+                enemySpawn = enemySpawnPoint != null
+                    ? enemySpawnPoint.position
+                    : (alleyMode ? cfg.alleyEnemySpawn : DefaultEnemySpawn);
+            }
 
             Vector3 dir = enemySpawn - playerSpawn;
             dir.y = 0f;

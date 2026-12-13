@@ -15,6 +15,13 @@ namespace MindGame.Gameplay
     {
         private static readonly Vector3 DefaultPlayerSpawn = new Vector3(0.0f, 0.0f, -11.5f);
         private static readonly Vector3 AlleyDeadDropPosition = new Vector3(23.0f, 0.0f, 2.8f);
+        // Behind-building open apron in LondonSpyWorldV3 (9m x 6m clear area centered at 23, 2.8; out of sight of all 14 NPC patrols).
+        private const float V3BehindBuildingEntryX = 18.8f;
+        private const float V3BehindBuildingNpcX = 17.5f;
+        private const float V3BehindBuildingMinZ = -1.0f;
+        private const float V3BehindBuildingMaxZ = 6.5f;
+        private const float V3BehindBuildingAnchorX = 20.6f;
+        private const float V3BehindBuildingAnchorZ = 2.8f;
         private const int MaxTrackedVerdicts = 12;
         private const string EscortWhisperSpeaker = "ผู้ถูกชักจูง";
         private const string EscortMilestone50Text = "เดี๋ยวก่อน... ทำไมเราถึงกำลังไปที่ประตูโรงหล่อเก่า?";
@@ -73,6 +80,7 @@ namespace MindGame.Gameplay
         private GamePhase pausedOperationPhase = GamePhase.TownExploration;
 
         private float escortElapsedSeconds;
+        private int lureDialogueWarningLevel;
         private bool escortMilestone50Sent;
         private bool escortMilestone75Sent;
         private float escortSeparationWhisperCooldown;
@@ -158,6 +166,10 @@ namespace MindGame.Gameplay
             if (CurrentPhase == GamePhase.TheftQuickTimeEvent)
             {
                 TickTheftQte(deltaTime);
+            }
+            else if (CurrentPhase == GamePhase.DialogueOverlay && IsShowingLureBaits && !string.IsNullOrEmpty(ActiveDialogueNpcId))
+            {
+                TickLureDialogueSuspicion(deltaTime);
             }
             else if (CurrentPhase == GamePhase.PolicePursuit && policePursuitActive)
             {
@@ -425,14 +437,9 @@ namespace MindGame.Gameplay
                 return;
             }
 
-            if (pausedOperationPhase == GamePhase.PolicePursuit && policePursuitActive)
+            if (pausedOperationPhase == GamePhase.PolicePursuit)
             {
-                playerController?.SetMovementLocked(false);
-                CurrentPhase = GamePhase.PolicePursuit;
-                GameEvents.RaisePhaseChanged(CurrentPhase);
-                GameEvents.RaiseMenuStateChanged(CurrentPhase);
-                PublishPursuitSnapshot(pursuitEscapeProgress, false, float.MaxValue);
-                return;
+                pausedOperationPhase = GamePhase.TownExploration;
             }
 
             CurrentZone = GameZone.TownDistrict;
@@ -474,7 +481,7 @@ namespace MindGame.Gameplay
                     : "ลับสุดยอด — ปฏิบัติการนี้ยังไม่ปลดล็อก";
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
-                    speaker = "Command",
+                    speaker = "ศูนย์บัญชาการ",
                     text = lockedText,
                     isMindRead = false,
                     isWarning = true,
@@ -603,7 +610,7 @@ namespace MindGame.Gameplay
             GameEvents.RaiseHeldShelfItemChanged(HeldPropItem);
             GameEvents.RaiseWhisperMessage(new WhisperMessage
             {
-                speaker = "Pocket",
+                speaker = "กระเป๋า",
                 text = $"เก็บ{itemType}แล้ว เข้าใกล้ชาวเมืองแล้วกด [G] เพื่อมอบให้ หรือ [E] เพื่อพูดคุย",
                 isMindRead = false,
                 isWarning = false,
@@ -629,6 +636,7 @@ namespace MindGame.Gameplay
             }
 
             ActiveDialogueNpcId = npc.Profile.npcId;
+            lureDialogueWarningLevel = 0;
             IsShowingLureBaits = false;
             activeDialogueLine = npc.Profile.greetingLine ?? string.Empty;
 
@@ -796,6 +804,7 @@ namespace MindGame.Gameplay
             }
 
             IsShowingLureBaits = true;
+            lureDialogueWarningLevel = 0;
             PlayAudio(AudioCueType.UiClick);
             GameEvents.RaiseDialogueOverlayUpdated(BuildOpenDialogueSnapshot(npc));
         }
@@ -1190,23 +1199,9 @@ namespace MindGame.Gameplay
                 TriggerLoss(GameEndReason.MissionFailed, "\u0e2a\u0e32\u0e22\u0e25\u0e31\u0e1a\u0e08\u0e31\u0e1a\u0e04\u0e38\u0e13\u0e44\u0e14\u0e49 \u0e20\u0e32\u0e23\u0e01\u0e34\u0e08\u0e25\u0e49\u0e21\u0e40\u0e2b\u0e25\u0e27");
                 return;
             }
-            if (successfulEscapes >= PoliceEscapeLimit)
-            {
-                TriggerLoss(GameEndReason.MissionFailed, "ตำรวจจับคุณได้หลังจากหนีพ้นครบสามครั้ง ภารกิจล้มเหลว");
-                return;
-            }
-            policeReportNpc = npc;
-            policePursuitActive = true;
-            pursuitEscapeProgress = pursuitSnapshotTimer = 0f;
-            playerController?.SetMovementLocked(false);
-            CurrentPhase = GamePhase.PolicePursuit;
-            GameEvents.RaisePhaseChanged(CurrentPhase);
-            GameEvents.RaiseWhisperMessage(new WhisperMessage
-            {
-                speaker = "แจ้งเตือน", text = $"{npc.Profile.displayName} แจ้งตำรวจแล้ว! หลบสายตาตำรวจและหนีให้พ้น",
-                isWarning = true, durationSeconds = 5f
-            });
-            PublishPursuitSnapshot(0f, false, float.MaxValue);
+
+            // Skip police pursuit phase: getting caught/reported by a civilian triggers Game Over immediately.
+            TriggerLoss(GameEndReason.MissionFailed, $"{npc.Profile.displayName} แจ้งตำรวจและจับกุมคุณได้ ภารกิจล้มเหลว");
         }
 
         private void TickPolicePursuit(float deltaTime)
@@ -1315,9 +1310,11 @@ namespace MindGame.Gameplay
 
             if (!playerWon)
             {
+                backroomCombatController?.StopCombat();
+                ResolveCombatVisual()?.ResetVisuals();
                 TriggerLoss(
                     GameEndReason.PlayerDefeated,
-                    "You were defeated in Back Alley close-quarters combat.");
+                    "คุณพ่ายแพ้ในการต่อสู้หลังตึก! ภารกิจล้มเหลว");
                 return;
             }
 
@@ -1325,9 +1322,11 @@ namespace MindGame.Gameplay
                 activeCombatNpc.Profile != null &&
                 activeCombatNpc.Profile.role == NpcRole.Civilian)
             {
+                backroomCombatController?.StopCombat();
+                ResolveCombatVisual()?.ResetVisuals();
                 TriggerLoss(
-                    GameEndReason.KilledCivilian,
-                    $"Wrong target eliminated ({activeCombatNpc.Profile.displayName} was an innocent civilian)! The real enemy spy escaped and transmitted the intelligence!");
+                    GameEndReason.MissionFailed,
+                    "คุณฆ่าผู้บริสุทธิ์ผิดคน! ภารกิจล้มเหลว");
                 return;
             }
 
@@ -1344,26 +1343,44 @@ namespace MindGame.Gameplay
             {
                 backroomCombatController?.StopCombat();
                 ResolveCombatVisual()?.ResetVisuals();
-                ResolveDoor()?.SetDoorState(false, true);
+                if (!WorldLayoutState.LondonV3Active)
+                {
+                    ResolveDoor()?.SetDoorState(false, true);
+                }
 
                 CombatConfigSO combatCfg = ResolveCombatConfig();
-                Vector3 playerAlleyPos = alleyPlayerSpawnPoint != null
-                    ? alleyPlayerSpawnPoint.position
-                    : combatCfg.alleyPlayerSpawn;
-                Vector3 toDrop = AlleyDeadDropPosition - playerAlleyPos;
-                toDrop.y = 0f;
-                float yawToDeadDrop = toDrop.sqrMagnitude > 0.0001f
-                    ? Mathf.Atan2(toDrop.x, toDrop.z) * Mathf.Rad2Deg
-                    : 90f;
-
-                if (playerController != null)
+                if (WorldLayoutState.LondonV3Active)
                 {
-                    playerController.SetAlleyGateUnlocked(false);
-                    playerController.SetConfinedToBackAlley(true);
-                    playerController.SetCrouching(false);
-                    playerController.SetActingCasual(false);
-                    playerController.TeleportTo(playerAlleyPos, yawToDeadDrop);
-                    playerController.SetMovementLocked(false);
+                    // Stay right behind the building in London V3: no teleport to the legacy dark room, no confinement trap.
+                    if (playerController != null)
+                    {
+                        playerController.SetAlleyGateUnlocked(true);
+                        playerController.SetConfinedToBackAlley(false);
+                        playerController.SetCrouching(false);
+                        playerController.SetActingCasual(false);
+                        playerController.SetMovementLocked(false);
+                    }
+                }
+                else
+                {
+                    Vector3 playerAlleyPos = alleyPlayerSpawnPoint != null
+                        ? alleyPlayerSpawnPoint.position
+                        : combatCfg.alleyPlayerSpawn;
+                    Vector3 toDrop = AlleyDeadDropPosition - playerAlleyPos;
+                    toDrop.y = 0f;
+                    float yawToDeadDrop = toDrop.sqrMagnitude > 0.0001f
+                        ? Mathf.Atan2(toDrop.x, toDrop.z) * Mathf.Rad2Deg
+                        : 90f;
+
+                    if (playerController != null)
+                    {
+                        playerController.SetAlleyGateUnlocked(false);
+                        playerController.SetConfinedToBackAlley(true);
+                        playerController.SetCrouching(false);
+                        playerController.SetActingCasual(false);
+                        playerController.TeleportTo(playerAlleyPos, yawToDeadDrop);
+                        playerController.SetMovementLocked(false);
+                    }
                 }
 
                 ITownCameraController cam = ResolveCameraController();
@@ -1401,8 +1418,8 @@ namespace MindGame.Gameplay
                 GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
                 GameEvents.RaiseWhisperMessage(new WhisperMessage
                 {
-                    speaker = "Command",
-                    text = "Spy neutralized! Walk to the Back Alley Dead-Drop [E] to plant FAKE intel.",
+                    speaker = "ศูนย์บัญชาการ",
+                    text = "กำจัดสายลับแล้ว! เดินไปที่กล่องส่งข่าวหลังตึก [E] เพื่อวางข่าวกรองปลอม",
                     isMindRead = false,
                     isWarning = false,
                     durationSeconds = 4.5f
@@ -1748,6 +1765,8 @@ namespace MindGame.Gameplay
             ServiceRegistry.Register<ITownSessionController>(this);
             ServiceRegistry.Register<ICampaignFlowController>(this);
 
+            RefreshNpcAgentReferencesIfIncomplete();
+
             backroomCombatController?.StopCombat();
             backroomCombatController?.ResetPlayerForRestart();
             ResolveCombatVisual()?.ResetVisuals();
@@ -1813,7 +1832,7 @@ namespace MindGame.Gameplay
                         continue;
                     }
 
-                    NpcProfileData profile = i < profiles.Count ? profiles[i] : null;
+                    NpcProfileData profile = ResolveProfileForAgent(profiles, agent, i);
                     if (profile == null)
                     {
                         continue;
@@ -1866,6 +1885,76 @@ namespace MindGame.Gameplay
 
             CurrentZone = GameZone.TownDistrict;
             interactionController?.RefreshPromptCaches();
+        }
+
+        private void RefreshNpcAgentReferencesIfIncomplete()
+        {
+            const int expectedResidentCount = 6;
+            int validReferenceCount = 0;
+            if (npcAgents != null)
+            {
+                for (int i = 0; i < npcAgents.Length; i++)
+                {
+                    if (npcAgents[i] != null && npcAgents[i].gameObject.scene == gameObject.scene)
+                    {
+                        validReferenceCount++;
+                    }
+                }
+            }
+
+            if (validReferenceCount >= expectedResidentCount)
+            {
+                return;
+            }
+
+            TownNpcAgent[] sceneAgents = UnityEngine.Object.FindObjectsByType<TownNpcAgent>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+            List<TownNpcAgent> roster = new List<TownNpcAgent>(expectedResidentCount);
+            for (int i = 0; i < sceneAgents.Length; i++)
+            {
+                TownNpcAgent agent = sceneAgents[i];
+                if (agent != null && agent.gameObject.scene == gameObject.scene)
+                {
+                    roster.Add(agent);
+                }
+            }
+
+            if (roster.Count > 0)
+            {
+                npcAgents = roster.ToArray();
+            }
+        }
+
+        private static NpcProfileData ResolveProfileForAgent(List<NpcProfileData> profiles, TownNpcAgent agent, int fallbackIndex)
+        {
+            if (agent != null && profiles != null)
+            {
+                string actorKey = GetNpcNameKey(agent.gameObject.name);
+                for (int i = 0; i < profiles.Count; i++)
+                {
+                    NpcProfileData profile = profiles[i];
+                    if (profile != null && string.Equals(GetNpcNameKey(profile.npcId), actorKey, StringComparison.Ordinal))
+                    {
+                        return profile;
+                    }
+                }
+            }
+
+            return profiles != null && fallbackIndex >= 0 && fallbackIndex < profiles.Count
+                ? profiles[fallbackIndex]
+                : null;
+        }
+
+        private static string GetNpcNameKey(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return string.Empty;
+            }
+
+            int separator = value.LastIndexOf('_');
+            return (separator >= 0 ? value.Substring(separator + 1) : value).ToLowerInvariant();
         }
 
         private void HandleIntroCutsceneCompleted()
@@ -2005,9 +2094,22 @@ namespace MindGame.Gameplay
                 });
             }
 
-            float entryPlayerX = cfg.alleyEntryPlayerX > 0f ? cfg.alleyEntryPlayerX : 13.8f;
-            float entryNpcX = cfg.alleyEntryNpcX > 0f ? cfg.alleyEntryNpcX : 13.6f;
-            if (playerPos.x >= entryPlayerX && npcPos.x >= entryNpcX)
+            bool reachedBehindBuilding;
+            if (WorldLayoutState.LondonV3Active)
+            {
+                bool playerInApron = playerPos.x >= V3BehindBuildingEntryX &&
+                                     playerPos.z >= V3BehindBuildingMinZ &&
+                                     playerPos.z <= V3BehindBuildingMaxZ;
+                reachedBehindBuilding = playerInApron && (npcPos.x >= V3BehindBuildingNpcX || distSq <= 4.5f * 4.5f);
+            }
+            else
+            {
+                float entryPlayerX = cfg.alleyEntryPlayerX > 0f ? cfg.alleyEntryPlayerX : 13.8f;
+                float entryNpcX = cfg.alleyEntryNpcX > 0f ? cfg.alleyEntryNpcX : 13.6f;
+                reachedBehindBuilding = playerPos.x >= entryPlayerX && npcPos.x >= entryNpcX;
+            }
+
+            if (reachedBehindBuilding)
             {
                 CompleteEscortAndEnterAlleyCombat();
                 return;
@@ -2015,6 +2117,40 @@ namespace MindGame.Gameplay
 
             float distToGate = ComputeDistanceToAlleyGate(cfg, playerPos);
             PublishEscortSnapshot(npc, rate, isTooFar, isShady, distToGate, force: false);
+        }
+
+        private void TickLureDialogueSuspicion(float deltaTime)
+        {
+            TownNpcAgent npc = FindNpcAgentById(ActiveDialogueNpcId);
+            if (npc == null || npc.IsEliminated || npc.BehaviorState != NpcBehaviorState.Conversing)
+            {
+                return;
+            }
+
+            // Lingering while probing a civilian's bait raises suspicion; the existing report-at-100 rule still applies.
+            npc.AddContinuousSuspicion(0.8f * deltaTime, triggerSuspicionMaxed: true);
+            if (CurrentPhase != GamePhase.DialogueOverlay)
+            {
+                return;
+            }
+
+            int warningLevel = npc.Suspicion >= 75 ? 2 : npc.Suspicion >= 50 ? 1 : 0;
+            if (warningLevel <= lureDialogueWarningLevel)
+            {
+                return;
+            }
+
+            lureDialogueWarningLevel = warningLevel;
+            GameEvents.RaiseWhisperMessage(new WhisperMessage
+            {
+                speaker = npc.Profile.displayName,
+                text = warningLevel == 2
+                    ? "เขาเกือบแจ้งเจ้าหน้าที่แล้ว รีบตัดสินใจเดี๋ยวนี้"
+                    : "เขาเริ่มสงสัยแล้ว รีบเลือกเหยื่อล่อหรือออกจากบทสนทนา",
+                isMindRead = false,
+                isWarning = true,
+                durationSeconds = 3.6f
+            });
         }
 
         private void CompleteEscortAndEnterAlleyCombat()
@@ -2028,27 +2164,66 @@ namespace MindGame.Gameplay
                 return;
             }
 
-            IDoorController door = ResolveDoor();
-            door?.SetDoorState(false, true);
-            PlayAudio(AudioCueType.DoorLock);
+            bool v3Mode = WorldLayoutState.LondonV3Active;
+            if (!v3Mode)
+            {
+                IDoorController door = ResolveDoor();
+                door?.SetDoorState(false, true);
+                PlayAudio(AudioCueType.DoorLock);
+            }
 
             CombatConfigSO combatCfg = ResolveCombatConfig();
-            Vector3 playerAlleyPos = alleyPlayerSpawnPoint != null
-                ? alleyPlayerSpawnPoint.position
-                : combatCfg.alleyPlayerSpawn;
-            Vector3 enemyAlleyPos = alleyEnemySpawnPoint != null
-                ? alleyEnemySpawnPoint.position
-                : combatCfg.alleyEnemySpawn;
-
-            if (playerController != null)
+            Vector3 playerAlleyPos;
+            Vector3 enemyAlleyPos;
+            if (v3Mode)
             {
-                playerController.SetCrouching(false);
-                playerController.SetActingCasual(false);
-                playerController.SetConfinedToBackAlley(false);
-                playerController.SetAlleyGateUnlocked(true);
-                playerController.TeleportTo(playerAlleyPos, 90f);
-                playerController.SetAlleyGateUnlocked(false);
-                playerController.SetMovementLocked(true);
+                // Confront directly behind the building in London V3 without teleporting into the legacy dark room.
+                Vector3 pPos = playerController != null ? playerController.WorldPosition : new Vector3(20.6f, 0.012f, 2.8f);
+                Vector3 ePos = npc.WorldPosition;
+                pPos.x = Mathf.Clamp(pPos.x, 18.8f, 25.5f);
+                pPos.z = Mathf.Clamp(pPos.z, 0.3f, 5.3f);
+                ePos.x = Mathf.Clamp(ePos.x, 18.8f, 26.2f);
+                ePos.z = Mathf.Clamp(ePos.z, 0.3f, 5.3f);
+                Vector3 sep = ePos - pPos;
+                sep.y = 0f;
+                if (sep.sqrMagnitude < 2.2f * 2.2f)
+                {
+                    Vector3 dir = sep.sqrMagnitude > 0.0001f ? sep.normalized : Vector3.right;
+                    ePos = pPos + dir * 2.4f;
+                    ePos.x = Mathf.Clamp(ePos.x, 18.8f, 26.4f);
+                    ePos.z = Mathf.Clamp(ePos.z, 0.3f, 5.3f);
+                }
+
+                playerAlleyPos = pPos;
+                enemyAlleyPos = ePos;
+                if (playerController != null)
+                {
+                    playerController.SetCrouching(false);
+                    playerController.SetActingCasual(false);
+                    playerController.SetConfinedToBackAlley(false);
+                    playerController.SetAlleyGateUnlocked(true);
+                    playerController.SetMovementLocked(true);
+                }
+            }
+            else
+            {
+                playerAlleyPos = alleyPlayerSpawnPoint != null
+                    ? alleyPlayerSpawnPoint.position
+                    : combatCfg.alleyPlayerSpawn;
+                enemyAlleyPos = alleyEnemySpawnPoint != null
+                    ? alleyEnemySpawnPoint.position
+                    : combatCfg.alleyEnemySpawn;
+
+                if (playerController != null)
+                {
+                    playerController.SetCrouching(false);
+                    playerController.SetActingCasual(false);
+                    playerController.SetConfinedToBackAlley(false);
+                    playerController.SetAlleyGateUnlocked(true);
+                    playerController.TeleportTo(playerAlleyPos, 90f);
+                    playerController.SetAlleyGateUnlocked(false);
+                    playerController.SetMovementLocked(true);
+                }
             }
 
             activeCombatNpc = npc;
@@ -2058,13 +2233,24 @@ namespace MindGame.Gameplay
             CurrentZone = GameZone.BackAlley;
             GameEvents.RaiseZoneChanged(CurrentZone);
 
-            ResolveCameraController()?.EnterAlleyCombatFraming();
+            if (!v3Mode)
+            {
+                ResolveCameraController()?.EnterAlleyCombatFraming();
+            }
 
             CurrentPhase = GamePhase.AlleyCombat;
             pausedOperationPhase = GamePhase.AlleyCombat;
             GameEvents.RaisePhaseChanged(CurrentPhase);
             GameEvents.RaiseMissionStatusChanged(GetMissionSnapshot());
             backroomCombatController?.StartCombat(npc.Profile, npc.HasTier3CombatBuff);
+            GameEvents.RaiseWhisperMessage(new WhisperMessage
+            {
+                speaker = "ต่อสู้",
+                text = $"อยู่ในที่ลับตาแล้ว! ควักอาวุธอัตโนมัติ — ต่อสู้กับ {npc.Profile.displayName} (คลิกซ้าย/[J] โจมตีเบา · คลิกขวา/[K] โจมตีหนัก · [Space] ป้องกัน/ปัดป้อง)",
+                isMindRead = false,
+                isWarning = true,
+                durationSeconds = 5.0f
+            });
         }
 
         private void PublishEscortSnapshot(
@@ -2155,6 +2341,13 @@ namespace MindGame.Gameplay
 
         private static float ComputeDistanceToAlleyGate(NpcQueueConfigSO cfg, Vector3 playerPos)
         {
+            if (WorldLayoutState.LondonV3Active)
+            {
+                float vx = V3BehindBuildingAnchorX - playerPos.x;
+                float vz = V3BehindBuildingAnchorZ - playerPos.z;
+                return Mathf.Sqrt(vx * vx + vz * vz);
+            }
+
             float entryX = cfg != null && cfg.alleyEntryPlayerX > 0f ? cfg.alleyEntryPlayerX : 13.8f;
             if (playerPos.x >= entryX)
             {
@@ -2259,6 +2452,29 @@ namespace MindGame.Gameplay
             if (resolved.Count == 0)
             {
                 resolved = DefaultSampleNpcFactory.CreateDefaultTownNpcList();
+            }
+            else if (resolved.Count < 6)
+            {
+                List<NpcProfileData> defaults = DefaultSampleNpcFactory.CreateDefaultTownNpcList();
+                for (int i = 0; i < defaults.Count && resolved.Count < 6; i++)
+                {
+                    NpcProfileData candidate = defaults[i];
+                    bool alreadyPresent = false;
+                    for (int j = 0; j < resolved.Count; j++)
+                    {
+                        if (resolved[j] != null && candidate != null &&
+                            string.Equals(resolved[j].npcId, candidate.npcId, StringComparison.Ordinal))
+                        {
+                            alreadyPresent = true;
+                            break;
+                        }
+                    }
+
+                    if (!alreadyPresent && candidate != null)
+                    {
+                        resolved.Add(candidate);
+                    }
+                }
             }
 
             bool isChapter2 = chapter != null &&

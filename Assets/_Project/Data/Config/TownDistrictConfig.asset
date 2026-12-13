@@ -19,6 +19,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9bc323184471c574fb9e1a8684dc459a, type: 2}
   - {fileID: 11400000, guid: 191fb631cacad0348b2727b39bbcb185, type: 2}
   - {fileID: 11400000, guid: 43ae0b99ccce2954d8dc95603586a1fd, type: 2}
+  - {fileID: 11400000, guid: e019648f44a328243ba819cd0099901a, type: 2}
+  - {fileID: 11400000, guid: 1bfedf9da046dec499477f09fabd8cb7, type: 2}
+  - {fileID: 11400000, guid: db1c8244e41329348a01cee2ddee8379, type: 2}
+  - {fileID: 11400000, guid: 256dd667a2b4d6d428d414b61e034cc5, type: 2}
+  - {fileID: 11400000, guid: 5a95a80c623f26b4c8d44b10d06c47c4, type: 2}
+  - {fileID: 11400000, guid: 85ee348d498df064d81dab977824276b, type: 2}
+  - {fileID: 11400000, guid: 47e19fde8713d4f4980aeb045ebc9b41, type: 2}
+  - {fileID: 11400000, guid: 819bd762a9e742b4498e70896729b56c, type: 2}
   cravingTrustGain: 35
   cravingSuspicionDrop: 20
   cravingDistractDuration: 10

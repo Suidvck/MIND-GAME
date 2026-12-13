@@ -286,13 +286,28 @@ namespace MindGame.World
         {
             if (playerVisualRoot != null)
             {
+                if (!playerVisualRoot.gameObject.activeSelf)
+                {
+                    playerVisualRoot.gameObject.SetActive(true);
+                }
+
                 playerVisualRoot.SetPositionAndRotation(playerPos, FlatLookRotation(playerForward, Vector3.right));
             }
 
             if (enemyVisualRoot != null)
             {
+                if (!enemyVisualRoot.gameObject.activeSelf)
+                {
+                    enemyVisualRoot.gameObject.SetActive(true);
+                }
+
                 enemyVisualRoot.SetPositionAndRotation(enemyPos, FlatLookRotation(enemyForward, Vector3.left));
             }
+
+            // Auto-draw weapons & shield visibly during combat
+            SetTransformActiveIfChanged(playerWeaponPivot, true);
+            SetTransformActiveIfChanged(playerShieldPivot, true);
+            SetTransformActiveIfChanged(enemyWeaponPivot, true);
 
             if (playerBlocking != cachedPlayerBlocking)
             {
@@ -516,8 +531,23 @@ namespace MindGame.World
                 playerShieldRenderer.sharedMaterial = shieldIdleMaterial;
             }
 
+            // Stow weapons & hide combatant rigs when outside active combat
+            SetTransformActiveIfChanged(playerWeaponPivot, false);
+            SetTransformActiveIfChanged(playerShieldPivot, false);
+            SetTransformActiveIfChanged(enemyWeaponPivot, false);
+            SetTransformActiveIfChanged(playerVisualRoot, false);
+            SetTransformActiveIfChanged(enemyVisualRoot, false);
+
             ApplyRendererColor(playerBodyRenderer, playerPropertyBlock, playerBaseColor, Color.black);
             ApplyRendererColor(enemyBodyRenderer, enemyPropertyBlock, enemyBaseColor, Color.black);
+        }
+
+        private static void SetTransformActiveIfChanged(Transform target, bool active)
+        {
+            if (target != null && target.gameObject.activeSelf != active)
+            {
+                target.gameObject.SetActive(active);
+            }
         }
 
         private void ApplyShieldVisualState(bool blocking)

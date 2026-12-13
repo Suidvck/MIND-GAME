@@ -25,7 +25,7 @@ namespace MindGame.Editor
         public const string SystemsRootName = "[Systems]";
         public const string AudioPoolChildName = "AudioPool";
         public const string BackgroundMusicChildName = "BackgroundMusic";
-        public const string BackgroundMusicAssetPath = "Assets/_Project/Audio/BGM/Stealth_in_the_Woods.mp3";
+        public const string BackgroundMusicAssetPath = "Assets/_Project/Audio/BGM/Pink_Panther_Theme.mp3";
         public const string DefaultInputActionsPath =
             "Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions";
 
@@ -845,7 +845,7 @@ namespace MindGame.Editor
 
             // 10b. Theft timing and police pursuit feedback.
             MindGame.UI.StealthJuiceOverlayView stealthJuice = canvasGo.AddComponent<MindGame.UI.StealthJuiceOverlayView>();
-            GameObject qtePanel = CreateCenteredPanel("TheftQtePanel", canvasRect, 620f, 220f, PanelBgColor);
+            GameObject qtePanel = CreateCenteredPanel("TheftQtePanel", canvasRect, 720f, 300f, PanelBgColor);
             RectTransform qteRect = qtePanel.GetComponent<RectTransform>();
             Text qteTitle = CreateStretchText("TheftQteTitle", qteRect, new Vector2(.06f,.70f), new Vector2(.94f,.95f), new Vector2(.5f,.5f), Vector2.zero, Vector2.zero, uiFont, "ล้วงกระเป๋า — กดให้ตรงจังหวะ", 20, FontStyle.Bold, TextAnchor.MiddleCenter, HeaderTextColor);
             Text qteDirection = CreateStretchText("TheftQteDirection", qteRect, new Vector2(.28f,.30f), new Vector2(.72f,.68f), new Vector2(.5f,.5f), Vector2.zero, Vector2.zero, uiFont, "←", 48, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(.42f,.92f,.96f,1f));
@@ -933,14 +933,13 @@ namespace MindGame.Editor
             CreateEdgeAnchoredPanel("CinematicLetterboxTop",cutRect,new Vector2(0f,1f),Vector2.one,new Vector2(0.5f,1f),Vector2.zero,new Vector2(0f,110f),Color.black,false);
             CreateEdgeAnchoredPanel("CinematicLetterboxBottom",cutRect,Vector2.zero,new Vector2(1f,0f),new Vector2(0.5f,0f),Vector2.zero,new Vector2(0f,110f),Color.black,false);
             GameObject cinematicCard=CreateEdgeAnchoredPanel("CutsceneNarrationCard",cutRect,new Vector2(0.08f,0f),new Vector2(0.92f,0f),new Vector2(0.5f,0f),new Vector2(0f,130f),new Vector2(0f,210f),new Color(0.02f,0.03f,0.045f,0.84f),false); RectTransform cineRect=cinematicCard.GetComponent<RectTransform>();
-            GameObject cutArtGo=new GameObject("CutsceneKeyframeArt",typeof(RectTransform)); cutArtGo.transform.SetParent(cutRect,false); StretchFull(cutArtGo.GetComponent<RectTransform>(),0f,110f); RawImage cutArt=cutArtGo.AddComponent<RawImage>(); cutArt.color=Color.white; cutArt.raycastTarget=false;
-            Text cutStamp=CreateStretchText("CutsceneLocationStamp",cutRect,new Vector2(0.08f,0.82f),new Vector2(0.92f,0.90f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,uiFont,"เขต 9 · จัตุรัสฝั่งตะวันออก · 21:40",18,FontStyle.Bold,TextAnchor.MiddleLeft,HeaderTextColor);
+                        Text cutStamp=CreateStretchText("CutsceneLocationStamp",cutRect,new Vector2(0.08f,0.82f),new Vector2(0.92f,0.90f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,uiFont,"เขต 9 · จัตุรัสฝั่งตะวันออก · 21:40",18,FontStyle.Bold,TextAnchor.MiddleLeft,HeaderTextColor);
             Text cutNarration=CreateStretchText("CutsceneNarration",cineRect,new Vector2(0.05f,0.40f),new Vector2(0.95f,0.88f),new Vector2(0.5f,0.5f),Vector2.zero,Vector2.zero,uiFont,"",24,FontStyle.Normal,TextAnchor.MiddleLeft,BodyTextColor);
             Text cutPips=CreateStretchText("CutsceneProgressPips",cineRect,new Vector2(0.05f,0.16f),new Vector2(0.25f,0.36f),new Vector2(0f,0.5f),Vector2.zero,Vector2.zero,uiFont,"◇ ◇ ◇ ◇",18,FontStyle.Bold,TextAnchor.MiddleLeft,new Color(0.78f,0.62f,0.30f,1f));
             Button cutContinue=CreateAnchoredButton("Btn_CutsceneContinue",cineRect,620f,18f,270f,48f,uiFont,"[เว้นวรรค / คลิก] ดำเนินต่อ",15,ButtonActionColor,out _,out _);
             Button cutSkip=CreateAnchoredButton("Btn_CutsceneSkip",cineRect,900f,18f,170f,48f,uiFont,"[Esc] ข้าม",15,ButtonNeutralColor,out _,out _);
             List<RectTransform> introControls=new List<RectTransform>(5){cutStamp.rectTransform,cutNarration.rectTransform,cutPips.rectTransform,cutContinue.GetComponent<RectTransform>(),cutSkip.GetComponent<RectTransform>()};
-            introCutsceneView.ConfigureReferences(cutsceneRoot,cutStamp,cutNarration,cutPips,cutArt,cutContinue,cutSkip);
+            introCutsceneView.ConfigureReferences(cutsceneRoot,cutStamp,cutNarration,cutPips,cutContinue,cutSkip);
 
             menuRoot.SetActive(false); chapterRoot.SetActive(false); cutsceneRoot.SetActive(false);
 

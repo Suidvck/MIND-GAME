@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MindGame.Core;
 using UnityEngine;
 
@@ -12,8 +13,21 @@ namespace MindGame.Gameplay
     /// </summary>
     public sealed class TownNpcAgent : MonoBehaviour, ITownNpcController
     {
-        private const string ScrutinyReliefWhisper = "Hmph... must have been the wind.";
-        private const string ScrutinyBreachedWhisper = "Hey! Why were you skulking right behind me?!";
+        private const string ScrutinyReliefWhisper = "ฮึ่ม... คงเป็นแค่ลมพัดล่ะมั้ง";
+        private const string ScrutinyBreachedWhisper = "เฮ้ย! มาแอบย่องอยู่ข้างหลังฉันทำไม?!";
+        private static readonly RaycastHit[] EscortCollisionHits = new RaycastHit[12];
+        private static readonly RaycastHit[] GroundHits = new RaycastHit[8];
+        private static readonly RaycastHit[] VisionHits = new RaycastHit[16];
+        private static readonly HashSet<Collider> RegisteredNpcColliders = new HashSet<Collider>();
+        private const float VisionEyeHeight = 1.50f;
+        private const float TargetEyeHeight = 0.95f;
+        // Curbs, plinths and low steps up to 0.35 m are traversed cleanly (matching TownPlayerController).
+        private const float StepHeight = 0.35f;
+        private const float CollisionSkin = 0.03f;
+        private const float GroundProbeUp = 0.15f;
+        private const float GroundSnapDownDistance = 0.85f;
+        private const float GroundSnapSmoothSpeed = 16f;
+        private const float MinWalkableGroundNormalY = 0.5f;
 
         [Header("References")]
         [SerializeField] private MonoBehaviour visualControllerSource;
@@ -29,6 +43,8 @@ namespace MindGame.Gameplay
         private ITownNpcVisualController visualController;
         private ITownPlayerController cachedPlayerController;
         private Renderer[] cachedRenderers;
+        private CapsuleCollider cachedCapsule;
+        private Collider[] cachedNpcColliders;
         private NpcQueueConfigSO activeConfig;
         private NpcQueueConfigSO runtimeFallbackConfig;
 
@@ -72,6 +88,26 @@ namespace MindGame.Gameplay
         private float lastVisionRange = -1f;
         private float lastVisionHalfAngle = -1f;
 
+        // Zero-GC A* navigation path buffer & stuck recovery state
+        private const int MaxNavPathNodes = 32;
+        private const float NavNodeArrivalRadius = 0.42f;
+        private const float NavEscortRepathInterval = 0.35f;
+        private const float NavEscortGoalMoveThresholdSq = 1.0f;
+        private const float StuckCheckDuration = 0.45f;
+        private const float StuckMinMoveDistSq = 0.12f * 0.12f;
+        private const float StuckSteerDuration = 0.32f;
+        private readonly Vector3[] navPathBuffer = new Vector3[MaxNavPathNodes];
+        private int navPathCount;
+        private int navPathIndex;
+        private float navRepathTimer;
+        private Vector3 navLastGoal;
+        private bool hasNavLastGoal;
+        private float stuckTimer;
+        private Vector3 stuckProgressAnchor;
+        private bool hasStuckAnchor;
+        private float stuckRecoveryTimer;
+        private int stuckTurnSign = 1;
+
         public NpcProfileData Profile { get; private set; }
         public Transform ActorTransform => transform;
         public Vector3 WorldPosition => transform.position;
@@ -95,12 +131,34 @@ namespace MindGame.Gameplay
 
         private void Awake()
         {
+            cachedCapsule = GetComponent<CapsuleCollider>();
+            cachedNpcColliders = GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < cachedNpcColliders.Length; i++)
+            {
+                if (cachedNpcColliders[i] != null)
+                {
+                    RegisteredNpcColliders.Add(cachedNpcColliders[i]);
+                    TownNavigationGrid.RegisterDynamicCollider(cachedNpcColliders[i]);
+                }
+            }
             CacheRenderers();
             ResolveVisualController();
         }
 
         private void OnDestroy()
         {
+            if (cachedNpcColliders != null)
+            {
+                for (int i = 0; i < cachedNpcColliders.Length; i++)
+                {
+                    if (!ReferenceEquals(cachedNpcColliders[i], null))
+                    {
+                        RegisteredNpcColliders.Remove(cachedNpcColliders[i]);
+                        TownNavigationGrid.UnregisterDynamicCollider(cachedNpcColliders[i]);
+                    }
+                }
+            }
+
             if (runtimeFallbackConfig != null)
             {
                 DestroyImmediate(runtimeFallbackConfig);
@@ -193,8 +251,10 @@ namespace MindGame.Gameplay
             hasSyncedVisual = false;
             lastVisionRange = -1f;
             lastVisionHalfAngle = -1f;
+            ClearNavPath();
 
-            Vector3 spawnPos = new Vector3(Profile.spawnPosition.x, 0f, Profile.spawnPosition.z);
+            Vector3 spawnPos = new Vector3(Profile.spawnPosition.x, Profile.spawnPosition.y, Profile.spawnPosition.z);
+            spawnPos.y = ResolveGroundY(spawnPos.x, spawnPos.z, spawnPos.y);
             transform.SetPositionAndRotation(spawnPos, Quaternion.Euler(0f, Profile.spawnYaw, 0f));
             SetRenderersVisible(true);
 
@@ -290,19 +350,24 @@ namespace MindGame.Gameplay
                     else
                     {
                         Vector3 pos = transform.position;
-                        Vector3 target = new Vector3(alleyWalkTarget.x, 0f, alleyWalkTarget.z);
-                        Vector3 next = Vector3.MoveTowards(pos, target, cfg.npcWalkToAlleySpeed * deltaTime);
+                        Vector3 target = new Vector3(alleyWalkTarget.x, pos.y, alleyWalkTarget.z);
+                        Vector3 steerTarget = ResolveNavTarget(pos, target, deltaTime, forceRepathInterval: 0.6f);
+                        Vector3 next = MoveWithStuckRecovery(pos, steerTarget, target, cfg.npcWalkToAlleySpeed * deltaTime, deltaTime, allowThroughGate: true);
                         Vector3 delta = next - pos;
                         delta.y = 0f;
                         if (delta.sqrMagnitude > 0.00001f)
                         {
-                            transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                            Quaternion targetRot = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * 2.0f * deltaTime);
                         }
 
                         transform.position = next;
-                        if ((next - target).sqrMagnitude <= waypointArrivalThreshold * waypointArrivalThreshold)
+                        float dx = next.x - target.x;
+                        float dz = next.z - target.z;
+                        if (dx * dx + dz * dz <= waypointArrivalThreshold * waypointArrivalThreshold)
                         {
-                            transform.position = target;
+                            transform.position = new Vector3(target.x, next.y, target.z);
+                            ClearNavPath();
                             Action callback = alleyArrivalCallback;
                             alleyArrivalCallback = null;
                             callback?.Invoke();
@@ -343,9 +408,10 @@ namespace MindGame.Gameplay
             float mult = crouchMultiplier > 0f ? crouchMultiplier : 1f;
             float effectiveRange = baseRange * mult;
 
-            Vector3 npcPos = transform.position;
-            float dx = worldPoint.x - npcPos.x;
-            float dz = worldPoint.z - npcPos.z;
+            Vector3 npcEyePosition = transform.position + Vector3.up * VisionEyeHeight;
+            Vector3 targetEyePosition = worldPoint + Vector3.up * TargetEyeHeight;
+            float dx = targetEyePosition.x - npcEyePosition.x;
+            float dz = targetEyePosition.z - npcEyePosition.z;
             float distSq = dx * dx + dz * dz;
             if (distSq > effectiveRange * effectiveRange)
             {
@@ -377,12 +443,43 @@ namespace MindGame.Gameplay
                 return false;
             }
 
-            if (IsLineOfSightBlockedByFountain(npcPos.x, npcPos.z, worldPoint.x, worldPoint.z))
+            if (IsLineOfSightBlockedByFountain(npcEyePosition.x, npcEyePosition.z, targetEyePosition.x, targetEyePosition.z) ||
+                IsEyeLineBlockedByWorld(npcEyePosition, targetEyePosition))
             {
                 return false;
             }
 
             return true;
+        }
+
+        private bool IsEyeLineBlockedByWorld(Vector3 eyePosition, Vector3 targetEyePosition)
+        {
+            Vector3 ray = targetEyePosition - eyePosition;
+            float distance = ray.magnitude;
+            if (distance <= 0.05f)
+            {
+                return false;
+            }
+
+            Vector3 direction = ray / distance;
+            int count = Physics.RaycastNonAlloc(eyePosition, direction, VisionHits, distance - 0.03f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            ITownPlayerController player = ResolvePlayerController();
+            Transform playerRoot = player != null ? player.PlayerTransform : null;
+            for (int i = 0; i < count; i++)
+            {
+                Collider collider = VisionHits[i].collider;
+                if (collider == null || collider.transform == transform || collider.transform.IsChildOf(transform) ||
+                    (playerRoot != null && (collider.transform == playerRoot || collider.transform.IsChildOf(playerRoot))) ||
+                    RegisteredNpcColliders.Contains(collider))
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         public bool IsPointInBehindStealthArc(Vector3 worldPoint, float maxDistance)
@@ -775,24 +872,27 @@ namespace MindGame.Gameplay
             }
 
             Vector3 wp = waypoints[currentWaypointIndex];
-            Vector3 target = new Vector3(wp.x, 0f, wp.z);
             Vector3 pos = transform.position;
-            pos.y = 0f;
+            Vector3 target = new Vector3(wp.x, pos.y, wp.z);
 
-            Vector3 next = Vector3.MoveTowards(pos, target, patrolSpeed * deltaTime);
+            Vector3 steerTarget = ResolveNavTarget(pos, target, deltaTime, forceRepathInterval: 1.5f);
+            Vector3 next = MoveWithStuckRecovery(pos, steerTarget, target, patrolSpeed * deltaTime, deltaTime, allowThroughGate: false);
             Vector3 delta = next - pos;
             delta.y = 0f;
             if (delta.sqrMagnitude > 0.00001f)
             {
                 Quaternion targetRot = Quaternion.LookRotation(delta.normalized, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * 1.5f * deltaTime);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * 1.8f * deltaTime);
             }
 
             transform.position = next;
 
-            if ((next - target).sqrMagnitude <= waypointArrivalThreshold * waypointArrivalThreshold)
+            float dx = next.x - target.x;
+            float dz = next.z - target.z;
+            if (dx * dx + dz * dz <= waypointArrivalThreshold * waypointArrivalThreshold)
             {
-                transform.position = target;
+                transform.position = new Vector3(target.x, next.y, target.z);
+                ClearNavPath();
                 BehaviorState = NpcBehaviorState.Scanning;
                 scanBaseYaw = transform.eulerAngles.y;
                 currentScanIndex = 0;
@@ -972,26 +1072,26 @@ namespace MindGame.Gameplay
 
             Vector3 playerPos = player.WorldPosition;
             Vector3 pos = transform.position;
-            pos.y = 0f;
             float speed = cfg.npcWalkToAlleySpeed > 0f ? cfg.npcWalkToAlleySpeed : 3.8f;
 
-            if (playerPos.x >= 13.2f)
+            // Legacy town east-gate forced alignment only applies when London V3 is NOT active.
+            if (!WorldLayoutState.LondonV3Active && playerPos.x >= 13.2f)
             {
-                Vector3 target;
+                Vector3 gateTarget;
                 if (pos.x < 12.6f && Mathf.Abs(pos.z) > 0.75f)
                 {
-                    target = new Vector3(12.6f, 0f, 0f);
+                    gateTarget = new Vector3(12.6f, pos.y, 0f);
                 }
                 else if (pos.x < 12.95f)
                 {
-                    target = new Vector3(13.0f, 0f, 0f);
+                    gateTarget = new Vector3(13.0f, pos.y, 0f);
                 }
                 else
                 {
-                    target = new Vector3(15.2f, 0f, 0f);
+                    gateTarget = new Vector3(15.2f, pos.y, 0f);
                 }
 
-                Vector3 next = MoveEscortWithObstacles(pos, target, speed * deltaTime, allowThroughGate: true);
+                Vector3 next = MoveEscortWithObstacles(pos, gateTarget, speed * deltaTime, deltaTime, allowThroughGate: true);
                 Vector3 delta = next - pos;
                 delta.y = 0f;
                 if (delta.sqrMagnitude > 0.00001f)
@@ -1015,14 +1115,15 @@ namespace MindGame.Gameplay
                 float maxStep = Mathf.Min(speed * deltaTime, dist - stopDist);
                 if (maxStep > 0.0001f)
                 {
-                    Vector3 target = new Vector3(playerPos.x, 0f, playerPos.z);
-                    Vector3 next = MoveEscortWithObstacles(pos, target, maxStep, allowThroughGate: false);
+                    Vector3 goal = new Vector3(playerPos.x, pos.y, playerPos.z);
+                    Vector3 steerTarget = ResolveNavTarget(pos, goal, deltaTime, forceRepathInterval: NavEscortRepathInterval);
+                    Vector3 next = MoveWithStuckRecovery(pos, steerTarget, goal, maxStep, deltaTime, allowThroughGate: WorldLayoutState.LondonV3Active);
                     Vector3 delta = next - pos;
                     delta.y = 0f;
                     if (delta.sqrMagnitude > 0.00001f)
                     {
                         Quaternion targetRot = Quaternion.LookRotation(delta.normalized, Vector3.up);
-                        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * 2.2f * deltaTime);
+                        transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, turnSpeedDegreesPerSec * 2.4f * deltaTime);
                     }
 
                     transform.position = next;
@@ -1030,57 +1131,188 @@ namespace MindGame.Gameplay
             }
             else
             {
+                stuckTimer = 0f;
+                hasStuckAnchor = false;
+                stuckRecoveryTimer = 0f;
                 RotateTowardPointXZ(playerPos, turnSpeedDegreesPerSec * 1.8f, deltaTime);
             }
         }
 
-        private static Vector3 MoveEscortWithObstacles(Vector3 pos, Vector3 target, float maxStep, bool allowThroughGate)
+        private void ClearNavPath()
         {
-            const float FountainRadius = 2.25f;
-            Vector3 next = Vector3.MoveTowards(pos, target, maxStep);
-            next.y = 0f;
+            navPathCount = 0;
+            navPathIndex = 0;
+            navRepathTimer = 0f;
+            hasNavLastGoal = false;
+            stuckTimer = 0f;
+            hasStuckAnchor = false;
+            stuckRecoveryTimer = 0f;
+        }
 
-            float radSq = next.x * next.x + next.z * next.z;
-            if (radSq < FountainRadius * FountainRadius)
+        private Vector3 ResolveNavTarget(Vector3 currentPos, Vector3 goalPos, float deltaTime, float forceRepathInterval)
+        {
+            if (navRepathTimer > 0f)
             {
-                float nx;
-                float nz;
-                if (radSq > 0.0001f)
+                navRepathTimer = Mathf.Max(0f, navRepathTimer - deltaTime);
+            }
+
+            float goalDeltaSq = hasNavLastGoal
+                ? ((goalPos.x - navLastGoal.x) * (goalPos.x - navLastGoal.x) +
+                   (goalPos.z - navLastGoal.z) * (goalPos.z - navLastGoal.z))
+                : float.MaxValue;
+
+            bool needRepath = !hasNavLastGoal ||
+                              goalDeltaSq >= NavEscortGoalMoveThresholdSq ||
+                              (navPathIndex >= navPathCount && !TownNavigationGrid.IsSegmentClear(currentPos, goalPos)) ||
+                              (navRepathTimer <= 0f && forceRepathInterval > 0f && navPathCount > 0);
+
+            if (needRepath && navRepathTimer <= 0f)
+            {
+                navLastGoal = goalPos;
+                hasNavLastGoal = true;
+                navRepathTimer = forceRepathInterval;
+
+                if (TownNavigationGrid.TryFindPath(currentPos, goalPos, navPathBuffer, out int count, MaxNavPathNodes))
                 {
-                    float invR = 1f / Mathf.Sqrt(radSq);
-                    nx = next.x * invR;
-                    nz = next.z * invR;
+                    navPathCount = count;
+                    navPathIndex = 0;
                 }
                 else
                 {
-                    float posSq = pos.x * pos.x + pos.z * pos.z;
-                    if (posSq > 0.0001f)
+                    navPathCount = 0;
+                    navPathIndex = 0;
+                }
+            }
+
+            // Advance past reached intermediate path nodes
+            while (navPathIndex < navPathCount)
+            {
+                Vector3 node = navPathBuffer[navPathIndex];
+                float dx = node.x - currentPos.x;
+                float dz = node.z - currentPos.z;
+                if (dx * dx + dz * dz <= NavNodeArrivalRadius * NavNodeArrivalRadius)
+                {
+                    navPathIndex++;
+                }
+                else
+                {
+                    return new Vector3(node.x, currentPos.y, node.z);
+                }
+            }
+
+            return goalPos;
+        }
+
+        private Vector3 MoveWithStuckRecovery(
+            Vector3 currentPos,
+            Vector3 steerTarget,
+            Vector3 finalGoal,
+            float maxStep,
+            float deltaTime,
+            bool allowThroughGate)
+        {
+            if (stuckRecoveryTimer > 0f)
+            {
+                stuckRecoveryTimer = Mathf.Max(0f, stuckRecoveryTimer - deltaTime);
+                Vector3 toTarget = steerTarget - currentPos;
+                toTarget.y = 0f;
+                Vector3 fwd = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : transform.forward;
+                Vector3 side = new Vector3(-fwd.z * stuckTurnSign, 0f, fwd.x * stuckTurnSign);
+                Vector3 nudgeTarget = currentPos + (side * 0.85f + fwd * 0.35f) * Mathf.Max(0.4f, maxStep * 2.5f);
+                return MoveEscortWithObstacles(currentPos, nudgeTarget, maxStep, deltaTime, allowThroughGate);
+            }
+
+            Vector3 next = MoveEscortWithObstacles(currentPos, steerTarget, maxStep, deltaTime, allowThroughGate);
+
+            if (!hasStuckAnchor)
+            {
+                stuckProgressAnchor = currentPos;
+                hasStuckAnchor = true;
+                stuckTimer = 0f;
+                return next;
+            }
+
+            stuckTimer += deltaTime;
+            if (stuckTimer >= StuckCheckDuration)
+            {
+                float mdx = next.x - stuckProgressAnchor.x;
+                float mdz = next.z - stuckProgressAnchor.z;
+                if (mdx * mdx + mdz * mdz < StuckMinMoveDistSq)
+                {
+                    // Stuck against a corner/prop: force immediate A* repath and apply a brief lateral steer nudge.
+                    navRepathTimer = 0f;
+                    hasNavLastGoal = false;
+                    stuckTurnSign = -stuckTurnSign;
+                    stuckRecoveryTimer = StuckSteerDuration;
+                    ResolveNavTarget(next, finalGoal, 0f, forceRepathInterval: 0.25f);
+                }
+
+                stuckProgressAnchor = next;
+                stuckTimer = 0f;
+            }
+
+            return next;
+        }
+
+        private Vector3 MoveEscortWithObstacles(Vector3 pos, Vector3 target, float maxStep, float deltaTime, bool allowThroughGate)
+        {
+            const float FountainRadius = 2.25f;
+            Vector3 next = Vector3.MoveTowards(pos, new Vector3(target.x, pos.y, target.z), maxStep);
+
+            if (!WorldLayoutState.LondonV3Active)
+            {
+                float radSq = next.x * next.x + next.z * next.z;
+                if (radSq < FountainRadius * FountainRadius)
+                {
+                    float nx;
+                    float nz;
+                    if (radSq > 0.0001f)
                     {
-                        float invPos = 1f / Mathf.Sqrt(posSq);
-                        nx = pos.x * invPos;
-                        nz = pos.z * invPos;
+                        float invR = 1f / Mathf.Sqrt(radSq);
+                        nx = next.x * invR;
+                        nz = next.z * invR;
                     }
                     else
                     {
-                        nx = 0f;
-                        nz = 1f;
+                        float posSq = pos.x * pos.x + pos.z * pos.z;
+                        if (posSq > 0.0001f)
+                        {
+                            float invPos = 1f / Mathf.Sqrt(posSq);
+                            nx = pos.x * invPos;
+                            nz = pos.z * invPos;
+                        }
+                        else
+                        {
+                            nx = 0f;
+                            nz = 1f;
+                        }
                     }
-                }
 
-                float dx = target.x - pos.x;
-                float dz = target.z - pos.z;
-                float t1x = -nz;
-                float t1z = nx;
-                float t2x = nz;
-                float t2z = -nx;
-                float d1 = dx * t1x + dz * t1z;
-                float d2 = dx * t2x + dz * t2z;
+                    float dx = target.x - pos.x;
+                    float dz = target.z - pos.z;
+                    float t1x = -nz;
+                    float t1z = nx;
+                    float t2x = nz;
+                    float t2z = -nx;
+                    float d1 = dx * t1x + dz * t1z;
+                    float d2 = dx * t2x + dz * t2z;
 
-                float tx;
-                float tz;
-                if (Mathf.Abs(d1 - d2) < 0.01f)
-                {
-                    if (t1z >= 0f)
+                    float tx;
+                    float tz;
+                    if (Mathf.Abs(d1 - d2) < 0.01f)
+                    {
+                        if (t1z >= 0f)
+                        {
+                            tx = t1x;
+                            tz = t1z;
+                        }
+                        else
+                        {
+                            tx = t2x;
+                            tz = t2z;
+                        }
+                    }
+                    else if (d1 >= d2)
                     {
                         tx = t1x;
                         tz = t1z;
@@ -1090,51 +1322,176 @@ namespace MindGame.Gameplay
                         tx = t2x;
                         tz = t2z;
                     }
-                }
-                else if (d1 >= d2)
-                {
-                    tx = t1x;
-                    tz = t1z;
-                }
-                else
-                {
-                    tx = t2x;
-                    tz = t2z;
+
+                    next.x = pos.x + tx * maxStep;
+                    next.z = pos.z + tz * maxStep;
+                    float slidSq = next.x * next.x + next.z * next.z;
+                    if (slidSq < FountainRadius * FountainRadius)
+                    {
+                        if (slidSq > 0.0001f)
+                        {
+                            float invSlid = 1f / Mathf.Sqrt(slidSq);
+                            next.x = next.x * invSlid * FountainRadius;
+                            next.z = next.z * invSlid * FountainRadius;
+                        }
+                        else
+                        {
+                            next.x = nx * FountainRadius;
+                            next.z = nz * FountainRadius;
+                        }
+                    }
                 }
 
-                next.x = pos.x + tx * maxStep;
-                next.z = pos.z + tz * maxStep;
-                float slidSq = next.x * next.x + next.z * next.z;
-                if (slidSq < FountainRadius * FountainRadius)
+                if (Mathf.Abs(next.z) > 0.95f)
                 {
-                    if (slidSq > 0.0001f)
+                    if (!allowThroughGate && next.x > 12.45f)
                     {
-                        float invSlid = 1f / Mathf.Sqrt(slidSq);
-                        next.x = next.x * invSlid * FountainRadius;
-                        next.z = next.z * invSlid * FountainRadius;
+                        next.x = 12.45f;
                     }
-                    else
+                    else if (allowThroughGate && next.x > 12.45f && next.x < 13.55f)
                     {
-                        next.x = nx * FountainRadius;
-                        next.z = nz * FountainRadius;
+                        next.x = 12.45f;
                     }
                 }
             }
 
-            if (Mathf.Abs(next.z) > 0.95f)
+            return SweepAndSnapPosition(pos, next, deltaTime, smoothSnap: true);
+        }
+
+        private Vector3 SweepAndSnapPosition(Vector3 start, Vector3 target, float deltaTime, bool smoothSnap)
+        {
+            Vector3 moved = SweepEscortColliders(start, target);
+            float groundY = ResolveGroundY(moved.x, moved.z, start.y);
+            if (smoothSnap && deltaTime > 0f)
             {
-                if (!allowThroughGate && next.x > 12.45f)
+                float t = 1f - Mathf.Exp(-GroundSnapSmoothSpeed * deltaTime);
+                moved.y = Mathf.Lerp(start.y, groundY, t);
+            }
+            else
+            {
+                moved.y = groundY;
+            }
+
+            return moved;
+        }
+
+        private float ResolveGroundY(float x, float z, float referenceY)
+        {
+            float rayStartY = referenceY + StepHeight + GroundProbeUp;
+            float rayDistance = StepHeight + GroundProbeUp + GroundSnapDownDistance;
+            int count = Physics.RaycastNonAlloc(
+                new Vector3(x, rayStartY, z),
+                Vector3.down,
+                GroundHits,
+                rayDistance,
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            Transform playerRoot = ResolvePlayerTransform();
+            float bestY = float.NegativeInfinity;
+            float maxStepUpY = referenceY + StepHeight + 0.05f;
+            for (int i = 0; i < count; i++)
+            {
+                RaycastHit hit = GroundHits[i];
+                Collider hitCollider = hit.collider;
+                if (hitCollider == null ||
+                    hitCollider.transform == transform ||
+                    hitCollider.transform.IsChildOf(transform) ||
+                    (playerRoot != null && (hitCollider.transform == playerRoot || hitCollider.transform.IsChildOf(playerRoot))) ||
+                    RegisteredNpcColliders.Contains(hitCollider))
                 {
-                    next.x = 12.45f;
+                    continue;
                 }
-                else if (allowThroughGate && next.x > 12.45f && next.x < 13.55f)
+
+                if (hit.normal.y < MinWalkableGroundNormalY)
                 {
-                    next.x = 12.45f;
+                    continue;
+                }
+
+                float hitY = hit.point.y;
+                if (hitY <= maxStepUpY && hitY > bestY)
+                {
+                    bestY = hitY;
                 }
             }
 
-            next.y = 0f;
-            return next;
+            return bestY > float.NegativeInfinity ? bestY : referenceY;
+        }
+
+        private Transform ResolvePlayerTransform()
+        {
+            ITownPlayerController player = ResolvePlayerController();
+            return player != null ? player.PlayerTransform : null;
+        }
+
+        private Vector3 SweepEscortColliders(Vector3 start, Vector3 target)
+        {
+            if (cachedCapsule == null)
+            {
+                return target;
+            }
+
+            float scaleX = Mathf.Abs(cachedCapsule.transform.lossyScale.x);
+            float scaleY = Mathf.Abs(cachedCapsule.transform.lossyScale.y);
+            float scaleZ = Mathf.Abs(cachedCapsule.transform.lossyScale.z);
+            float radius = cachedCapsule.radius * Mathf.Max(scaleX, scaleZ);
+            float height = Mathf.Max(cachedCapsule.height * scaleY, radius * 2f);
+            float centerY = cachedCapsule.center.y * scaleY;
+            float stepLift = Mathf.Min(StepHeight, Mathf.Max(0f, height - radius * 2f - 0.05f));
+            Vector3 remaining = target - start;
+            remaining.y = 0f;
+
+            Transform playerRoot = ResolvePlayerTransform();
+            for (int iteration = 0; iteration < 2; iteration++)
+            {
+                float distance = remaining.magnitude;
+                if (distance <= 0.0001f) break;
+                Vector3 bottom = new Vector3(start.x, start.y + centerY - height * 0.5f + radius + stepLift, start.z);
+                Vector3 top = new Vector3(start.x, start.y + centerY + height * 0.5f - radius, start.z);
+                int count = Physics.CapsuleCastNonAlloc(bottom, top, Mathf.Max(0.01f, radius - CollisionSkin),
+                    remaining / distance, EscortCollisionHits, distance + CollisionSkin, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore);
+                int nearest = -1;
+                float nearestDistance = float.MaxValue;
+                for (int i = 0; i < count; i++)
+                {
+                    Collider hitCollider = EscortCollisionHits[i].collider;
+                    if (hitCollider == null ||
+                        hitCollider.transform == transform ||
+                        hitCollider.transform.IsChildOf(transform) ||
+                        (playerRoot != null && (hitCollider.transform == playerRoot || hitCollider.transform.IsChildOf(playerRoot))) ||
+                        RegisteredNpcColliders.Contains(hitCollider))
+                    {
+                        continue;
+                    }
+
+                    float hitDistance = EscortCollisionHits[i].distance;
+                    if (hitDistance < nearestDistance)
+                    {
+                        nearestDistance = hitDistance;
+                        nearest = i;
+                    }
+                }
+
+                if (nearest < 0)
+                {
+                    start += remaining;
+                    break;
+                }
+
+                RaycastHit hit = EscortCollisionHits[nearest];
+                Vector3 moved = remaining.normalized * Mathf.Max(0f, hit.distance - CollisionSkin);
+                start += moved;
+                remaining -= moved;
+                Vector3 normal = hit.normal;
+                normal.y = 0f;
+                if (normal.sqrMagnitude <= 0.0001f) break;
+                normal.Normalize();
+                float intoSurface = Vector3.Dot(remaining, normal);
+                if (intoSurface < 0f) remaining -= normal * intoSurface;
+            }
+
+            return start;
         }
 
         private void TickPostPluckScrutiny(NpcQueueConfigSO cfg, float deltaTime)

@@ -1,0 +1,97 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9251864c27c20bd41a49791d85a27aa2, type: 3}
+  m_Name: NPC_Civilian_Arthur
+  m_EditorClassIdentifier: MindGame.Core::MindGame.Core.NpcProfileSO
+  profileData:
+    npcId: npc_civilian_arthur
+    displayName: Arthur Bell
+    role: 0
+    coverStory: Corner Baker - Early Shift
+    placeholderCoatColor: {r: 0.84, g: 0.79, b: 0.72, a: 1}
+    initialSuspicion: 8
+    initialTrust: 15
+    cravingItem: 1
+    greetingLine: Good evening. Quiet night along West Bakery Lane.
+    approveLine: Take care out in the fog, friend.
+    tier1Item:
+      tier: 1
+      itemName: "เส้นผมเปื้อนแป้งขนมปัง"
+      mindReadText: "อบขนมตั้งแต่เช้ามืด ง่วงจนตาจะปิดแล้ว... อยากได้กาแฟร้อนๆ สักแก้วจัง"
+      requiredTrust: 0
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier2Item:
+      tier: 2
+      itemName: "ใบเบิกแป้งร้านขนมปัง"
+      mindReadText: "ยืนยันว่าเป็นพลเมือง — คนทำขนมปังหัวมุมถนนกะเช้า ไม่มีส่วนเกี่ยวข้องกับการจารกรรม"
+      requiredTrust: 30
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 0
+      combatWeaknessLabel: 
+    tier3Item:
+      tier: 3
+      itemName: "ไม้พายเตาอบเหล็ก"
+      mindReadText: "ถือไม้พายเตาอบไว้ในมือซ้าย ถนัดเหวี่ยงสกัดจากฝั่งซ้าย"
+      requiredTrust: 60
+      allowWhenDistractedBypass: 1
+      revealedAttackSide: 1
+      combatWeaknessLabel: "เหวี่ยงไม้พายจากซ้าย"
+    lureBaits:
+    - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
+        come check the seal."
+      isCorrectMatch: 1
+      reactionDialogue: Again? That old junction box always shorts in winter fog.
+        Lead the way.
+    - optionText: "Your diplomatic visa expired at midnight \u2014 step inside."
+      isCorrectMatch: 0
+      reactionDialogue: Diplomatic visa? I guard streetlamps, Inspector!
+    - optionText: "Tram Line 7 reported an unpunched manifest \u2014 follow me."
+      isCorrectMatch: 0
+      reactionDialogue: Take tram complaints to Dmitri on the west side, not me.
+    maxHp: 85
+    lightDamage: 11
+    heavyDamage: 19
+    primaryAttackSide: 1
+    townLocationLabel: West Bakery Lane
+    spawnPosition: {x: -13, y: 0, z: -10.199999}
+    spawnYaw: 0
+    patrolWaypoints:
+    - {x: -13, y: 0, z: -10.199999}
+    - {x: -13.4, y: 0, z: -3.999999}
+    - {x: -13.2, y: 0, z: -2.1999989}
+    - {x: -12.799999, y: 0, z: -1.799999}
+    - {x: -12.2, y: 0, z: -1.9999989}
+    - {x: 0.00000067055225, y: 0, z: -1.9999989}
+    - {x: 0.00000067055225, y: 0, z: -9.599999}
+    - {x: -0.5999993, y: 0, z: -9.999999}
+    - {x: -3.3999994, y: 0, z: -10.199999}
+    - {x: -4.1999993, y: 0, z: -7.799999}
+    - {x: -4.3999996, y: 0, z: -7.399999}
+    - {x: -3.5999994, y: 0, z: -9.199999}
+    - {x: -3.5999994, y: 0, z: -9.999999}
+    - {x: -2.1999993, y: 0, z: -11.199999}
+    - {x: -2.1999993, y: 0, z: -11.799999}
+    - {x: -6.9999995, y: 0, z: -14.199999}
+    - {x: -9.4, y: 0, z: -13.999999}
+    - {x: -9.599999, y: 0, z: -13.799999}
+    - {x: -13.2, y: 0, z: -12.799999}
+    scanYawOffsets:
+    - -45
+    - 45
+    observationDialogueLines:
+    - Just passing through West Bakery Lane.
+    - Lots of footsteps echoing between these brick walls tonight.
+    hairSampleName: "เส้นผมเปื้อนแป้งขนมปัง"
+    hairMindReadText: "อบขนมตั้งแต่เช้ามืด ง่วงจนตาจะปิดแล้ว... อยากได้กาแฟร้อนๆ สักแก้วจัง"
+    portraitResourcePath: Art/Portraits/Portrait_Boris

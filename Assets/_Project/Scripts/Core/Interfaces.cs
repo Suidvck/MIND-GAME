@@ -193,6 +193,12 @@ namespace MindGame.Core
         string PropLabel { get; }
         Vector3 WorldPosition { get; }
         void SetHighlighted(bool highlighted);
+
+        /// <summary>False while a picked-up prop waits to respawn (default: always available).</summary>
+        bool IsAvailable => true;
+
+        /// <summary>Called after the player took the prop (default: nothing).</summary>
+        void Consume() { }
     }
 
     public interface ITownCameraController

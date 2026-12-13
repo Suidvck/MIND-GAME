@@ -17,11 +17,17 @@ namespace MindGame.UI
         [SerializeField] [Range(0f, 1f)] private float masterVolume = 0.45f;
         [SerializeField] private AudioSource musicSource;
         [SerializeField] private AudioClip backgroundMusic;
+        [SerializeField] private AudioClip menuMusic;
+        [SerializeField] private AudioClip caughtMusic;
+        [SerializeField] private AudioClip missionSuccessMusic;
+        [SerializeField] private AudioClip missionFailMusic;
         [SerializeField] [Range(0f, 1f)] private float backgroundMusicVolume = 0.12f;
 
         private AudioClip[] cueClips;
         private int nextPoolIndex;
         private bool clipsInitialized;
+        private AudioClip currentMusicClip;
+        private bool endTrackActive;
 
         public int SynthesizedCueCount => cueClips != null ? cueClips.Length : 0;
 
@@ -58,7 +64,26 @@ namespace MindGame.UI
             ServiceRegistry.Register<IAudioService>(this);
             EnsureAudioSourcePool();
             InitializeProceduralClips();
-            StartBackgroundMusic();
+            if (ServiceRegistry.TryGet(out ITownSessionController session))
+            {
+                HandlePhaseChanged(session.CurrentPhase);
+            }
+            else
+            {
+                StartBackgroundMusic();
+            }
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.OnPhaseChanged += HandlePhaseChanged;
+            GameEvents.OnGameEnded += HandleGameEnded;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnPhaseChanged -= HandlePhaseChanged;
+            GameEvents.OnGameEnded -= HandleGameEnded;
         }
 
         private void OnDestroy()
@@ -108,16 +133,108 @@ namespace MindGame.UI
             StartBackgroundMusic();
         }
 
+        public void ConfigureMusicTracks(AudioClip menu, AudioClip inMission, AudioClip caught, AudioClip success, AudioClip fail)
+        {
+            menuMusic = menu;
+            backgroundMusic = inMission;
+            caughtMusic = caught;
+            missionSuccessMusic = success;
+            missionFailMusic = fail;
+        }
+
+        private void HandlePhaseChanged(GamePhase phase)
+        {
+            if (musicSource == null)
+            {
+                return;
+            }
+
+            switch (phase)
+            {
+                case GamePhase.MainMenu:
+                case GamePhase.ChapterSelect:
+                    endTrackActive = false;
+                    PlayMusicTrack(menuMusic != null ? menuMusic : backgroundMusic, true, backgroundMusicVolume);
+                    break;
+
+                case GamePhase.IntroCutscene:
+                    endTrackActive = false;
+                    StopMusic();
+                    break;
+
+                case GamePhase.AlleyCombat:
+                case GamePhase.BackroomCombat:
+                case GamePhase.PolicePursuit:
+                    endTrackActive = false;
+                    PlayMusicTrack(caughtMusic != null ? caughtMusic : backgroundMusic, true, Mathf.Clamp01(backgroundMusicVolume * 1.15f));
+                    break;
+
+                case GamePhase.GameOverWin:
+                    endTrackActive = true;
+                    PlayMusicTrack(missionSuccessMusic, false, Mathf.Clamp01(backgroundMusicVolume * 1.6f));
+                    break;
+
+                case GamePhase.GameOverLose:
+                    endTrackActive = true;
+                    PlayMusicTrack(missionFailMusic, false, Mathf.Clamp01(backgroundMusicVolume * 1.6f));
+                    break;
+
+                case GamePhase.TownExploration:
+                case GamePhase.DialogueOverlay:
+                case GamePhase.LureLeadingToAlley:
+                case GamePhase.PlantingFakeIntel:
+                case GamePhase.TheftQuickTimeEvent:
+                    endTrackActive = false;
+                    PlayMusicTrack(backgroundMusic, true, backgroundMusicVolume);
+                    break;
+            }
+        }
+
+        private void HandleGameEnded(bool won, GameEndReason reason, string detail)
+        {
+            endTrackActive = true;
+            AudioClip clip = won ? missionSuccessMusic : missionFailMusic;
+            PlayMusicTrack(clip, false, Mathf.Clamp01(backgroundMusicVolume * 1.6f));
+        }
+
         private void StartBackgroundMusic()
         {
-            if (musicSource == null || backgroundMusic == null) return;
+            if (musicSource == null || backgroundMusic == null || endTrackActive) return;
+            PlayMusicTrack(backgroundMusic, true, backgroundMusicVolume);
+        }
+
+        private void PlayMusicTrack(AudioClip clip, bool loop, float volume)
+        {
+            if (musicSource == null) return;
+            if (clip == null)
+            {
+                StopMusic();
+                return;
+            }
 
             musicSource.playOnAwake = false;
-            musicSource.loop = true;
+            musicSource.loop = loop;
             musicSource.spatialBlend = 0f;
-            musicSource.volume = backgroundMusicVolume;
-            if (musicSource.clip != backgroundMusic) musicSource.clip = backgroundMusic;
-            if (Application.isPlaying && !musicSource.isPlaying) musicSource.Play();
+            musicSource.volume = Mathf.Clamp01(volume);
+
+            if (currentMusicClip == clip && musicSource.clip == clip && (!loop || musicSource.isPlaying))
+            {
+                return;
+            }
+
+            currentMusicClip = clip;
+            musicSource.clip = clip;
+            if (Application.isPlaying)
+            {
+                musicSource.Play();
+            }
+        }
+
+        private void StopMusic()
+        {
+            if (musicSource == null) return;
+            musicSource.Stop();
+            currentMusicClip = null;
         }
 
         /// <summary>

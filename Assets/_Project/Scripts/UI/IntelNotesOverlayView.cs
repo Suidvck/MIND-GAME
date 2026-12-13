@@ -152,12 +152,21 @@ namespace MindGame.UI
 
         private void Start()
         {
+            ApplyCampaignStyle();
             if (ServiceRegistry.TryGet(out ITownSessionController session))
             {
                 currentPhase = session.CurrentPhase;
             }
 
             SetVisible(false);
+        }
+
+        private void ApplyCampaignStyle()
+        {
+            if (overlayRoot == null) return;
+            Transform card = overlayRoot.transform.Find("IntelNotesCard");
+            if (card != null) UiCinematicSkin.ApplyPanel(card.GetComponent<Image>(), true);
+            UiCinematicSkin.ApplyButtons(overlayRoot.transform);
         }
 
         private void Update()

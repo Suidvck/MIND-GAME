@@ -167,6 +167,7 @@ namespace MindGame.UI
 
         private void Start()
         {
+            ApplyCampaignStyle();
             if (ServiceRegistry.TryGet(out ITownSessionController session))
             {
                 if (session.CurrentPhase != GamePhase.DialogueOverlay)
@@ -178,6 +179,13 @@ namespace MindGame.UI
             {
                 HideDialogue();
             }
+        }
+
+        private void ApplyCampaignStyle()
+        {
+            if (dialogueRoot == null) return;
+            UiCinematicSkin.ApplyPanel(dialogueRoot.GetComponent<Image>());
+            UiCinematicSkin.ApplyButtons(dialogueRoot.transform, lureButton);
         }
 
         private void Update()

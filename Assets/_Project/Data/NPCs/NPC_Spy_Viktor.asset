@@ -25,31 +25,28 @@ MonoBehaviour:
     approveLine: Wise decision. You never saw me cross.
     tier1Item:
       tier: 1
-      itemName: Empty Matchbook
-      mindReadText: Nerves are frayed... I'm shaking, I desperately need a cigarette
-        to steady my hands.
+      itemName: "กล่องไม้ขีดเปล่า"
+      mindReadText: "ประสาทตึงไปหมด... มือสั่นไม่หยุดเลย อยากได้บุหรี่สักมวนให้ใจสงบลง"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: Ciphered Microfilm Tin
-      mindReadText: "CONFIRMED SPY \u2014 Fake 'Ministry of Timber' envoy! Real mission:
-        smuggle encrypted rail blueprints to the safehouse behind the Old Foundry."
+      itemName: "ตลับไมโครฟิล์มเข้ารหัส"
+      mindReadText: "ยืนยันว่าเป็นสายลับ — ทูตกระทรวงป่าไม้ตัวปลอม! ภารกิจจริงคือลักลอบส่งพิมพ์เขียวทางรถไฟเข้ารหัสไปยังเซฟเฮาส์หลังโรงหล่อเก่า"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: Hidden Boot Sheath
-      mindReadText: "Knife hidden in right boot \u2014 always lunges and strikes
-        from the RIGHT side after a brief shoulder drop."
+      itemName: "ซองมีดซ่อนในรองเท้าบูท"
+      mindReadText: "ซ่อนมีดไว้ในรองเท้าบูทข้างขวา — มักพุ่งแทงจากทางขวาหลังจากยักไหล่ลงเล็กน้อย"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 2
-      combatWeaknessLabel: Right-Side Boot Knife
+      combatWeaknessLabel: "มีดซ่อนบูทข้างขวา"
     lureBaits:
     - optionText: "Your Sector 4 factory quota is overdue \u2014 step inside."
       isCorrectMatch: 0
@@ -69,12 +66,25 @@ MonoBehaviour:
     heavyDamage: 26
     primaryAttackSide: 2
     townLocationLabel: East Fountain & Alley Archway
-    spawnPosition: {x: 5.8, y: 0, z: 0.5}
+    spawnPosition: {x: 5.000001, y: 0, z: -0.3999989}
     spawnYaw: -135
     patrolWaypoints:
-    - {x: 5.8, y: 0, z: 0.5}
-    - {x: 3.8, y: 0, z: -4}
-    - {x: 8.2, y: 0, z: 2.8}
+    - {x: 5.000001, y: 0, z: -0.3999989}
+    - {x: 2.4000008, y: 0, z: -1.3999989}
+    - {x: 2.6000006, y: 0, z: -1.9999989}
+    - {x: 3.4000008, y: 0, z: -3.1999989}
+    - {x: 2.4000008, y: 0, z: -1.599999}
+    - {x: 2.4000008, y: 0, z: 1.8000011}
+    - {x: 3.0000007, y: 0, z: 2.0000012}
+    - {x: 12.800001, y: 0, z: 2.0000012}
+    - {x: 12.800001, y: 0, z: 1.400001}
+    - {x: 12.200001, y: 0, z: 1.2000011}
+    - {x: 9.000001, y: 0, z: 1.0000011}
+    - {x: 12.800001, y: 0, z: 1.2000011}
+    - {x: 12.800001, y: 0, z: 1.8000011}
+    - {x: 12.200001, y: 0, z: 2.0000012}
+    - {x: 2.4000008, y: 0, z: 2.0000012}
+    - {x: 2.4000008, y: 0, z: 1.400001}
     scanYawOffsets:
     - -55
     - 55
@@ -83,7 +93,6 @@ MonoBehaviour:
     - Timber shipments are strictly confidential. Keep your eyes on your own district.
     - Why are you loitering near the eastern archway? Nothing behind there concerns
       you.
-    hairSampleName: Smoke-Tainted Hair Strand
-    hairMindReadText: Nerves are frayed... I'm shaking, I desperately need a cigarette
-      to steady my hands.
+    hairSampleName: "เส้นผมติดกลิ่นควันบุหรี่"
+    hairMindReadText: "ประสาทตึงไปหมด... มือสั่นไม่หยุดเลย อยากได้บุหรี่สักมวนให้ใจสงบลง"
     portraitResourcePath: Art/Portraits/Portrait_Viktor

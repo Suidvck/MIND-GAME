@@ -26,31 +26,28 @@ MonoBehaviour:
     approveLine: Thank you. Last bell rings at quarter past.
     tier1Item:
       tier: 1
-      itemName: Grease-Tinted Hair Strand
-      mindReadText: Final tram departs in twenty minutes... could really use a cigarette
-        before the freezing run.
+      itemName: "เส้นผมเปื้อนคราบน้ำมัน"
+      mindReadText: "รถรางเที่ยวสุดท้ายจะออกในอีกยี่สิบนาที... ขอสูบบุหรี่สักมวนก่อนขับฝ่าลมหนาวคงดี"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: Tram Line 7 Ticket Roll
-      mindReadText: "CONFIRMED CIVILIAN \u2014 Authentic Night Line 7 tram conductor
-        carrying punched fare stubs and shift schedules."
+      itemName: "ม้วนตั๋วรถรางสาย 7"
+      mindReadText: "ยืนยันว่าเป็นพลเมือง — พนักงานเก็บตั๋วรถรางสาย 7 กะดึกตัวจริง พกหางตั๋วที่เจาะแล้วกับตารางเวร"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: Brass Ticket Punch
-      mindReadText: Holds a heavy brass ticket punch in his LEFT pocket for quick
-        close hooks.
+      itemName: "คีมเจาะตั๋วทองเหลือง"
+      mindReadText: "เก็บคีมเจาะตั๋วทองเหลืองหนักไว้ในกระเป๋าซ้ายสำหรับเหวี่ยงสวนระยะประชิด"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: Short Left Punch Hook
+      combatWeaknessLabel: "ฮุกคีมเจาะตั๋วจากซ้าย"
     lureBaits:
     - optionText: "Your diplomatic satchel lacks customs ink \u2014 come inside."
       isCorrectMatch: 0
@@ -68,12 +65,27 @@ MonoBehaviour:
     heavyDamage: 17
     primaryAttackSide: 1
     townLocationLabel: South-West Plaza
-    spawnPosition: {x: -4.8, y: 0, z: -7.8}
+    spawnPosition: {x: -4.3999996, y: 0, z: -7.599999}
     spawnYaw: 35
     patrolWaypoints:
-    - {x: -4.8, y: 0, z: -7.8}
-    - {x: -7, y: 0, z: -5.5}
-    - {x: -2.4, y: 0, z: -9.2}
+    - {x: -4.3999996, y: 0, z: -7.599999}
+    - {x: -3.5999994, y: 0, z: -8.999999}
+    - {x: -3.5999994, y: 0, z: -9.999999}
+    - {x: -2.9999993, y: 0, z: -10.199999}
+    - {x: 0.00000067055225, y: 0, z: -9.999999}
+    - {x: 0.00000067055225, y: 0, z: -4.7999988}
+    - {x: -0.5999993, y: 0, z: -4.399999}
+    - {x: -2.5999994, y: 0, z: -3.399999}
+    - {x: -3.5999994, y: 0, z: -3.399999}
+    - {x: -3.5999994, y: 0, z: -5.199999}
+    - {x: -3.5999994, y: 0, z: -3.599999}
+    - {x: -2.9999993, y: 0, z: -3.399999}
+    - {x: 0.00000067055225, y: 0, z: -3.999999}
+    - {x: 0.00000067055225, y: 0, z: -9.599999}
+    - {x: -0.5999993, y: 0, z: -9.999999}
+    - {x: -2.3999994, y: 0, z: -10.199999}
+    - {x: -3.3999994, y: 0, z: -10.199999}
+    - {x: -4.1999993, y: 0, z: -7.799999}
     scanYawOffsets:
     - -45
     - 45
@@ -82,7 +94,6 @@ MonoBehaviour:
       last run."
     - A figure in a dark coat slipped past the fountain right before you walked in.
     - Tobacco kiosk on the corner still has smokes left if you need a bribe.
-    hairSampleName: Grease-Tinted Hair Strand
-    hairMindReadText: Final tram departs in twenty minutes... could really use a
-      cigarette before the freezing run.
+    hairSampleName: "เส้นผมเปื้อนคราบน้ำมัน"
+    hairMindReadText: "รถรางเที่ยวสุดท้ายจะออกในอีกยี่สิบนาที... ขอสูบบุหรี่สักมวนก่อนขับฝ่าลมหนาวคงดี"
     portraitResourcePath: Art/Portraits/Portrait_Dmitri

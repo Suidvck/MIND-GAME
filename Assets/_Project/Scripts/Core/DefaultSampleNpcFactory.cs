@@ -23,8 +23,8 @@ namespace MindGame.Core
                 tier1Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier1Surface,
-                    itemName = "Frostbitten Thermos Lid",
-                    mindReadText = "Freezing out here... my hands are shaking, I desperately need hot coffee.",
+                    itemName = "ฝาเทอร์โมสเย็นจัด",
+                    mindReadText = "ข้างนอกหนาวจนมือสั่นไปหมด... อยากได้กาแฟร้อนๆ สักแก้วจริงๆ",
                     requiredTrust = 0,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -33,8 +33,8 @@ namespace MindGame.Core
                 tier2Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier2Personal,
-                    itemName = "Folded Family Photo",
-                    mindReadText = "Just a tired turbine mechanic from Sector 4. My daughter's medicine is waiting on the east side — no politics, no secrets.",
+                    itemName = "รูปถ่ายครอบครัวพับไว้",
+                    mindReadText = "ยืนยันว่าเป็นพลเมือง — ช่างซ่อมกังหันจากเขต 4 ที่เหนื่อยล้า รอรับยาให้ลูกสาวที่ฝั่งตะวันออก ไม่มีความลับทางการเมือง",
                     requiredTrust = 30,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -43,12 +43,12 @@ namespace MindGame.Core
                 tier3Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier3Core,
-                    itemName = "Heavy Steel Wrench",
-                    mindReadText = "Carries an old wrench in left coat pocket for self-defense; swings clumsily from the left.",
+                    itemName = "ประแจเหล็กหนัก",
+                    mindReadText = "พกประแจเก่าไว้ในกระเป๋าเสื้อโค้ทข้างซ้ายเพื่อป้องกันตัว มักเหวี่ยงจากฝั่งซ้ายแบบเก้งก้าง",
                     requiredTrust = 60,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Left,
-                    combatWeaknessLabel = "Clumsy Left Wrench Swing"
+                    combatWeaknessLabel = "เหวี่ยงประแจจากซ้าย"
                 },
                 lureBaits = new[]
                 {
@@ -91,8 +91,8 @@ namespace MindGame.Core
                     "My shift at Sector 4 ended an hour ago. Just waiting for the tram with a hot drink.",
                     "Strange evening... that tall envoy near the fountain keeps staring at the eastern foundry gate."
                 },
-                hairSampleName = "Frostbitten Hair Strand",
-                hairMindReadText = "Freezing out here... my hands are shaking, I desperately need hot coffee.",
+                hairSampleName = "เส้นผมเย็นเฉียบมีน้ำค้างแข็ง",
+                hairMindReadText = "ข้างนอกหนาวจนมือสั่นไปหมด... อยากได้กาแฟร้อนๆ สักแก้วจริงๆ",
                 portraitResourcePath = "Art/Portraits/Portrait_Ivan"
             };
         }
@@ -114,8 +114,8 @@ namespace MindGame.Core
                 tier1Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier1Surface,
-                    itemName = "Ink-Scented Hair Strand",
-                    mindReadText = "Long shift in the basement stacks... I badly want today's newspaper to check the municipal notices.",
+                    itemName = "เส้นผมกลิ่นหมึกพิมพ์",
+                    mindReadText = "อยู่เวรห้องเอกสารใต้ดินมานาน... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศเทศบาลจัง",
                     requiredTrust = 0,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -124,8 +124,8 @@ namespace MindGame.Core
                 tier2Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier2Personal,
-                    itemName = "Municipal Archive Badge",
-                    mindReadText = "CONFIRMED CIVILIAN — Genuine City Hall archivist. Only carrying library ledger slips and house keys.",
+                    itemName = "บัตรเจ้าหน้าที่หอจดหมายเหตุ",
+                    mindReadText = "ยืนยันว่าเป็นพลเมือง — นักจดหมายเหตุตัวจริงของศาลากลาง พกแค่ใบเบิกบัญชีห้องสมุดกับกุญแจบ้าน",
                     requiredTrust = 30,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -134,12 +134,12 @@ namespace MindGame.Core
                 tier3Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier3Core,
-                    itemName = "Brass Security Whistle",
-                    mindReadText = "Keeps a heavy brass whistle on a left lanyard; swings wildly from the left if cornered.",
+                    itemName = "นกหวีดทองเหลืองสายคล้องซ้าย",
+                    mindReadText = "คล้องนกหวีดทองเหลืองหนักไว้ข้างซ้าย ถ้าจนมุมจะเหวี่ยงฟาดจากฝั่งซ้ายแบบไร้ทิศทาง",
                     requiredTrust = 60,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Left,
-                    combatWeaknessLabel = "Wild Left Whistle Swing"
+                    combatWeaknessLabel = "เหวี่ยงนกหวีดจากซ้าย"
                 },
                 lureBaits = new[]
                 {
@@ -182,8 +182,8 @@ namespace MindGame.Core
                     "If you ask me, watch the tall man by the fountain. He claims Timber Ministry, yet he keeps glancing toward the Old Foundry gate.",
                     "Evenings in this square used to be quiet until the midnight freight started passing."
                 },
-                hairSampleName = "Ink-Scented Hair Strand",
-                hairMindReadText = "Long shift in the basement stacks... I badly want today's newspaper to check the municipal notices.",
+                hairSampleName = "เส้นผมกลิ่นหมึกพิมพ์",
+                hairMindReadText = "อยู่เวรห้องเอกสารใต้ดินมานาน... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศเทศบาลจัง",
                 portraitResourcePath = "Art/Portraits/Portrait_Nadia"
             };
         }
@@ -205,8 +205,8 @@ namespace MindGame.Core
                 tier1Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier1Surface,
-                    itemName = "Empty Matchbook",
-                    mindReadText = "Nerves are frayed... I'm shaking, I desperately need a cigarette to steady my hands.",
+                    itemName = "กล่องไม้ขีดเปล่า",
+                    mindReadText = "ประสาทตึงไปหมด... มือสั่นไม่หยุดเลย อยากได้บุหรี่สักมวนให้ใจสงบลง",
                     requiredTrust = 0,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -215,8 +215,8 @@ namespace MindGame.Core
                 tier2Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier2Personal,
-                    itemName = "Ciphered Microfilm Tin",
-                    mindReadText = "CONFIRMED SPY — Fake 'Ministry of Timber' envoy! Real mission: smuggle encrypted rail blueprints to the safehouse behind the Old Foundry.",
+                    itemName = "ตลับไมโครฟิล์มเข้ารหัส",
+                    mindReadText = "ยืนยันว่าเป็นสายลับ — ทูตกระทรวงป่าไม้ตัวปลอม! ภารกิจจริงคือลักลอบส่งพิมพ์เขียวทางรถไฟเข้ารหัสไปยังเซฟเฮาส์หลังโรงหล่อเก่า",
                     requiredTrust = 30,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -225,12 +225,12 @@ namespace MindGame.Core
                 tier3Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier3Core,
-                    itemName = "Hidden Boot Sheath",
-                    mindReadText = "Knife hidden in right boot — always lunges and strikes from the RIGHT side after a brief shoulder drop.",
+                    itemName = "ซองมีดซ่อนในรองเท้าบูท",
+                    mindReadText = "ซ่อนมีดไว้ในรองเท้าบูทข้างขวา — มักพุ่งแทงจากทางขวาหลังจากยักไหล่ลงเล็กน้อย",
                     requiredTrust = 60,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Right,
-                    combatWeaknessLabel = "Right-Side Boot Knife"
+                    combatWeaknessLabel = "มีดซ่อนบูทข้างขวา"
                 },
                 lureBaits = new[]
                 {
@@ -273,8 +273,8 @@ namespace MindGame.Core
                     "Timber shipments are strictly confidential. Keep your eyes on your own district.",
                     "Why are you loitering near the eastern archway? Nothing behind there concerns you."
                 },
-                hairSampleName = "Smoke-Tainted Hair Strand",
-                hairMindReadText = "Nerves are frayed... I'm shaking, I desperately need a cigarette to steady my hands.",
+                hairSampleName = "เส้นผมติดกลิ่นควันบุหรี่",
+                hairMindReadText = "ประสาทตึงไปหมด... มือสั่นไม่หยุดเลย อยากได้บุหรี่สักมวนให้ใจสงบลง",
                 portraitResourcePath = "Art/Portraits/Portrait_Viktor"
             };
         }
@@ -285,8 +285,8 @@ namespace MindGame.Core
             viktor.role = NpcRole.Civilian;
             viktor.initialSuspicion = 15;
             viktor.initialTrust = 20;
-            viktor.tier2Item.itemName = "Timber Clearance Audit Slip";
-            viktor.tier2Item.mindReadText = "CONFIRMED CIVILIAN — Ministry trade delegate cleared by Sector 9 counter-intelligence earlier tonight.";
+            viktor.tier2Item.itemName = "ใบรับรองการตรวจสอบการค้าไม้";
+            viktor.tier2Item.mindReadText = "ยืนยันว่าเป็นพลเมือง — ผู้แทนการค้าของกระทรวงที่ผ่านการตรวจจากหน่วยต่อต้านข่าวกรองเขต 9 เมื่อหัวค่ำ";
             viktor.observationDialogueLines = new[]
             {
                 "Cold night, Inspector. My trade manifests passed inspection hours ago.",
@@ -313,8 +313,8 @@ namespace MindGame.Core
                 tier1Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier1Surface,
-                    itemName = "Soot-Dusted Hair Strand",
-                    mindReadText = "Long patrol in the freezing wind... another hot coffee would keep me awake on night watch.",
+                    itemName = "เส้นผมเปื้อนเขม่า",
+                    mindReadText = "เดินตรวจเวรกลางลมหนาวมานาน... ถ้าได้กาแฟร้อนอีกแก้วคงช่วยให้ตาสว่างจนจบกะ",
                     requiredTrust = 0,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -323,8 +323,8 @@ namespace MindGame.Core
                 tier2Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier2Personal,
-                    itemName = "Municipal Watch Punchcard",
-                    mindReadText = "CONFIRMED CIVILIAN — Genuine Sector 9 night watchman logging streetlamp checks and gate seals.",
+                    itemName = "บัตรตอกเวลาเวรยามเทศบาล",
+                    mindReadText = "ยืนยันว่าเป็นพลเมือง — ยามกะดึกตัวจริงของเขต 9 เดินตรวจโคมไฟถนนและตราปิดประตู",
                     requiredTrust = 30,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -333,12 +333,12 @@ namespace MindGame.Core
                 tier3Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier3Core,
-                    itemName = "Iron Lantern Baton",
-                    mindReadText = "Swings a heavy lantern baton in wide arcs from the LEFT hand.",
+                    itemName = "กระบองโคมไฟเหล็ก",
+                    mindReadText = "มักเหวี่ยงกระบองโคมไฟเหล็กหนักเป็นวงกว้างจากมือซ้าย",
                     requiredTrust = 60,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Left,
-                    combatWeaknessLabel = "Wide Left Lantern Swing"
+                    combatWeaknessLabel = "เหวี่ยงกระบองโคมจากซ้าย"
                 },
                 lureBaits = new[]
                 {
@@ -381,8 +381,8 @@ namespace MindGame.Core
                     "Someone tested the iron alley gate latch twice tonight — watch the eastern side.",
                     "Wind off the river cuts straight through wool by midnight."
                 },
-                hairSampleName = "Soot-Dusted Hair Strand",
-                hairMindReadText = "Long patrol in the freezing wind... another hot coffee would keep me awake on night watch.",
+                hairSampleName = "เส้นผมเปื้อนเขม่า",
+                hairMindReadText = "เดินตรวจเวรกลางลมหนาวมานาน... ถ้าได้กาแฟร้อนอีกแก้วคงช่วยให้ตาสว่างจนจบกะ",
                 portraitResourcePath = "Art/Portraits/Portrait_Boris"
             };
         }
@@ -404,8 +404,8 @@ namespace MindGame.Core
                 tier1Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier1Surface,
-                    itemName = "Perfumed Hair Strand",
-                    mindReadText = "Waiting on diplomatic dispatch clearances... I need today's newspaper to check the border bulletin.",
+                    itemName = "เส้นผมหอมกลิ่นน้ำหอม",
+                    mindReadText = "รอใบอนุญาตส่งเอกสารการทูตอยู่... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศชายแดน",
                     requiredTrust = 0,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -414,8 +414,8 @@ namespace MindGame.Core
                 tier2Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier2Personal,
-                    itemName = "Press Accreditation Folio",
-                    mindReadText = "CONFIRMED CIVILIAN — Registered foreign press courier carrying approved theater schedules and travel stamps.",
+                    itemName = "แฟ้มรับรองสื่อมวลชน",
+                    mindReadText = "ยืนยันว่าเป็นพลเมือง — ผู้ส่งสารสื่อต่างประเทศที่ลงทะเบียนถูกต้อง พกแค่ตารางละครเวทีและตราเดินทาง",
                     requiredTrust = 30,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -424,12 +424,12 @@ namespace MindGame.Core
                 tier3Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier3Core,
-                    itemName = "Concealed Stiletto Pin",
-                    mindReadText = "Trained in rapid RIGHT-hand lunges using a concealed stiletto hairpin.",
+                    itemName = "ปิ่นแหลมซ่อนรูป",
+                    mindReadText = "ฝึกพุ่งแทงอย่างรวดเร็วด้วยมือขวาโดยใช้ปิ่นแหลมที่ซ่อนไว้ในผม",
                     requiredTrust = 60,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Right,
-                    combatWeaknessLabel = "Fast Right Stiletto Lunge"
+                    combatWeaknessLabel = "พุ่งแทงปิ่นจากขวา"
                 },
                 lureBaits = new[]
                 {
@@ -472,8 +472,8 @@ namespace MindGame.Core
                     "Everyone in this square stares too much when fog rolls in.",
                     "I avoid the eastern foundry gate — too many shadows behind it."
                 },
-                hairSampleName = "Perfumed Hair Strand",
-                hairMindReadText = "Waiting on diplomatic dispatch clearances... I need today's newspaper to check the border bulletin.",
+                hairSampleName = "เส้นผมหอมกลิ่นน้ำหอม",
+                hairMindReadText = "รอใบอนุญาตส่งเอกสารการทูตอยู่... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศชายแดน",
                 portraitResourcePath = "Art/Portraits/Portrait_Elena"
             };
         }
@@ -484,8 +484,8 @@ namespace MindGame.Core
             elena.role = NpcRole.Spy;
             elena.initialSuspicion = 22;
             elena.initialTrust = 10;
-            elena.tier2Item.itemName = "Encrypted Cipher Ribbon";
-            elena.tier2Item.mindReadText = "CONFIRMED SPY — Covert operative using Diplomatic Press credentials to smuggle winter rail codes into the Old Foundry!";
+            elena.tier2Item.itemName = "แถบรหัสเข้ารหัสลับ";
+            elena.tier2Item.mindReadText = "ยืนยันว่าเป็นสายลับ — สายลับแฝงตัวที่ใช้บัตรนักการทูตสื่อมวลชนเพื่อลักลอบส่งรหัสรถไฟฤดูหนาวเข้าโรงหล่อเก่า!";
             elena.observationDialogueLines = new[]
             {
                 "Careful, Inspector. Diplomatic couriers do not appreciate idle questioning past 1 AM.",
@@ -515,8 +515,8 @@ namespace MindGame.Core
                 tier1Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier1Surface,
-                    itemName = "Grease-Tinted Hair Strand",
-                    mindReadText = "Final tram departs in twenty minutes... could really use a cigarette before the freezing run.",
+                    itemName = "เส้นผมเปื้อนคราบน้ำมัน",
+                    mindReadText = "รถรางเที่ยวสุดท้ายจะออกในอีกยี่สิบนาที... ขอสูบบุหรี่สักมวนก่อนขับฝ่าลมหนาวคงดี",
                     requiredTrust = 0,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -525,8 +525,8 @@ namespace MindGame.Core
                 tier2Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier2Personal,
-                    itemName = "Tram Line 7 Ticket Roll",
-                    mindReadText = "CONFIRMED CIVILIAN — Authentic Night Line 7 tram conductor carrying punched fare stubs and shift schedules.",
+                    itemName = "ม้วนตั๋วรถรางสาย 7",
+                    mindReadText = "ยืนยันว่าเป็นพลเมือง — พนักงานเก็บตั๋วรถรางสาย 7 กะดึกตัวจริง พกหางตั๋วที่เจาะแล้วกับตารางเวร",
                     requiredTrust = 30,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Center,
@@ -535,12 +535,12 @@ namespace MindGame.Core
                 tier3Item = new StealableItemData
                 {
                     tier = MindReadTier.Tier3Core,
-                    itemName = "Brass Ticket Punch",
-                    mindReadText = "Holds a heavy brass ticket punch in his LEFT pocket for quick close hooks.",
+                    itemName = "คีมเจาะตั๋วทองเหลือง",
+                    mindReadText = "เก็บคีมเจาะตั๋วทองเหลืองหนักไว้ในกระเป๋าซ้ายสำหรับเหวี่ยงสวนระยะประชิด",
                     requiredTrust = 60,
                     allowWhenDistractedBypass = true,
                     revealedAttackSide = AttackSide.Left,
-                    combatWeaknessLabel = "Short Left Punch Hook"
+                    combatWeaknessLabel = "ฮุกคีมเจาะตั๋วจากซ้าย"
                 },
                 lureBaits = new[]
                 {
@@ -583,8 +583,8 @@ namespace MindGame.Core
                     "A figure in a dark coat slipped past the fountain right before you walked in.",
                     "Tobacco kiosk on the corner still has smokes left if you need a bribe."
                 },
-                hairSampleName = "Grease-Tinted Hair Strand",
-                hairMindReadText = "Final tram departs in twenty minutes... could really use a cigarette before the freezing run.",
+                hairSampleName = "เส้นผมเปื้อนคราบน้ำมัน",
+                hairMindReadText = "รถรางเที่ยวสุดท้ายจะออกในอีกยี่สิบนาที... ขอสูบบุหรี่สักมวนก่อนขับฝ่าลมหนาวคงดี",
                 portraitResourcePath = "Art/Portraits/Portrait_Dmitri"
             };
         }

@@ -181,6 +181,14 @@ namespace MindGame.Gameplay
 
         public void EnterAlleyCombatFraming()
         {
+            // In London V3 there is no separate dark room: stay in normal Explore camera outdoors behind the building.
+            if (WorldLayoutState.LondonV3Active)
+            {
+                cameraMode = CameraMode.Explore;
+                IsCameraInputEnabled = true;
+                return;
+            }
+
             cameraMode = CameraMode.AlleyCombat;
             IsCameraInputEnabled = false;
             ReleaseCursorLock();
@@ -263,6 +271,12 @@ namespace MindGame.Gameplay
         {
             if (zone == GameZone.BackAlley || zone == GameZone.Backroom)
             {
+                if (WorldLayoutState.LondonV3Active)
+                {
+                    SnapToExploreImmediate();
+                    return;
+                }
+
                 cameraMode = CameraMode.AlleyCombat;
                 IsCameraInputEnabled = false;
                 ReleaseCursorLock();
@@ -445,16 +459,30 @@ namespace MindGame.Gameplay
         private void ComputeMenuOrbitPose(out Vector3 pos, out Quaternion rot, out float fov)
         {
             float rad = menuOrbitAngleDeg * Mathf.Deg2Rad;
-            pos = new Vector3(
-                menuOrbitPivot.x + Mathf.Sin(rad) * menuOrbitRadius,
-                menuOrbitHeight,
-                menuOrbitPivot.z - Mathf.Cos(rad) * menuOrbitRadius);
+            Vector3 pivot = menuOrbitPivot;
+            float radius = menuOrbitRadius;
+            float height = menuOrbitHeight;
+            fov = menuOrbitFov;
 
-            Vector3 lookVec = menuOrbitPivot - pos;
+            // London V3 map spans roughly x[-19,27] z[-22,22]. The legacy orbit (r=12.5, h=6.8)
+            // ends up inside the buildings, so orbit wide and high above the rooftops instead.
+            if (WorldLayoutState.LondonV3Active)
+            {
+                pivot = new Vector3(4.0f, 1.5f, 0.0f);
+                radius = 38.0f;
+                height = 22.0f;
+                fov = 45.0f;
+            }
+
+            pos = new Vector3(
+                pivot.x + Mathf.Sin(rad) * radius,
+                height,
+                pivot.z - Mathf.Cos(rad) * radius);
+
+            Vector3 lookVec = pivot - pos;
             rot = lookVec.sqrMagnitude > 0.0001f
                 ? Quaternion.LookRotation(lookVec.normalized, Vector3.up)
                 : Quaternion.identity;
-            fov = menuOrbitFov;
         }
 
         private void ApplyPose(Vector3 pos, Quaternion rot, float fov)

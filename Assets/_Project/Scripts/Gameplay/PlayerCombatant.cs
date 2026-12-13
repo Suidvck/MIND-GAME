@@ -184,18 +184,27 @@ namespace MindGame.Gameplay
                 return;
             }
 
-            float minX = useAlleyBounds
-                ? (config != null ? config.alleyArenaMinX : 14.0f)
-                : (config != null ? config.arenaMinX : 8.0f);
-            float maxX = useAlleyBounds
-                ? (config != null ? config.alleyArenaMaxX : 24.0f)
-                : (config != null ? config.arenaMaxX : 18.0f);
-            float minZ = useAlleyBounds
-                ? (config != null ? config.alleyArenaMinZ : -4.2f)
-                : (config != null ? config.arenaMinZ : -4.0f);
-            float maxZ = useAlleyBounds
-                ? (config != null ? config.alleyArenaMaxZ : 4.2f)
-                : (config != null ? config.arenaMaxZ : 4.0f);
+            bool v3Alley = useAlleyBounds && WorldLayoutState.LondonV3Active;
+            float minX = v3Alley
+                ? 18.5f
+                : (useAlleyBounds
+                    ? (config != null ? config.alleyArenaMinX : 14.0f)
+                    : (config != null ? config.arenaMinX : 8.0f));
+            float maxX = v3Alley
+                ? 26.8f
+                : (useAlleyBounds
+                    ? (config != null ? config.alleyArenaMaxX : 24.0f)
+                    : (config != null ? config.arenaMaxX : 18.0f));
+            float minZ = v3Alley
+                ? -0.2f
+                : (useAlleyBounds
+                    ? (config != null ? config.alleyArenaMinZ : -4.2f)
+                    : (config != null ? config.arenaMinZ : -4.0f));
+            float maxZ = v3Alley
+                ? 5.8f
+                : (useAlleyBounds
+                    ? (config != null ? config.alleyArenaMaxZ : 4.2f)
+                    : (config != null ? config.arenaMaxZ : 4.0f));
             float moveSpeed = config != null ? config.playerMoveSpeed : 5.5f;
 
             if (CurrentAttackPhase != AttackPhase.Idle || IsBlocking)

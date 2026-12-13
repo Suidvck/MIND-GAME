@@ -26,31 +26,28 @@ MonoBehaviour:
     approveLine: Thank you. Those archive ledgers cannot wait until morning.
     tier1Item:
       tier: 1
-      itemName: Ink-Scented Hair Strand
-      mindReadText: Long shift in the basement stacks... I badly want today's newspaper
-        to check the municipal notices.
+      itemName: "เส้นผมกลิ่นหมึกพิมพ์"
+      mindReadText: "อยู่เวรห้องเอกสารใต้ดินมานาน... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศเทศบาลจัง"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: Municipal Archive Badge
-      mindReadText: "CONFIRMED CIVILIAN \u2014 Genuine City Hall archivist. Only
-        carrying library ledger slips and house keys."
+      itemName: "บัตรเจ้าหน้าที่หอจดหมายเหตุ"
+      mindReadText: "ยืนยันว่าเป็นพลเมือง — นักจดหมายเหตุตัวจริงของศาลากลาง พกแค่ใบเบิกบัญชีห้องสมุดกับกุญแจบ้าน"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: Brass Security Whistle
-      mindReadText: Keeps a heavy brass whistle on a left lanyard; swings wildly
-        from the left if cornered.
+      itemName: "นกหวีดทองเหลืองสายคล้องซ้าย"
+      mindReadText: "คล้องนกหวีดทองเหลืองหนักไว้ข้างซ้าย ถ้าจนมุมจะเหวี่ยงฟาดจากฝั่งซ้ายแบบไร้ทิศทาง"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: Wild Left Whistle Swing
+      combatWeaknessLabel: "เหวี่ยงนกหวีดจากซ้าย"
     lureBaits:
     - optionText: "Your Sector 4 boiler inspection log is forged \u2014 step into
         the alley."
@@ -69,12 +66,15 @@ MonoBehaviour:
     heavyDamage: 16
     primaryAttackSide: 1
     townLocationLabel: North Newsstand & Park Bench
-    spawnPosition: {x: 1.8, y: 0, z: 8.2}
+    spawnPosition: {x: -0.5999993, y: 0, z: 8.200001}
     spawnYaw: 180
     patrolWaypoints:
-    - {x: 1.8, y: 0, z: 8.2}
-    - {x: -3.6, y: 0, z: 8.6}
-    - {x: 4.5, y: 0, z: 8.4}
+    - {x: -0.5999993, y: 0, z: 8.200001}
+    - {x: -2.9999993, y: 0, z: 8.600001}
+    - {x: 0.00000067055225, y: 0, z: 12.600001}
+    - {x: 3.2000008, y: 0, z: 12.400002}
+    - {x: -0.19999933, y: 0, z: 12.600001}
+    - {x: -0.5999993, y: 0, z: 10.400002}
     scanYawOffsets:
     - -40
     - 40
@@ -84,7 +84,6 @@ MonoBehaviour:
       yet he keeps glancing toward the Old Foundry gate.
     - Evenings in this square used to be quiet until the midnight freight started
       passing.
-    hairSampleName: Ink-Scented Hair Strand
-    hairMindReadText: Long shift in the basement stacks... I badly want today's newspaper
-      to check the municipal notices.
+    hairSampleName: "เส้นผมกลิ่นหมึกพิมพ์"
+    hairMindReadText: "อยู่เวรห้องเอกสารใต้ดินมานาน... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศเทศบาลจัง"
     portraitResourcePath: Art/Portraits/Portrait_Nadia

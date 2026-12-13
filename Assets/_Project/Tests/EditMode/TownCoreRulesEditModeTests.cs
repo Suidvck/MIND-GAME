@@ -9,6 +9,7 @@ namespace MindGame.Tests.EditMode
     public sealed class TownCoreRulesEditModeTests
     {
         private readonly List<Object> createdObjects = new List<Object>();
+        private readonly List<Collider> disabledSceneColliders = new List<Collider>();
         private TownTestRig rig;
 
         [SetUp]
@@ -22,6 +23,12 @@ namespace MindGame.Tests.EditMode
         [TearDown]
         public void TearDown()
         {
+            for (int i = 0; i < disabledSceneColliders.Count; i++)
+            {
+                if (disabledSceneColliders[i] != null) disabledSceneColliders[i].enabled = true;
+            }
+            disabledSceneColliders.Clear();
+            Physics.SyncTransforms();
             ServiceRegistry.ClearAll();
             GameEvents.ClearAllListeners();
 
@@ -86,6 +93,7 @@ namespace MindGame.Tests.EditMode
         public void TownPlayer_CameraRelativeMovement_CrouchToggleEventAndObstacleBoundaryClamping()
         {
             rig.Session.RestartGame();
+            DisableSceneCollidersExcept(rig.Player.transform);
             rig.Player.TeleportTo(new Vector3(-4f, 0f, -6.5f), 0f);
 
             List<bool> crouchEvents = new List<bool>();
@@ -145,6 +153,44 @@ namespace MindGame.Tests.EditMode
                 rig.Player.WorldPosition.z <= -1.71f ||
                 rig.Player.WorldPosition.z >= 2.71f;
             Assert.IsTrue(outsideCafeCounter);
+        }
+
+        [Test]
+        public void TownPlayer_MovementSweep_StopsAtRealSceneCollider()
+        {
+            rig.Session.RestartGame();
+            DisableSceneCollidersExcept(rig.Player.transform);
+            rig.Player.TeleportTo(new Vector3(0f, 0f, -11.5f), 0f);
+            rig.Camera.SetYawPitch(0f, 22f);
+            GameObject wall = new GameObject("TestCollisionWall");
+            createdObjects.Add(wall);
+            wall.transform.position = new Vector3(0f, 1f, -9.5f);
+            BoxCollider wallCollider = wall.AddComponent<BoxCollider>();
+            wallCollider.size = new Vector3(3f, 2f, 0.5f);
+            Physics.SyncTransforms();
+
+            rig.Player.TickMovement(Vector2.up, sprintHeld: true, deltaTime: 1f);
+
+            Assert.Less(rig.Player.WorldPosition.z, -9.8f, "Player capsule must stop before the scene wall instead of moving through it.");
+            Assert.Greater(rig.Player.WorldPosition.z, -10.2f, "Collision should preserve the player side of the wall.");
+        }
+
+        private void DisableSceneCollidersExcept(Transform keepRoot)
+        {
+            Collider[] colliders = Object.FindObjectsByType<Collider>(FindObjectsSortMode.None);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider collider = colliders[i];
+                if (collider == null || !collider.enabled || collider.transform == keepRoot || collider.transform.IsChildOf(keepRoot))
+                {
+                    continue;
+                }
+
+                collider.enabled = false;
+                disabledSceneColliders.Add(collider);
+            }
+
+            Physics.SyncTransforms();
         }
 
         [Test]
@@ -266,6 +312,26 @@ namespace MindGame.Tests.EditMode
             TownNpcAgent ivan = rig.Session.FindNpcAgentById("npc_civilian_ivan");
             ivan.SetPoseForTest(new Vector3(-3.0f, 0f, 0f), 90f);
             Assert.IsFalse(ivan.IsPointInVisionCone(new Vector3(3.0f, 0f, 0f), 1.0f));
+        }
+
+        [Test]
+        public void TownNpcVision_EyeHeightLineOfSight_StopsAtSolidWorldCollider()
+        {
+            rig.Session.RestartGame();
+            DisableSceneCollidersExcept(rig.Player.transform);
+            TownNpcAgent npc = rig.Session.FindNpcAgentById("npc_spy_viktor");
+            npc.SetPoseForTest(Vector3.zero, 0f);
+            Vector3 target = new Vector3(0f, 0f, 5f);
+
+            Assert.IsTrue(npc.IsPointInVisionCone(target, 1f), "Clear eye-height line should be visible.");
+            GameObject wall = new GameObject("VisionOcclusionWall");
+            createdObjects.Add(wall);
+            wall.transform.position = new Vector3(0f, 1.4f, 2.5f);
+            BoxCollider collider = wall.AddComponent<BoxCollider>();
+            collider.size = new Vector3(2f, 1.2f, 0.2f);
+            Physics.SyncTransforms();
+
+            Assert.IsFalse(npc.IsPointInVisionCone(target, 1f), "A wall crossing the NPC-to-target eye line must occlude vision.");
         }
 
         [Test]
@@ -420,19 +486,18 @@ namespace MindGame.Tests.EditMode
             Assert.IsTrue(rig.Camera.IsInCinematicShot);
             Assert.IsTrue(lastCutsceneSnap.isPlaying);
             Assert.AreEqual(0, lastCutsceneSnap.beatIndex);
-            Assert.IsTrue(rig.Audio.PlayedCues.Contains(AudioCueType.CutsceneBeat));
+            Assert.IsTrue(rig.Cutscene.IsMissionOpeningVideo, "The first mission opens with the video cutscene.");
+            Assert.AreEqual("Cutscenes/mission_01_cutscene.mp4", lastCutsceneSnap.videoStreamingPath);
+            Assert.IsFalse(rig.Audio.PlayedCues.Contains(AudioCueType.CutsceneBeat), "No beat sting may overlap the video's own audio.");
 
-            // Manual Advance -> beat 1
-            rig.Session.AdvanceCutsceneBeat();
-            Assert.AreEqual(1, rig.Cutscene.CurrentBeatIndex);
-            Assert.AreEqual(1, lastCutsceneSnap.beatIndex);
+            // The video does not auto-advance on the beat timer.
+            rig.Cutscene.TickCutscene(10f);
+            Assert.IsTrue(rig.Cutscene.IsPlaying);
+            Assert.AreEqual(0, rig.Cutscene.CurrentBeatIndex);
 
-            // Beat timer expiry (4.0s) -> auto-advances to beat 2
-            rig.Cutscene.TickCutscene(4.1f);
-            Assert.AreEqual(2, rig.Cutscene.CurrentBeatIndex);
-
-            // Skip -> immediately finishes cutscene & enters TownExploration
+            // Skip (or video end) -> immediately finishes cutscene & enters TownExploration
             rig.Session.SkipCutscene();
+            Assert.IsTrue(string.IsNullOrEmpty(lastCutsceneSnap.videoStreamingPath));
             Assert.AreEqual(GamePhase.TownExploration, rig.Session.CurrentPhase);
             Assert.IsFalse(rig.Cutscene.IsPlaying);
             Assert.IsFalse(lastCutsceneSnap.isPlaying);
@@ -838,6 +903,47 @@ namespace MindGame.Tests.EditMode
         }
 
         [Test]
+        public void LureSelection_TimeRaisesSuspicionAndWarns_AndCorrectBaitNpcFollowsPlayer()
+        {
+            rig.Session.RestartGame();
+            TownNpcAgent civilian = rig.Session.FindNpcAgentById("npc_civilian_nadia");
+            civilian.SetPoseForTest(new Vector3(-4f, 0f, 5f), 0f);
+            rig.Player.TeleportTo(new Vector3(-1f, 0f, 5f), 0f);
+
+            bool warningPublished = false;
+            GameEvents.OnWhisperMessage += message => warningPublished |= message.isWarning;
+            rig.Session.OpenDialogueWithNpc("npc_civilian_nadia");
+            rig.Session.OpenLureSelectionInDialogue();
+            int before = civilian.Suspicion;
+            for (int i = 0; i < 50; i++) rig.Session.TickSession(1f);
+
+            Assert.Greater(civilian.Suspicion, before, "Lingering on lure selection must increase suspicion over elapsed time.");
+            Assert.IsTrue(warningPublished, "A warning must be published at the suspicion threshold.");
+            Assert.AreEqual(GamePhase.DialogueOverlay, rig.Session.CurrentPhase, "The warning threshold should allow recovery before max suspicion.");
+
+            rig.Session.CloseDialogue();
+            civilian.ModifyStats(-civilian.Suspicion, 0);
+            civilian.SetPoseForTest(new Vector3(-4f, 0f, 5f), 0f);
+            rig.Player.TeleportTo(new Vector3(-1f, 0f, 5f), 0f);
+            rig.Session.OpenDialogueWithNpc("npc_civilian_nadia");
+            LureBaitOption[] options = civilian.Profile.lureBaits;
+            int matchingIndex = -1;
+            for (int i = 0; i < options.Length; i++)
+            {
+                if (options[i] != null && options[i].isCorrectMatch) { matchingIndex = i; break; }
+            }
+
+            Assert.GreaterOrEqual(matchingIndex, 0, "Civilian must have a matching bait option.");
+            rig.Session.SelectLureBaitForActiveNpc(matchingIndex);
+            rig.Player.TeleportTo(new Vector3(2f, 0f, 5f), 0f);
+            float initialDistance = Vector3.Distance(civilian.WorldPosition, rig.Player.WorldPosition);
+            civilian.Tick(0.5f);
+            float followedDistance = Vector3.Distance(civilian.WorldPosition, rig.Player.WorldPosition);
+            Assert.Less(followedDistance, initialDistance, "A successfully lured civilian must walk toward the moving player.");
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, rig.Session.CurrentPhase);
+        }
+
+        [Test]
         public void PublicCombatViolation_InTownDistrict_TriggersImmediateLose()
         {
             rig.Session.RestartGame();
@@ -957,6 +1063,7 @@ namespace MindGame.Tests.EditMode
         public void WalkAlongEscort_NoWarp_TimeEscalatesSuspicion_SeparationAndCrouchEscalate_StallingTriggersLose_CrossingGateStartsCombat()
         {
             rig.Session.RestartGame();
+            DisableSceneCollidersExcept(rig.Player.transform);
             TownNpcAgent viktor = rig.Session.FindNpcAgentById("npc_spy_viktor");
             viktor.SetPoseForTest(new Vector3(9.5f, 0f, 0.5f), 90f);
             rig.Player.TeleportTo(new Vector3(8.5f, 0f, 0.5f), 90f);
@@ -1021,7 +1128,7 @@ namespace MindGame.Tests.EditMode
                 rig.Session.TickSession(0.1f);
             }
             Assert.AreEqual(GamePhase.GameOverLose, rig.Session.CurrentPhase);
-            Assert.AreEqual(GameEndReason.SuspicionMaxed, loseReason);
+            Assert.AreEqual(GameEndReason.MissionFailed, loseReason, "A spy reaching the suspicion cap is caught and ends the mission immediately.");
             Assert.IsFalse(lastEscort.isActive);
 
             // Restart, test fountain obstacle skirt + physical walk through gate (X >= 13.8 / 13.6) -> AlleyCombat
@@ -1275,7 +1382,9 @@ namespace MindGame.Tests.EditMode
             Assert.IsTrue(lastFakeIntel.isNearDeadDrop);
             Assert.IsTrue(lastPrompt.hasPrompt);
             Assert.AreEqual(InteractableKind.FakeIntelDeadDrop, lastPrompt.kind);
-            Assert.AreEqual("[E] Plant FAKE Intel", lastPrompt.primaryPrompt);
+            Assert.AreEqual("[E] วางข่าวกรองปลอม", lastPrompt.primaryPrompt);
+            Assert.IsFalse(lastPrompt.primaryPrompt.Contains("\\u0E") || lastPrompt.primaryPrompt.Contains("Ã") || lastPrompt.primaryPrompt.Contains("à¸"),
+                $"Dead-drop prompt contains mojibake: {lastPrompt.primaryPrompt}");
 
             // Press [E] -> transmits Fake Intel -> GameOverWin
             rig.Interaction.TriggerPrimaryInteract();

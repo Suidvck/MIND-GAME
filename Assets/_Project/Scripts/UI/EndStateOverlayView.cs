@@ -83,6 +83,7 @@ namespace MindGame.UI
 
         private void Start()
         {
+            ApplyCampaignStyle();
             if (ServiceRegistry.TryGet(out ITownSessionController townSession))
             {
                 HandlePhaseChanged(townSession.CurrentPhase);
@@ -95,6 +96,14 @@ namespace MindGame.UI
             {
                 overlayRoot.SetActive(false);
             }
+        }
+
+        private void ApplyCampaignStyle()
+        {
+            if (overlayRoot == null) return;
+            Transform card = overlayRoot.transform.Find("EndStateCard");
+            if (card != null) UiCinematicSkin.ApplyPanel(card.GetComponent<Image>(), true);
+            UiCinematicSkin.ApplyButtons(overlayRoot.transform, restartButton);
         }
 
         private void HandleGameEnded(bool won, GameEndReason reason, string detail)

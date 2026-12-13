@@ -25,31 +25,28 @@ MonoBehaviour:
     approveLine: Thank you. My diplomatic pouch leaves on the morning train.
     tier1Item:
       tier: 1
-      itemName: Perfumed Hair Strand
-      mindReadText: Waiting on diplomatic dispatch clearances... I need today's newspaper
-        to check the border bulletin.
+      itemName: "เส้นผมหอมกลิ่นน้ำหอม"
+      mindReadText: "รอใบอนุญาตส่งเอกสารการทูตอยู่... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศชายแดน"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: Press Accreditation Folio
-      mindReadText: "CONFIRMED CIVILIAN \u2014 Registered foreign press courier carrying
-        approved theater schedules and travel stamps."
+      itemName: "แฟ้มรับรองสื่อมวลชน"
+      mindReadText: "ยืนยันว่าเป็นพลเมือง — ผู้ส่งสารสื่อต่างประเทศที่ลงทะเบียนถูกต้อง พกแค่ตารางละครเวทีและตราเดินทาง"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: Concealed Stiletto Pin
-      mindReadText: Trained in rapid RIGHT-hand lunges using a concealed stiletto
-        hairpin.
+      itemName: "ปิ่นแหลมซ่อนรูป"
+      mindReadText: "ฝึกพุ่งแทงอย่างรวดเร็วด้วยมือขวาโดยใช้ปิ่นแหลมที่ซ่อนไว้ในผม"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 2
-      combatWeaknessLabel: Fast Right Stiletto Lunge
+      combatWeaknessLabel: "พุ่งแทงปิ่นจากขวา"
     lureBaits:
     - optionText: "Your Sector 4 boiler inspection log is missing \u2014 step inside."
       isCorrectMatch: 0
@@ -68,12 +65,21 @@ MonoBehaviour:
     heavyDamage: 24
     primaryAttackSide: 2
     townLocationLabel: North-East Plaza
-    spawnPosition: {x: 8.6, y: 0, z: 7.4}
+    spawnPosition: {x: 13.400001, y: 0, z: 7.6000013}
     spawnYaw: -145
     patrolWaypoints:
-    - {x: 8.6, y: 0, z: 7.4}
-    - {x: 5.2, y: 0, z: 5.2}
-    - {x: 10.2, y: 0, z: 4.2}
+    - {x: 13.400001, y: 0, z: 7.6000013}
+    - {x: 14.000001, y: 0, z: 6.6000013}
+    - {x: 14.000001, y: 0, z: 4.800001}
+    - {x: 13.000001, y: 0, z: 2.0000012}
+    - {x: 4.8000007, y: 0, z: 2.0000012}
+    - {x: 4.8000007, y: 0, z: 2.400001}
+    - {x: 5.4000006, y: 0, z: 2.0000012}
+    - {x: 13.400001, y: 0, z: 2.0000012}
+    - {x: 13.400001, y: 0, z: 4.2000012}
+    - {x: 13.200001, y: 0, z: 4.400001}
+    - {x: 14.000001, y: 0, z: 4.800001}
+    - {x: 14.000001, y: 0, z: 6.6000013}
     scanYawOffsets:
     - -50
     - 50
@@ -81,7 +87,6 @@ MonoBehaviour:
     - Good evening, Inspector. Press courier business is strictly punctual.
     - Everyone in this square stares too much when fog rolls in.
     - "I avoid the eastern foundry gate \u2014 too many shadows behind it."
-    hairSampleName: Perfumed Hair Strand
-    hairMindReadText: Waiting on diplomatic dispatch clearances... I need today's
-      newspaper to check the border bulletin.
+    hairSampleName: "เส้นผมหอมกลิ่นน้ำหอม"
+    hairMindReadText: "รอใบอนุญาตส่งเอกสารการทูตอยู่... อยากได้หนังสือพิมพ์วันนี้มาดูประกาศชายแดน"
     portraitResourcePath: Art/Portraits/Portrait_Elena

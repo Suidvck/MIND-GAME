@@ -88,6 +88,11 @@ namespace MindGame.World
 
         private void Update()
         {
+            if (WorldLayoutState.LondonV3Active)
+            {
+                return;
+            }
+
             if (!isTransitioning)
             {
                 return;
@@ -238,6 +243,13 @@ namespace MindGame.World
         public void ApplyZoneLighting(GameZone zone, bool immediate = false)
         {
             ActiveZone = zone;
+            if (WorldLayoutState.LondonV3Active)
+            {
+                // Preserve the Storybook Painterly lighting rig authored in LondonSpyWorldV3.unity.
+                isTransitioning = false;
+                return;
+            }
+
             bool isAlley = zone == GameZone.BackAlley || zone == GameZone.Backroom;
 
             EnforceSingleDirectionalShadowCaster();

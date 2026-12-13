@@ -32,6 +32,39 @@ namespace MindGame.World
         public Vector3 WorldPosition => transform.position;
         public bool IsHighlighted => isHighlighted;
 
+        [Header("Scarcity")]
+        [SerializeField] private float respawnSeconds = 75f;
+
+        private Renderer[] allRenderers;
+        private Collider[] allColliders;
+
+        /// <summary>False while the item is picked up and waiting to respawn.</summary>
+        public bool IsAvailable { get; private set; } = true;
+
+        /// <summary>Hides the item after it was taken and brings it back after respawnSeconds.</summary>
+        public void Consume()
+        {
+            if (!IsAvailable) return;
+            IsAvailable = false;
+            SetPhysicalActive(false);
+            CancelInvoke(nameof(Restore));
+            Invoke(nameof(Restore), Mathf.Max(5f, respawnSeconds));
+        }
+
+        private void Restore()
+        {
+            IsAvailable = true;
+            SetPhysicalActive(true);
+        }
+
+        private void SetPhysicalActive(bool active)
+        {
+            if (allRenderers == null) allRenderers = GetComponentsInChildren<Renderer>(true);
+            if (allColliders == null) allColliders = GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < allRenderers.Length; i++) if (allRenderers[i] != null) allRenderers[i].enabled = active;
+            for (int i = 0; i < allColliders.Length; i++) if (allColliders[i] != null) allColliders[i].enabled = active;
+        }
+
         private void Awake()
         {
             if (!basePoseCaptured)

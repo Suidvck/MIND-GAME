@@ -25,30 +25,28 @@ MonoBehaviour:
     approveLine: Stay sharp out there. Half the lamps flicker after midnight.
     tier1Item:
       tier: 1
-      itemName: Soot-Dusted Hair Strand
-      mindReadText: Long patrol in the freezing wind... another hot coffee would
-        keep me awake on night watch.
+      itemName: "เส้นผมเปื้อนเขม่า"
+      mindReadText: "เดินตรวจเวรกลางลมหนาวมานาน... ถ้าได้กาแฟร้อนอีกแก้วคงช่วยให้ตาสว่างจนจบกะ"
       requiredTrust: 0
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier2Item:
       tier: 2
-      itemName: Municipal Watch Punchcard
-      mindReadText: "CONFIRMED CIVILIAN \u2014 Genuine Sector 9 night watchman logging
-        streetlamp checks and gate seals."
+      itemName: "บัตรตอกเวลาเวรยามเทศบาล"
+      mindReadText: "ยืนยันว่าเป็นพลเมือง — ยามกะดึกตัวจริงของเขต 9 เดินตรวจโคมไฟถนนและตราปิดประตู"
       requiredTrust: 30
       allowWhenDistractedBypass: 1
       revealedAttackSide: 0
       combatWeaknessLabel: 
     tier3Item:
       tier: 3
-      itemName: Iron Lantern Baton
-      mindReadText: Swings a heavy lantern baton in wide arcs from the LEFT hand.
+      itemName: "กระบองโคมไฟเหล็ก"
+      mindReadText: "มักเหวี่ยงกระบองโคมไฟเหล็กหนักเป็นวงกว้างจากมือซ้าย"
       requiredTrust: 60
       allowWhenDistractedBypass: 1
       revealedAttackSide: 1
-      combatWeaknessLabel: Wide Left Lantern Swing
+      combatWeaknessLabel: "เหวี่ยงกระบองโคมจากซ้าย"
     lureBaits:
     - optionText: "The power relay box behind the Old Foundry alley tripped \u2014
         come check the seal."
@@ -66,12 +64,24 @@ MonoBehaviour:
     heavyDamage: 19
     primaryAttackSide: 1
     townLocationLabel: South-East Promenade
-    spawnPosition: {x: 4.5, y: 0, z: -8.5}
+    spawnPosition: {x: 3.6000006, y: 0, z: -7.799999}
     spawnYaw: -45
     patrolWaypoints:
-    - {x: 4.5, y: 0, z: -8.5}
-    - {x: 9.2, y: 0, z: -6.5}
-    - {x: 2.2, y: 0, z: -6}
+    - {x: 3.6000006, y: 0, z: -7.799999}
+    - {x: 3.0000007, y: 0, z: -7.399999}
+    - {x: 2.2000008, y: 0, z: -8.199999}
+    - {x: 2.2000008, y: 0, z: -11.799999}
+    - {x: 3.2000008, y: 0, z: -13.999999}
+    - {x: 3.8000007, y: 0, z: -14.199999}
+    - {x: 13.800001, y: 0, z: -12.799999}
+    - {x: 13.800001, y: 0, z: -8.199999}
+    - {x: 13.200001, y: 0, z: -6.199999}
+    - {x: 13.400001, y: 0, z: -3.799999}
+    - {x: 12.800001, y: 0, z: 1.8000011}
+    - {x: 12.200001, y: 0, z: 2.0000012}
+    - {x: 2.0000007, y: 0, z: 2.0000012}
+    - {x: 2.0000007, y: 0, z: -5.999999}
+    - {x: 2.4000008, y: 0, z: -6.799999}
     scanYawOffsets:
     - -45
     - 45
@@ -80,7 +90,6 @@ MonoBehaviour:
     - "Someone tested the iron alley gate latch twice tonight \u2014 watch the eastern
       side."
     - Wind off the river cuts straight through wool by midnight.
-    hairSampleName: Soot-Dusted Hair Strand
-    hairMindReadText: Long patrol in the freezing wind... another hot coffee would
-      keep me awake on night watch.
+    hairSampleName: "เส้นผมเปื้อนเขม่า"
+    hairMindReadText: "เดินตรวจเวรกลางลมหนาวมานาน... ถ้าได้กาแฟร้อนอีกแก้วคงช่วยให้ตาสว่างจนจบกะ"
     portraitResourcePath: Art/Portraits/Portrait_Boris

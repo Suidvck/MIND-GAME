@@ -37,7 +37,7 @@ namespace MindGame.Gameplay
                 GameEvents.RaiseStealAttemptResolved(
                     tier,
                     StealAttemptOutcome.InvalidState,
-                    "Cannot mind-read outside active Checkpoint investigation.");
+                    "ไม่สามารถอ่านใจนอกช่วงการสอบสวนที่ด่านตรวจได้");
                 return StealAttemptOutcome.InvalidState;
             }
 
@@ -46,7 +46,7 @@ namespace MindGame.Gameplay
                 GameEvents.RaiseStealAttemptResolved(
                     tier,
                     StealAttemptOutcome.AlreadyStolen,
-                    "This item has already been extracted.");
+                    "เก็บข้อมูลชิ้นนี้ไปแล้ว");
                 return StealAttemptOutcome.AlreadyStolen;
             }
 
@@ -62,7 +62,7 @@ namespace MindGame.Gameplay
                 GameEvents.RaiseStealAttemptResolved(
                     tier,
                     StealAttemptOutcome.FailedCaughtLooking,
-                    $"Caught looking! +{penalty} Suspicion");
+                    $"ถูกจับได้ว่าแอบมอง! ความระแวง +{penalty}");
                 npcActor.ModifyStats(penalty, 0, true, false);
                 return StealAttemptOutcome.FailedCaughtLooking;
             }
@@ -96,7 +96,7 @@ namespace MindGame.Gameplay
             GameEvents.RaiseStealAttemptResolved(
                 tier,
                 StealAttemptOutcome.Success,
-                $"Extracted {entry.itemName}");
+                $"ดึงข้อมูล {entry.itemName} สำเร็จ");
 
             return StealAttemptOutcome.Success;
         }
@@ -121,17 +121,17 @@ namespace MindGame.Gameplay
             if (tier == MindReadTier.Tier2Personal)
             {
                 int threshold = config != null ? config.tier2TrustThreshold : 30;
-                return $"Locked: Requires Trust >= {threshold} or Distracted state.";
+                return $"ยังล็อกอยู่: ต้องมีความไว้ใจอย่างน้อย {threshold} หรือทำให้เป้าหมายเสียสมาธิก่อน";
             }
 
             if (tier == MindReadTier.Tier3Core)
             {
                 int trustThreshold = config != null ? config.tier3TrustThreshold : 60;
                 int distractedTrust = config != null ? config.tier3DistractedTrustThreshold : 40;
-                return $"Locked: Requires Trust >= {trustThreshold} or (Distracted & Trust >= {distractedTrust}).";
+                return $"ยังล็อกอยู่: ต้องมีความไว้ใจอย่างน้อย {trustThreshold} หรือ (เสียสมาธิและไว้ใจอย่างน้อย {distractedTrust})";
             }
 
-            return "Locked.";
+            return "ยังล็อกอยู่";
         }
 
         private static string BuildStatusTag(MindReadTier tier, NpcProfileData profile, StealableItemData item)
@@ -139,13 +139,13 @@ namespace MindGame.Gameplay
             switch (tier)
             {
                 case MindReadTier.Tier1Surface:
-                    return "TIER 1 - CRAVING";
+                    return "ระดับ 1 - ความต้องการ";
                 case MindReadTier.Tier2Personal:
-                    return profile.role == NpcRole.Spy ? "TIER 2 - SPY INTEL" : "TIER 2 - CIVILIAN";
+                    return profile.role == NpcRole.Spy ? "ระดับ 2 - ข้อมูลสายลับ" : "ระดับ 2 - ยืนยันพลเมือง";
                 case MindReadTier.Tier3Core:
                     return !string.IsNullOrEmpty(item?.combatWeaknessLabel)
-                        ? $"TIER 3 BUFF - {item.combatWeaknessLabel}"
-                        : "TIER 3 - COMBAT BUFF";
+                        ? $"ระดับ 3 บัฟต่อสู้ - {item.combatWeaknessLabel}"
+                        : "ระดับ 3 - ข้อมูลช่วยต่อสู้";
                 default:
                     return tier.ToString();
             }

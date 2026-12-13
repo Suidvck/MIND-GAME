@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using MindGame.Core;
 using MindGame.Gameplay;
 using MindGame.UI;
@@ -78,6 +79,7 @@ namespace MindGame.Tests.PlayMode
             session.StartChapter("ch1_foundry_whisper", playCutscene: false);
             yield return null;
             yield return null;
+            CacheNpcReferences();
         }
 
         [UnityTearDown]
@@ -534,6 +536,11 @@ namespace MindGame.Tests.PlayMode
             Assert.IsTrue(player.IsAlleyGateUnlocked);
             Assert.IsFalse(door.IsOpen);
             Assert.IsTrue(door.IsLocked);
+            player.TeleportTo(new Vector3(14.2f, 0f, 0f), 90f);
+            yield return WaitUntilCondition(
+                () => session.CurrentPhase == GamePhase.AlleyCombat,
+                600,
+                $"Matching bait did not lead Viktor through the alley gate (player={player.WorldPosition}, npc={viktorAgent.WorldPosition}, phase={session.CurrentPhase}).");
             Assert.AreEqual(GameZone.BackAlley, session.CurrentZone);
             Assert.AreEqual(GamePhase.AlleyCombat, session.CurrentPhase);
             Assert.IsTrue(combat.IsCombatActive);
@@ -559,6 +566,12 @@ namespace MindGame.Tests.PlayMode
             dialogueView.BaitButtons[0].onClick.Invoke(); // Match for Ivan
             yield return null;
 
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, session.CurrentPhase);
+            player.TeleportTo(new Vector3(14.2f, 0f, 0f), 90f);
+            yield return WaitUntilCondition(
+                () => session.CurrentPhase == GamePhase.AlleyCombat,
+                600,
+                $"Ivan did not follow through the alley gate (player={player.WorldPosition}, npc={ivanAgent.WorldPosition}, phase={session.CurrentPhase}).");
             Assert.AreEqual(GamePhase.AlleyCombat, session.CurrentPhase);
             Assert.IsFalse(combatHud.MindReadBuffBadgeRoot.activeSelf);
 
@@ -595,6 +608,12 @@ namespace MindGame.Tests.PlayMode
             dialogueView.BaitButtons[1].onClick.Invoke(); // Match for Viktor
             yield return null;
 
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, session.CurrentPhase);
+            player.TeleportTo(new Vector3(14.2f, 0f, 0f), 90f);
+            yield return WaitUntilCondition(
+                () => session.CurrentPhase == GamePhase.AlleyCombat,
+                600,
+                $"Viktor did not follow through the alley gate after restart (player={player.WorldPosition}, npc={viktorAgent.WorldPosition}, phase={session.CurrentPhase}).");
             enemyCombatant.SetForcedHeavyOverride(true); // 26 dmg * 4 hits = 104 >= 100 HP
             yield return WaitUntilCondition(
                 () => session.CurrentPhase == GamePhase.GameOverLose,
@@ -655,6 +674,12 @@ namespace MindGame.Tests.PlayMode
             dialogueView.BaitButtons[1].onClick.Invoke();
             yield return null;
 
+            Assert.AreEqual(GamePhase.LureLeadingToAlley, session.CurrentPhase);
+            player.TeleportTo(new Vector3(14.2f, 0f, 0f), 90f);
+            yield return WaitUntilCondition(
+                () => session.CurrentPhase == GamePhase.AlleyCombat,
+                600,
+                $"Viktor did not follow through the alley gate (player={player.WorldPosition}, npc={viktorAgent.WorldPosition}, phase={session.CurrentPhase}).");
             Assert.AreEqual(GamePhase.AlleyCombat, session.CurrentPhase);
             Assert.AreEqual(GameZone.BackAlley, session.CurrentZone);
             Assert.IsTrue(combatHud.IsCombatHudVisible);
@@ -823,13 +848,25 @@ namespace MindGame.Tests.PlayMode
             combatVisualRig = UnityEngine.Object.FindFirstObjectByType<CombatVisualRig>(FindObjectsInactive.Include);
             townLighting = UnityEngine.Object.FindFirstObjectByType<TownLightingController>(FindObjectsInactive.Include);
 
+        }
+
+        private void CacheNpcReferences()
+        {
             ivanAgent = session.FindNpcAgentById("npc_civilian_ivan");
             nadiaAgent = session.FindNpcAgentById("npc_civilian_nadia");
             viktorAgent = session.FindNpcAgentById("npc_spy_viktor");
             borisAgent = session.FindNpcAgentById("npc_civilian_boris");
             elenaAgent = session.FindNpcAgentById("npc_civilian_elena");
             dmitriAgent = session.FindNpcAgentById("npc_civilian_dmitri");
-            Assert.IsNotNull(ivanAgent, "NPC Ivan missing from session.");
+            int sceneNpcCount = UnityEngine.Object.FindObjectsByType<TownNpcAgent>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            FieldInfo rosterField = typeof(TownMissionSessionController).GetField("npcAgents", BindingFlags.Instance | BindingFlags.NonPublic);
+            TownNpcAgent[] serializedRoster = rosterField?.GetValue(session) as TownNpcAgent[];
+            string serializedNpcSummary = serializedRoster == null
+                ? "null"
+                : string.Join(",", Array.ConvertAll(serializedRoster, agent => agent == null
+                    ? "null"
+                    : $"{agent.name}:{agent.Profile?.npcId ?? "no-profile"}:{agent.gameObject.scene.name}"));
+            Assert.IsNotNull(ivanAgent, $"NPC Ivan missing from session after chapter start (phase={session.CurrentPhase}, chapter={session.ActiveChapterId}, roster={session.TownNpcs.Count}, sceneAgents={sceneNpcCount}, serialized=[{serializedNpcSummary}], sessionScene={session.gameObject.scene.name}, zone={session.CurrentZone}).");
             Assert.IsNotNull(nadiaAgent, "NPC Nadia missing from session.");
             Assert.IsNotNull(viktorAgent, "NPC Viktor missing from session.");
             Assert.IsNotNull(borisAgent, "NPC Boris missing from session.");
